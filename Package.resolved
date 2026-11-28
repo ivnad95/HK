@@ -1,0 +1,15 @@
+{
+  "originHash" : "aa5f9eb98607422b29a2a7ac9e9d508bc3ebb75b4c4366e3a50ddc3657c10d80",
+  "pins" : [
+    {
+      "identity" : "sparkle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sparkle-project/Sparkle",
+      "state" : {
+        "revision" : "ac2def288cbff5cfc7df3ffef6abdf45b72bcb0a",
+        "version" : "2.9.6"
+      }
+    }
+  ],
+  "version" : 3
+}

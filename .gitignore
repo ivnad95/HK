@@ -1,0 +1,9 @@
+.DS_Store
+/.build/
+/build/
+/.swiftpm/
+.env
+.env.*
+*.p12
+*.p8
+*.pem

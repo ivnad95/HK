@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Embedded into the helper binary's __TEXT,__info_plist section (Package.swift linker flags), so `codesign` takes
+  app.housekeeping.helper as the code identifier on every signing path (bundle.sh, sign-release.sh) without an
+  extra flag. The XPC code-signing requirements check this identifier, which keeps the internal name
+  "housekeeping" (the product is called Housekeeper).
+-->
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>app.housekeeping.helper</string>
+	<key>CFBundleName</key><string>Housekeeper Helper</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+</dict>
+</plist>

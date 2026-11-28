@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- M8 Finder integration: three Services (Finder › right-click › Services). Each one only opens
+     Housekeeper on the folder or app; nothing is removed without a confirmation in the app.
+     NSUserData values are FinderService raw values; IntegrationsServiceTests keeps them in step. -->
+<plist version="1.0">
+<dict>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Show in Space Lens</string></dict>
+			<key>NSMessage</key><string>handleFinderService</string>
+			<key>NSPortName</key><string>Housekeeper</string>
+			<key>NSUserData</key><string>space-lens</string>
+			<key>NSSendFileTypes</key>
+			<array><string>public.folder</string></array>
+			<key>NSRequiredContext</key><dict/>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Find Duplicates in Housekeeper</string></dict>
+			<key>NSMessage</key><string>handleFinderService</string>
+			<key>NSPortName</key><string>Housekeeper</string>
+			<key>NSUserData</key><string>duplicates</string>
+			<key>NSSendFileTypes</key>
+			<array><string>public.folder</string></array>
+			<key>NSRequiredContext</key><dict/>
+		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict><key>default</key><string>Uninstall with Housekeeper</string></dict>
+			<key>NSMessage</key><string>handleFinderService</string>
+			<key>NSPortName</key><string>Housekeeper</string>
+			<key>NSUserData</key><string>uninstall</string>
+			<key>NSSendFileTypes</key>
+			<array><string>com.apple.application-bundle</string></array>
+			<key>NSRequiredContext</key><dict/>
+		</dict>
+	</array>
+</dict>
+</plist>

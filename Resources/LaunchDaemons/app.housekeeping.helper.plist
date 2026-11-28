@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Housekeeper's privileged helper, registered only when the user clicks Install in Settings › General
+  (SMAppService.daemon(plistName: "app.housekeeping.helper.plist")) and approves it in System Settings › Login Items.
+  scripts/bundle.d/10-helper.sh copies this to Contents/Library/LaunchDaemons/.
+  - BundleProgram: the helper binary inside the app bundle (moves with the app).
+  - MachServices: launchd starts the helper on demand when the app connects; there is no RunAtLoad or KeepAlive,
+    and the helper quits when idle.
+  - AssociatedBundleIdentifiers: System Settings shows it under Housekeeper.
+  Label, Mach service, file name and binary keep the internal name "housekeeping"/"HousekeepingHelper" (the product
+  is called Housekeeper), so an installed helper and its code-signing trust survive the rename.
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>app.housekeeping.helper</string>
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/HousekeepingHelper</string>
+	<key>MachServices</key>
+	<dict>
+		<key>app.housekeeping.helper</key>
+		<true/>
+	</dict>
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>app.housekeeping.mac</string>
+	</array>
+</dict>
+</plist>

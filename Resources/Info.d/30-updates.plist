@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  M8 update checks (merged into Info.plist by scripts/bundle.sh).
+  HKUpdateFeedURL: the HTTPS address of the JSON release feed (see docs/RELEASE.md). Empty on purpose, so
+  development and ad-hoc builds never check and Settings says "Not configured for this build". A release sets it
+  with HK_UPDATE_FEED_URL=https://… scripts/sign-release.sh, which writes it into the built app before signing.
+-->
+<plist version="1.0">
+<dict>
+	<key>HKUpdateFeedURL</key>
+	<string></string>
+</dict>
+</plist>

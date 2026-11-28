@@ -1,0 +1,190 @@
+import Darwin
+import Foundation
+import Testing
+@testable import HousekeepingCore
+
+/// M18: the read-only pre-check, explained failures, the menu-bar hold-back and partial results. Moves go to the
+/// user's Trash (that's what `trashItem` does) and are always put back with Undo, like `TrashServiceTests`.
+@Suite("TrashCheck", .serialized)
+struct TrashCheckTests {
+    func makeService(_ fx: Fixture) -> TrashService {
+        TrashService(pathGuard: PathGuardTests.makeGuard(fx),
+                     ledger: TrashLedger(fileURL: fx.roots.appData.appendingPathComponent("trash-ledger.json")))
+    }
+
+    @Test func preCheckFindsWhatWontMove() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let fine = try fx.file("~/Library/Caches/fine/a.bin", bytes: 1_000).deletingLastPathComponent()
+        let locked = try fx.file("~/Library/Caches/locked.bin", bytes: 1_000)
+        try fx.flag(locked, UF_IMMUTABLE)
+        let inLockedFolder = try fx.file("~/Library/Caches/frozen/inner.bin", bytes: 1_000)
+        try fx.flag(inLockedFolder.deletingLastPathComponent(), UF_IMMUTABLE)
+        let readOnlyFolder = try fx.file("~/Library/Caches/readonly/x.bin", bytes: 1_000).deletingLastPathComponent()
+        fx.lock(readOnlyFolder) // chmod 000: a folder can't move without write access to itself
+        let keychains = try fx.file("~/Library/Keychains/login.keychain-db", bytes: 1_000)
+
+        #expect(service.blocker(for: fine, within: caches, module: .cleanup) == nil)
+        #expect(service.blocker(for: locked, within: caches, module: .cleanup) == .locked)
+        #expect(service.blocker(for: inLockedFolder, within: inLockedFolder.deletingLastPathComponent(), module: .cleanup) == .locked)
+        #expect(service.blocker(for: readOnlyFolder, within: caches, module: .cleanup) == .needsAdministrator(helperCanHelp: false))
+        #expect(service.blocker(for: caches.appendingPathComponent("gone"), within: caches, module: .cleanup) == .gone)
+        guard case .guarded = service.blocker(for: keychains, within: fx.home, module: .cleanup) else {
+            Issue.record("Keychains must be refused by the path guard")
+            return
+        }
+        #expect(TrashBlock.locked.reason.contains("Get Info"))
+        #expect(TrashBlock.needsAdministrator(helperCanHelp: true).reason.contains("helper"))
+    }
+
+    @Test func lockedItemStaysAndIsExplained() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let locked = try fx.file("~/Library/Caches/locked.bin", bytes: 2_000)
+        try fx.flag(locked, UF_IMMUTABLE)
+        let movable = try fx.file("~/Library/Caches/ok/b.bin", bytes: 3_000).deletingLastPathComponent()
+
+        let outcome = service.moveToTrash([TrashRequest(url: locked, allowedRoot: caches),
+                                           TrashRequest(url: movable, allowedRoot: caches)], module: .cleanup)
+        #expect(outcome.moved.map(\.original) == [movable.path])
+        #expect(outcome.failures.count == 1 && outcome.failures[0].block == .locked)
+        #expect(outcome.failures[0].reason == TrashBlock.locked.reason)
+        #expect(FileManager.default.fileExists(atPath: locked.path))
+        #expect(service.ledger.entries(inBatch: outcome.batch).count == 1) // only what moved is in the ledger
+
+        let undo = service.undo(batch: outcome.batch)
+        #expect(undo.failures.isEmpty && undo.restored.count == 1)
+        #expect(FileManager.default.fileExists(atPath: movable.appendingPathComponent("b.bin").path))
+        #expect(service.ledger.all.isEmpty)
+    }
+
+    @Test func failuresAreClassifiedInPlainWords() {
+        func posix(_ code: Int32) -> NSError {
+            NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError,
+                    userInfo: [NSUnderlyingErrorKey: NSError(domain: NSPOSIXErrorDomain, code: Int(code))])
+        }
+        #expect(TrashService.classify(posix(EPERM)) == .needsFullDiskAccess)
+        #expect(TrashService.classify(posix(EACCES)) == .needsAdministrator(helperCanHelp: false))
+        #expect(TrashService.classify(posix(ENOENT)) == .gone)
+        #expect(TrashService.classify(NSError(domain: NSCocoaErrorDomain, code: NSFileNoSuchFileError)) == .gone)
+        #expect(TrashService.classify(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteVolumeReadOnlyError))
+                == .failed("The disk is read-only."))
+        #expect(TrashError.guarded(.notFound("/x")).block == .gone)
+        #expect(TrashError.fileSystem("Odd").block == .failed("Odd"))
+    }
+
+    @Test func menuBarCleanHoldsBackCachesOfOpenApps() throws {
+        let group = CategoryGroup(id: "g", title: "G", symbol: "trash", summary: "")
+        let info = CategoryInfo(id: "userCaches", group: group, title: "User Caches", symbol: "archivebox",
+                                explanation: "", actionable: true)
+        func item(_ name: String, owner: String, quitFirst: Bool) -> ScanItem {
+            var item = ScanItem(url: URL(fileURLWithPath: "/fx/Caches/\(name)"), allowedRoot: URL(fileURLWithPath: "/fx/Caches"),
+                                allocatedSize: 1_000, logicalSize: 1_000, category: info.id, ownerBundleID: owner,
+                                ownerName: owner, risk: .safe, isDirectory: true, canTrash: true)
+            item.quitOwnerFirst = quitFirst
+            return item
+        }
+        let items = [item("open", owner: "com.open.app", quitFirst: true), item("closed", owner: "com.closed.app", quitFirst: true),
+                     item("log", owner: "com.open.app", quitFirst: false)]
+        let result = ModuleResult(module: .cleanup, categories: [CategoryResult(info: info, items: items)],
+                                  startedAt: Date(), finishedAt: Date())
+        var clean = QuickClean()
+        clean.startScan()
+        clean.finishScan(result)
+        _ = clean.requestConfirmation()
+        let confirmedValue = clean.confirm()
+        let confirmed = try #require(confirmedValue)
+        let stub = StubCompanionTrash()
+        let fx = try Fixture(); defer { fx.remove() }
+        let outcome = QuickCleanAction.perform(confirmed, trash: stub, history: HistoryStore(roots: fx.roots),
+                                               openApps: ["com.open.app"])
+        #expect(stub.moveCalls.first?.requests.map(\.url.lastPathComponent) == ["closed", "log"])
+        #expect(outcome.failures.map { ($0.path as NSString).lastPathComponent } == ["open"])
+        #expect(outcome.failures.first?.reason.contains("was open") == true)
+    }
+
+    @Test func partialResultsPublishPlaceholdersThenFill() {
+        let progress = ScanProgress()
+        let collector = PartialResults(started: Date(), progress: progress)
+        collector.add(CategoryResult(info: CleanupCatalog.userLogs))
+        #expect(progress.partial == nil) // nothing before the deadline
+        collector.deadlinePassed()
+        let first = progress.partial
+        #expect(first?.version == 1)
+        let waiting = first?.result.categories.filter(\.isMeasuring).map(\.id) ?? []
+        #expect(waiting.count == CleanupCatalog.all.count - 1 && !waiting.contains("userLogs"))
+        #expect(first?.result.isPartial == true)
+        #expect(first?.result.categories.map(\.id) == CleanupCatalog.all.map(\.id)) // display order
+        collector.add(CategoryResult(info: CleanupCatalog.packageCaches))
+        #expect(progress.partial?.version == 2)
+        for info in CleanupCatalog.all where info.id != "userLogs" && info.id != "packageCaches" {
+            collector.add(CategoryResult(info: info))
+        }
+        #expect(progress.partial?.result.isPartial == true) // the complete result arrives as the scan's return value
+    }
+
+    @Test func fillingKeepsWhatWasAlreadyShown() {
+        let shown = CategoryResult(info: CleanupCatalog.userCaches, items: [])
+        var measuring = CategoryResult(info: CleanupCatalog.packageCaches)
+        measuring.isMeasuring = true
+        let partial = ModuleResult(module: .cleanup, categories: [shown, measuring], startedAt: Date(), finishedAt: Date())
+        let npm = ScanItem(url: URL(fileURLWithPath: "/fx/.npm/_cacache"), allowedRoot: URL(fileURLWithPath: "/fx/.npm"),
+                           allocatedSize: 5, logicalSize: 5, category: "packageCaches", risk: .review, isDirectory: true,
+                           canTrash: true)
+        let cacheItem = ScanItem(url: URL(fileURLWithPath: "/fx/Caches/a"), allowedRoot: URL(fileURLWithPath: "/fx/Caches"),
+                                 allocatedSize: 9, logicalSize: 9, category: "userCaches", risk: .safe, isDirectory: true,
+                                 canTrash: true)
+        let final = ModuleResult(module: .cleanup,
+                                 categories: [CategoryResult(info: CleanupCatalog.userCaches, items: [cacheItem]),
+                                              CategoryResult(info: CleanupCatalog.packageCaches, items: [npm])],
+                                 startedAt: Date(), finishedAt: Date())
+        let filled = partial.filling(from: final)
+        #expect(!filled.isPartial)
+        #expect(filled.categories[0].items.isEmpty) // already shown (maybe cleaned meanwhile): unchanged
+        #expect(filled.categories[1].items.map(\.id) == [npm.id])
+    }
+}
+
+extension TrashCheckTests {
+    /// M19: a move reuses a fresh scan size instead of walking the item again; without one it still measures.
+    /// Review fix: a size older than the reuse window (or with no scan time) is measured again at move time.
+    @Test func knownBytesSkipTheSizingWalkOnlyWhileFresh() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let known = try fx.file("~/Library/Caches/known/a.bin", bytes: 50_000).deletingLastPathComponent()
+        let stale = try fx.file("~/Library/Caches/stale/c.bin", bytes: 40_000).deletingLastPathComponent()
+        let undated = try fx.file("~/Library/Caches/undated/d.bin", bytes: 20_000).deletingLastPathComponent()
+        let measured = try fx.file("~/Library/Caches/measured/b.bin", bytes: 30_000).deletingLastPathComponent()
+        let old = Date().addingTimeInterval(-(TrashService.sizeReuseWindow + 5))
+        let outcome = service.moveToTrash([
+            TrashRequest(url: known, allowedRoot: caches, knownBytes: 12_345, measuredAt: Date()),
+            TrashRequest(url: stale, allowedRoot: caches, knownBytes: 111, measuredAt: old),
+            TrashRequest(url: undated, allowedRoot: caches, knownBytes: 222),
+            TrashRequest(url: measured, allowedRoot: caches),
+        ], module: .cleanup)
+        #expect(outcome.failures.isEmpty)
+        func bytes(_ url: URL) -> Int64 { outcome.moved.first { $0.original == url.path }?.bytes ?? 0 }
+        #expect(bytes(known) == 12_345)
+        #expect(bytes(stale) >= 40_000)
+        #expect(bytes(undated) >= 20_000)
+        #expect(bytes(measured) >= 30_000)
+        let undo = service.undo(batch: outcome.batch)
+        #expect(undo.failures.isEmpty && undo.restored.count == 4)
+    }
+
+    @Test func reusableBytesWindow() {
+        let url = URL(fileURLWithPath: "/tmp/x")
+        let now = Date()
+        func request(_ age: TimeInterval?) -> TrashRequest {
+            TrashRequest(url: url, allowedRoot: url, knownBytes: 9, measuredAt: age.map { now.addingTimeInterval(-$0) })
+        }
+        #expect(request(0).reusableBytes(now: now) == 9)
+        #expect(request(TrashService.sizeReuseWindow).reusableBytes(now: now) == 9)
+        #expect(request(TrashService.sizeReuseWindow + 1).reusableBytes(now: now) == nil)
+        #expect(request(-30).reusableBytes(now: now) == nil) // a clock that moved back: measure
+        #expect(request(nil).reusableBytes(now: now) == nil)
+    }
+}
