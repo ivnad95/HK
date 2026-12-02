@@ -61,7 +61,10 @@ Housekeeper Free is built by a small independent team. If it saved you time, you
 [![Star the repository](https://img.shields.io/github/stars/ivnad95/HK?label=Star%20the%20repo&color=yellow)](https://github.com/ivnad95/HK)
 [![Report a bug](https://img.shields.io/badge/Report%20a%20bug-GitHub%20issues-2ea44f?logo=github&logoColor=white)](https://github.com/ivnad95/HK/issues/new)
 
-Sponsorship and donation enquiries: [info@hubseo.dev](mailto:info@hubseo.dev?subject=Housekeeper%20support). Every report, fix and star helps.
+- **Sponsorship** — [enquire about sponsoring Housekeeper](mailto:info@hubseo.dev?subject=Sponsor%20Housekeeper).
+- **One-off donation** — [request donation details](mailto:info@hubseo.dev?subject=One-off%20Housekeeper%20donation).
+
+Every report, fix and star helps.
 
 ## Install on macOS
 
