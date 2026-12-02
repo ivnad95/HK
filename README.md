@@ -48,7 +48,7 @@ The Free app stays free. Pro adds the long view, for people who want to understa
 
 - **Try every Pro feature free for 14 days in the app** — no account, no card.
 - **Founder's Edition — £29 one-time.** Permanent access to the purchased major version, activation on up to two Macs, limited to the first 100 purchasers.
-- **Pro subscription** — current price, availability and billing management are on the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro).
+- **Pro subscription** — options, availability and billing management are on the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro).
 - Checkout may be closed while a release is being verified; the [Pro page](https://housekeeper-mac.pages.dev/#pro) always shows what is live right now.
 
 Pro source code and Pro services are not part of this repository. The [licence](#licence-in-plain-words) covers the Free edition only.
@@ -97,7 +97,9 @@ swift test
 swift build -c release
 ```
 
-The package is a Swift Package, not an Xcode project. `scripts/bundle-dev.sh` produces a development app in `build/dev/`; `scripts/bundle.sh` produces the release app and runs the development-code exclusion checks. The release, signing and notarisation scripts need Apple credentials and are kept in the private upstream repository; they are not part of this source release.
+One suite, `TrashServiceTests`, moves fixture files through the real Trash and undoes them, so entries appear there briefly. Use `swift test --skip TrashServiceTests` for a run that never touches the Trash.
+
+The package is a Swift Package, not an Xcode project. `scripts/bundle-dev.sh` produces a development app in `build/dev/`; `scripts/bundle.sh` produces the release app and runs the development-code exclusion checks. The release, signing and notarisation scripts in `scripts/` need an Apple developer identity and notarisation credentials. `swift build` does not run them, and they are not needed to build or use the app.
 
 ## Safety
 
@@ -127,4 +129,4 @@ Housekeeper Free includes [Sparkle](https://sparkle-project.org/) for updates. T
 
 ---
 
-Housekeeper and HubSEO are trade marks of their respective owners. Housekeeper Pro remains proprietary.
+Housekeeper and HubSEO are trade marks of their respective owners.
