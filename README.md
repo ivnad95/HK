@@ -27,7 +27,7 @@ Housekeeper is a free, native macOS cleaner that shows every file before it move
 | **Storage Atlas** | Explore how folders and files use disk space. |
 | **File Explorer** | Find duplicates, similar photos, and large or old files. |
 | **Reclaim** | Review caches, logs and other cleanup candidates. |
-| **Resource Monitor** | View CPU, memory, battery and disk vitals. |
+| **Resource Monitor** | Run maintenance tasks and review login and background items. |
 | **Privacy & Integrity** | Review privacy traces and permissions. |
 | **App Manager** | Review installed applications and their leftovers. |
 | **Recovery Centre** | Review recorded Trash moves and restore items where possible. |
@@ -97,7 +97,7 @@ swift test
 swift build -c release
 ```
 
-One suite, `TrashServiceTests`, moves fixture files through the real Trash and undoes them, so entries appear there briefly. Use `swift test --skip TrashServiceTests` for a run that never touches the Trash.
+Several suites move disposable fixture files through the real Trash, so entries can appear there during a test run. `swift test --skip TrashServiceTests` skips only that dedicated suite; no single skip flag guarantees a run that never touches the Trash. Use a disposable macOS account or a virtual machine when the Trash must stay untouched.
 
 The package is a Swift Package, not an Xcode project. `scripts/bundle-dev.sh` produces a development app in `build/dev/`; `scripts/bundle.sh` produces the release app and runs the development-code exclusion checks. The release, signing and notarisation scripts in `scripts/` need an Apple developer identity and notarisation credentials. `swift build` does not run them, and they are not needed to build or use the app.
 
