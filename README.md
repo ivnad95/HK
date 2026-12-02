@@ -94,7 +94,7 @@ swift test
 swift build -c release
 ```
 
-The package is a Swift Package, not an Xcode project. `scripts/bundle-dev.sh` produces a development app in `build/dev/`; `scripts/bundle.sh` produces the release app and runs the development-code exclusion checks. The release, signing and notarisation steps need Apple credentials and are documented in `docs/RELEASE.md` in the private upstream repository.
+The package is a Swift Package, not an Xcode project. `scripts/bundle-dev.sh` produces a development app in `build/dev/`; `scripts/bundle.sh` produces the release app and runs the development-code exclusion checks. The release, signing and notarisation scripts need Apple credentials and are kept in the private upstream repository; they are not part of this source release.
 
 ## Safety
 
@@ -124,4 +124,4 @@ Housekeeper Free includes [Sparkle](https://sparkle-project.org/) for updates. T
 
 ---
 
-Housekeeper and HubSEO are trade marks of their owner. Housekeeper Pro remains proprietary.
+Housekeeper and HubSEO are trade marks of their respective owners. Housekeeper Pro remains proprietary.
