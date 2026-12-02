@@ -15,7 +15,7 @@ Housekeeper is a free, native macOS cleaner that puts you in charge of what leav
 
 - **Cleanup starts with a review.** The full Cleanup flow lets you inspect items before anything goes to the Trash, and risky categories — device backups, Downloads, look-alike photos, local AI models — start unselected. Menu-bar Quick Clean is narrower: it offers only preselected safe categories, shows a category summary and total size, and still asks for confirmation.
 - **Trash and Undo, not delete.** Items go to the Trash through one guarded path and are recorded in History, so they can be put back while they are still there.
-- **A scanner that never writes.** Scans are read-only, and every action is checked against the fixed deny list of system and personal locations in `PathGuard`.
+- **A scanner that never changes your files.** A scan does not modify the files it inspects; Housekeeper may cache file hashes in its own data folder. Every action is checked against the fixed deny list of system and personal locations in `PathGuard`.
 - **Native SwiftUI.** No Electron, no telemetry, no background uploads; network use is limited to update checks and optional Pro licence checks.
 - **Works offline.** Cleaning, storage and monitoring features do not require an account.
 
@@ -103,9 +103,9 @@ The package is a Swift Package, not an Xcode project. `scripts/bundle-dev.sh` pr
 
 ## Safety
 
-- **Scans are read-only.** A scanner never creates, writes, renames or deletes anything.
+- **Scans never change your files.** A scan does not create, rename, modify or delete anything it inspects. Housekeeper may cache file hashes in its own data folder, never inside the places it scans.
 - **One removal path.** Every item Housekeeper moves goes through `TrashService` → `PathGuard` → the Trash, and is recorded in the undo ledger.
-- **Protected locations stay protected.** System folders, Keychains, Messages, Mail, Photos libraries and Housekeeper's own data are on a fixed deny list.
+- **Protected locations stay protected.** System folders, Keychains, Messages, Mail (except Mail Downloads), Photos libraries and Housekeeper's own data are on a fixed deny list.
 - **Emptying the Trash is permanent.** It removes everything in the Trash, including items Housekeeper did not move, and cannot be undone. Keep a backup of anything important.
 
 ## Contributing
