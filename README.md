@@ -2,7 +2,7 @@
 
 **Your Mac. Your Space. Your Control.**
 
-Housekeeper is a free, native macOS cleaner that shows every file before it moves anything. Review what is using your disk, choose what to reclaim, and send it to the Trash with Undo — no silent deletes, no account, and no subscription required.
+Housekeeper is a free, native macOS cleaner that puts you in charge of what leaves your Mac. Review storage and cleanup candidates, choose what to reclaim, and send it to the Trash with Undo — no silent deletes, no account, and no subscription required.
 
 [![Download for macOS](https://img.shields.io/badge/Download-macOS-2563eb?logo=apple&logoColor=white)](https://housekeeper-mac.pages.dev/)
 [![Housekeeper Pro](https://img.shields.io/badge/Housekeeper%20Pro-Explore-5366a5)](https://housekeeper-mac.pages.dev/#pro)
@@ -13,7 +13,7 @@ Housekeeper is a free, native macOS cleaner that shows every file before it move
 
 ## Why Housekeeper
 
-- **Nothing moves without you.** Every cleanup is reviewed in a results list first, and risky categories — device backups, Downloads, look-alike photos, local AI models — start unselected.
+- **Cleanup starts with a review.** The full Cleanup flow lets you inspect items before anything goes to the Trash, and risky categories — device backups, Downloads, look-alike photos, local AI models — start unselected. Menu-bar Quick Clean is narrower: it offers only preselected safe categories, shows a category summary and total size, and still asks for confirmation.
 - **Trash and Undo, not delete.** Items go to the Trash through one guarded path and are recorded in History, so they can be put back while they are still there.
 - **A scanner that never writes.** Scans are read-only, and every action is checked against the fixed deny list of system and personal locations in `PathGuard`.
 - **Native SwiftUI.** No Electron, no telemetry, no background uploads; network use is limited to update checks and optional Pro licence checks.
@@ -32,7 +32,7 @@ Housekeeper is a free, native macOS cleaner that shows every file before it move
 | **App Manager** | Review installed applications and their leftovers. |
 | **Recovery Centre** | Review recorded Trash moves and restore items where possible. |
 
-Housekeeper requires macOS 14 or later. Screenshots of the current build will be added after the next verified Free export; older interface screenshots are deliberately not embedded here.
+Housekeeper requires macOS 14 or later. Module names follow the current app; the published source snapshot may use earlier labels. Screenshots of the current build will be added after the next verified Free export; older interface screenshots are deliberately not embedded here.
 
 ## Housekeeper Pro
 
