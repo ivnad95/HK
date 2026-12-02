@@ -1,6 +1,6 @@
 # Contributing to Housekeeper Free
 
-You can fork Housekeeper Free, make non-commercial improvements and open a pull request. The [licence](LICENSE) covers what you may share and how HubSEO may use a contribution, including in Housekeeper Pro. You retain copyright in your work.
+You can fork Housekeeper Free, make non-commercial improvements and open a pull request. Forks and pull requests must stay non-commercial: mark unofficial builds as unofficial and never present a fork as an official Housekeeper release. The [licence](LICENSE) covers what you may share and how HubSEO may use a contribution, including in Housekeeper Pro. You retain copyright in your work.
 
 1. Fork the Free repository and create a branch for one change.
 2. Describe the behaviour you want to improve. For a bug, give the macOS version, whether you use Intel or Apple silicon, and the steps that reproduce it.
