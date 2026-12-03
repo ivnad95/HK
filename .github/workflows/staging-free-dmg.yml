@@ -21,7 +21,8 @@ jobs:
           swift --version
           xcrun --sdk macosx --show-sdk-version | grep -E '^26\.'
           swift build
-          swift test
+          swift test --no-parallel --filter UpdatesFetchTests
+          swift test --no-parallel
       - name: Build and inspect both architectures
         run: |
           scripts/dmg.sh
