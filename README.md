@@ -39,11 +39,11 @@ Housekeeper requires macOS 14 or later. Module names follow the current app; the
 
 The captures below are from a current Free app, taken with Housekeeper's synthetic test fixture; no personal files are shown. Further screenshots will follow the next verified build.
 
-![File Explorer duplicate review showing matched document copies](docs/screens/free/file-explorer.jpg?v=2026-12-03)
+![File Explorer duplicate review showing matched document copies](docs/screens/free/file-explorer.jpg?v=576cd751)
 
 *File Explorer: duplicates are matched by content; the oldest copy is kept.*
 
-![Reclaim scan results showing categories and cleanup totals](docs/screens/free/reclaim-results.jpg?v=2026-12-03)
+![Reclaim scan results showing categories and cleanup totals](docs/screens/free/reclaim-results.jpg?v=df7b37b7)
 
 *Reclaim: review the results, then choose what moves to the Trash.*
 
