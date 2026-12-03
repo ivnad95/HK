@@ -32,7 +32,15 @@ Housekeeper is a free, native macOS cleaner that puts you in charge of what leav
 | **App Manager** | Review installed applications and their leftovers. |
 | **Recovery Centre** | Review recorded Trash moves and restore items where possible. |
 
-Housekeeper requires macOS 14 or later. Module names follow the current app; the published source snapshot may use earlier labels. Screenshots of the current build will be added after the next verified Free export; older interface screenshots are deliberately not embedded here.
+Housekeeper requires macOS 14 or later. Module names follow the current app; the published source snapshot may use earlier labels. The screenshots below are from the current Free build and use Housekeeper's synthetic test fixture; no personal files are shown.
+
+## Screenshots
+
+| **File Explorer** | **Reclaim** |
+| --- | --- |
+| ![File Explorer showing large, duplicate and similar files](docs/screens/free/file-explorer.jpg) | ![Reclaim scan results with categories selected for review](docs/screens/free/reclaim-results.jpg) |
+| **Resource Monitor** | **Privacy & Integrity** |
+| ![Resource Monitor showing maintenance and login item review](docs/screens/free/resource-monitor.jpg) | ![Privacy & Integrity showing browser, Wi-Fi and permission review](docs/screens/free/privacy-integrity.jpg) |
 
 ## Housekeeper Pro
 
