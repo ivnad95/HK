@@ -42,7 +42,7 @@ Housekeeper requires macOS 14 or later. Module names follow the current app; the
 
 ![Reclaim scan results showing categories and cleanup totals](docs/screens/free/reclaim-results.jpg)
 
-*Reclaim: see what was found, then choose what moves to the Trash.*
+*Reclaim: review the results, then choose what moves to the Trash.*
 
 ## Housekeeper Pro
 
