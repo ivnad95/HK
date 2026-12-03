@@ -5,7 +5,7 @@
 Housekeeper is a free, native macOS cleaner that puts you in charge of what leaves your Mac. Review storage and cleanup candidates, choose what to reclaim, and send it to the Trash with Undo — no silent deletes, no account, and no subscription required.
 
 [![Download for macOS](https://img.shields.io/badge/Download-macOS-2563eb?logo=apple&logoColor=white)](https://housekeeper-mac.pages.dev/)
-[![Housekeeper Pro](https://img.shields.io/badge/Housekeeper%20Pro-Explore-5366a5)](https://housekeeper-mac.pages.dev/#pro)
+[![Housekeeper Pro](https://img.shields.io/badge/Housekeeper%20Pro-Check%20availability-5366a5)](https://housekeeper-mac.pages.dev/#pro)
 [![Licence: non-commercial source-available](https://img.shields.io/badge/Licence-Non--commercial%20source--available-6b7280)](LICENSE)
 [![Platform: macOS 14+](https://img.shields.io/badge/Platform-macOS%2014%2B%20%C2%B7%20Apple%20silicon%20%C2%B7%20Intel%20pending-111827?logo=apple&logoColor=white)](https://housekeeper-mac.pages.dev/)
 
