@@ -231,33 +231,10 @@ struct SegmentedResultBar: View {
         if totalBytes > 0, !nonZero.isEmpty {
             VStack(alignment: .leading, spacing: Metrics.compact) {
                 GeometryReader { geo in
+                    let availableWidth = geo.size.width - CGFloat(nonZero.count - 1) * 3
                     HStack(spacing: 3) {
                         ForEach(nonZero) { seg in
-                            let share = max(0.035, Double(seg.bytes) / Double(totalBytes))
-                            let isHot = hoveredID == seg.id || selectedID == seg.id
-                            let isFocused = selectedID == seg.id
-                            Capsule(style: .continuous)
-                                .fill(LinearGradient(
-                                    colors: [seg.tint, seg.tint.opacity(0.75)],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                ))
-                                .overlay(
-                                    Capsule(style: .continuous)
-                                        .strokeBorder(
-                                            isFocused ? Palette.cream.opacity(0.90) : .white.opacity(isHot ? 0.78 : 0.22),
-                                            lineWidth: isFocused ? 1.5 : (isHot ? 1.2 : 0.6)
-                                        )
-                                )
-                                .frame(width: max(8, (geo.size.width - CGFloat(nonZero.count - 1) * 3) * share))
-                                .scaleEffect(y: isHot && !reduceMotion ? 1.18 : 1.0)
-                                .opacity(selectedID == nil || isFocused || hoveredID == seg.id ? 1.0 : 0.68)
-                                .onHover { hoveredID = $0 ? seg.id : (hoveredID == seg.id ? nil : hoveredID) }
-                                .onTapGesture { onSelect?(seg.id) }
-                                .help("\(seg.title): \(Format.bytes(seg.bytes))")
-                                .accessibilityElement()
-                                .accessibilityLabel("\(seg.title), \(Format.bytes(seg.bytes))")
-                                .accessibilityAddTraits(isFocused ? [.isButton, .isSelected] : .isButton)
+                            segmentCapsule(seg, availableWidth: availableWidth)
                         }
                     }
                     .animation(reduceMotion ? nil : Motion.snappy, value: hoveredID)
@@ -298,5 +275,38 @@ struct SegmentedResultBar: View {
             .padding(Metrics.inner)
             .glassSurface(cornerRadius: Metrics.panelRadius, tint: Palette.backgroundInk.opacity(0.35), elevation: nil)
         }
+    }
+
+    private func segmentCapsule(_ segment: Segment, availableWidth: CGFloat) -> some View {
+        let share = CGFloat(max(0.035, Double(segment.bytes) / Double(totalBytes)))
+        let isHot = hoveredID == segment.id || selectedID == segment.id
+        let isFocused = selectedID == segment.id
+        let strokeColor: Color = isFocused ? Palette.cream.opacity(0.90) : Color.white.opacity(isHot ? 0.78 : 0.22)
+        let strokeWidth: CGFloat = isFocused ? 1.5 : (isHot ? 1.2 : 0.6)
+        let width = max(8, availableWidth * share)
+        let scale: CGFloat = isHot && !reduceMotion ? 1.18 : 1.0
+        let opacity = selectedID == nil || isFocused || hoveredID == segment.id ? 1.0 : 0.68
+        let bytes = Format.bytes(segment.bytes)
+        let traits: AccessibilityTraits = isFocused ? [.isButton, .isSelected] : .isButton
+
+        return Capsule(style: .continuous)
+            .fill(LinearGradient(
+                colors: [segment.tint, segment.tint.opacity(0.75)],
+                startPoint: .top,
+                endPoint: .bottom
+            ))
+            .overlay {
+                Capsule(style: .continuous)
+                    .strokeBorder(strokeColor, lineWidth: strokeWidth)
+            }
+            .frame(width: width)
+            .scaleEffect(y: scale)
+            .opacity(opacity)
+            .onHover { hoveredID = $0 ? segment.id : (hoveredID == segment.id ? nil : hoveredID) }
+            .onTapGesture { onSelect?(segment.id) }
+            .help("\(segment.title): \(bytes)")
+            .accessibilityElement()
+            .accessibilityLabel(Text("\(segment.title), \(bytes)"))
+            .accessibilityAddTraits(traits)
     }
 }
