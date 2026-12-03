@@ -57,9 +57,9 @@ The Free app stays free. Pro adds the long view, for people who want to understa
 | **Waste Map** | Shows exactly where the reclaimable bytes live. |
 
 - **Try every Pro feature free for 14 days in the app** — no account, no card.
-- **Founder's Edition — £29 one-time.** Permanent access to the purchased major version, activation on up to two Macs, limited to the first 100 purchasers.
-- **Pro subscription** — options, availability and billing management are on the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro).
-- Checkout may be closed while a release is being verified; the [Pro page](https://housekeeper-mac.pages.dev/#pro) always shows what is live right now.
+- **Founder's Edition — £29 one-time.** Permanent access to the purchased major version, activation on up to two Macs, limited to 100 seats.
+- **Pro subscription** — options, availability and billing management are on the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro); check the site for current availability.
+- Checkout may be closed while a release is being verified; check the site for current availability on the [Pro page](https://housekeeper-mac.pages.dev/#pro).
 
 Pro source code and Pro services are not part of this repository. The [licence](#licence-in-plain-words) covers the Free edition only.
 
@@ -128,7 +128,7 @@ For a security issue or an accidentally exposed credential, contact info@hubseo.
 
 - **You can** download, inspect, build, modify and share Housekeeper Free for personal and other non-commercial use, including publishing a fork and submitting fixes.
 - **You cannot** sell it, use it inside a business, or ship it in a paid product or service without written permission. Commercial licensing: [info@hubseo.dev](mailto:info@hubseo.dev?subject=Housekeeper%20commercial%20licence).
-- **Keep the notices.** Attribution and licence notices stay with every copy, changes must be identified, and the Housekeeper and HubSEO names and logos remain their owners' trade marks.
+- **Keep the notices.** Attribution and licence notices stay with every copy, changes must be identified, unofficial builds and forks are marked as such, and the Housekeeper and HubSEO names and logos remain their owners' trade marks.
 - **Pro stays proprietary.** Housekeeper Pro and its services are outside this licence.
 
 That summary is not a substitute for the terms: read the full [Housekeeper Free Non-Commercial Source Licence](LICENSE). Earlier GPL-3.0 grants for previously distributed copies remain valid.
