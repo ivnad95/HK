@@ -133,7 +133,7 @@ struct ReleaseSplitTests {
         let names = try #require(FileManager.default.subpaths(atPath: app.path))
         let autopilots = names.filter { $0.hasSuffix("Autopilot.swift") }
         #expect(autopilots.count >= 10)
-        let others = ["MenuBar/CompanionStandIn.swift", "SpaceLens/SphereOrbitBench.swift", "Updates/ScreenshotReveal.swift",
+        let others = ["MenuBar/CompanionStandIn.swift", "Updates/ScreenshotReveal.swift",
                       "Applications/UninstallPreview.swift"]
         for name in autopilots + others {
             let lines = try Self.text("Sources/Housekeeping/\(name)").split(separator: "\n")

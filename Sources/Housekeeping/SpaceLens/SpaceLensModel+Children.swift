@@ -3,8 +3,8 @@ import HousekeepingCore
 import SwiftUI
 
 // What the map and the list ask of a tree, cached per tree (and per selection for `isCovered`): children,
-// sphere clouds, folded small files, the list order, protection and selection cover. The caches are stored
-// on the model (`SpaceLensModel.swift`) and reset there when the tree changes.
+// folded small files, the list order, protection and selection cover. The caches are stored on the model
+// (`SpaceLensModel.swift`) and reset there when the tree changes.
 extension SpaceLensModel {
     // MARK: Tree queries (cached per tree)
 
@@ -13,15 +13,6 @@ extension SpaceLensModel {
         let nodes = tree?.children(of: id) ?? []
         childrenCache[id] = nodes
         return nodes
-    }
-
-    /// The sphere map of a folder (picked, packed and cached per folder and viewport shape).
-    func cloud(of id: Int32, aspect: Double) -> SphereCloud {
-        let key = SphereCloud.Key(folder: id, aspect: SphereCloud.bucket(aspect))
-        if let cached = cloudCache[key] { return cached }
-        let cloud = SphereCloud(folder: id, children: children(of: id), aspect: key.aspect)
-        cloudCache[key] = cloud
-        return cloud
     }
 
     /// The files folded into a "small files" node, read live from its folder (read-only, one

@@ -54,10 +54,8 @@ final class SpaceLensModel {
     var hovered: Int32? {
         didSet { hover.set(hovered) }
     }
-    /// `hovered` as one flag per node, for the spheres and rows (M26 P17: a hover change updates two of each).
+    /// `hovered` as one flag per node, so a hover change touches two rows, not the whole list (M26 P17).
     @ObservationIgnored let hover = HoverState()
-    /// Where the pointer is over the hovered sphere: its highlight leans that way (read by that sphere only).
-    @ObservationIgnored let glint = SphereGlint()
     var listSort: ListSort = .size
     var isReviewing = false
 
@@ -72,15 +70,12 @@ final class SpaceLensModel {
 #if HOUSEKEEPER_DEV
     /// Screenshot seam (HK_AUTOPILOT only): stop the walk after this many entries.
     @ObservationIgnored var autopilotStopAfter: Int?
-    /// Screenshot seam (HK_AUTOPILOT only): the real pointer doesn't change the hovered sphere.
+    /// Screenshot seam (HK_AUTOPILOT only): the real pointer doesn't change the hovered row.
     @ObservationIgnored var autopilotHoldsHover = false
-    /// Benchmark seam (HK_AUTOPILOT=spaceLens:orbit only): bumping it runs the map's orbit benchmark.
-    var autopilotBench = 0
 #endif
     @ObservationIgnored var protectionCache: [Int32: SpaceLensPolicy.Protection?] = [:]
     @ObservationIgnored var childrenCache: [Int32: [SpaceNode]] = [:]
     @ObservationIgnored var sortedCache: [SortKey: [SpaceNode]] = [:]
-    @ObservationIgnored var cloudCache: [SphereCloud.Key: SphereCloud] = [:]
     @ObservationIgnored var smallFilesCache: [Int32: [ListedEntry]] = [:]
     /// M26 P16: `selection.covers` walks every selected id's ancestry; once per node per selection, not per frame.
     @ObservationIgnored var coveredCache: [Int32: Bool] = [:]
@@ -229,7 +224,6 @@ final class SpaceLensModel {
         protectionCache = [:]
         childrenCache = [:]
         sortedCache = [:]
-        cloudCache = [:]
         smallFilesCache = [:]
         groupExpansion = [:]
         hover.reset()
@@ -245,7 +239,6 @@ final class SpaceLensModel {
         if self.tree?.rootURL != tree.rootURL { protectionCache = [:] }
         childrenCache = [:]
         sortedCache = [:]
-        cloudCache = [:]
         smallFilesCache = [:]
         coveredCache = [:]
         hover.reset()

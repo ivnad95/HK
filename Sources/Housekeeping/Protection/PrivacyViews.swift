@@ -21,10 +21,9 @@ struct BrowserPrivacyCard: View {
                 M5EmptyState(symbol: "safari", tint: IconTile.neutral, title: "No supported browsers", count: "0 browsers",
                              message: "Safari, Chrome and Firefox weren't found on this Mac, so there's nothing to clear here.")
             } else {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(Array(browsers.enumerated()), id: \.element.id) { index, browser in
+                VStack(alignment: .leading, spacing: Metrics.inner) {
+                    ForEach(browsers) { browser in
                         BrowserSection(model: model, report: browser)
-                            .padding(.top, index == 0 ? 0 : 10)
                     }
                 }
             }
@@ -56,7 +55,7 @@ private struct BrowserSection: View {
     var body: some View {
         let info = BrowserCatalog.info(report.browser)
         let total = report.traces.reduce(Int64(0)) { $0 + $1.bytes }
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Metrics.tight) {
             M5GroupHeader(icon: .app(bundleID: info.primaryBundleID, fallback: report.browser == .safari ? "safari" : "globe"),
                           title: report.name, detail: report.profile?.name) {
                 if model.running.contains(report.browser) {
@@ -65,12 +64,14 @@ private struct BrowserSection: View {
                 } else if total > 0 {
                     Text(Format.bytes(total))
                         .font(TypeScale.rowTitle)
+                        .foregroundStyle(Palette.cream)
                         .monospacedDigit()
                         .padding(.trailing, 2)
                 }
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
+            Divider().opacity(0.18).padding(.horizontal, Metrics.tight)
             if report.needsFullDiskAccess {
                 Label("\(report.name)'s data needs Full Disk Access.", systemImage: "lock")
                     .font(TypeScale.caption)
@@ -80,6 +81,8 @@ private struct BrowserSection: View {
             }
             ForEach(report.traces) { trace in TraceRow(model: model, trace: trace) }
         }
+        .padding(Metrics.inner)
+        .glassSurface(cornerRadius: Metrics.cardRadius, tint: Palette.backgroundInk.opacity(0.42), elevation: .rest)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(report.profile.map { "\(report.name), \($0.name)" } ?? report.name)
     }
@@ -105,8 +108,8 @@ private struct TraceRow: View {
         } trailing: {
             HStack(spacing: 6) {
                 if let note = noteText(isPasswords: isPasswords) {
-                    // Faint at rest rather than invisible: it stays in the Tab order (M22 KB-10).
-                    InfoPopoverButton(text: note).opacity(hovering ? 1 : 0.4)
+                    // Clearer resting contrast while staying in Tab order (M22 KB-10).
+                    InfoPopoverButton(text: note).opacity(hovering ? 1 : 0.72)
                 }
                 if listOnly { Chip(text: "List only", symbol: "eye") }
             }

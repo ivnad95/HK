@@ -10,59 +10,64 @@ struct RootView: View {
 #endif
 
     var body: some View {
-        HStack(spacing: 0) {
-            Sidebar(collapsed: model.isSidebarCollapsed)
-                .padding([.leading, .bottom], Metrics.control)
-                .padding(.top, Metrics.pair) // starts below the window controls
-                .zIndex(1) // its hover labels float over the content
-            VStack(spacing: Metrics.inset) {
-                if showsBannerRow {
-                    HStack(spacing: Metrics.compact) {
+        GeometryReader { windowGeo in
+            ZStack(alignment: .bottom) {
+                VStack(spacing: Metrics.inset) {
+                    if showsBannerRow {
+                        HStack(spacing: Metrics.compact) {
 #if HOUSEKEEPER_DEV
-                        if model.roots.isOverridden && DevRootBanner.isShown {
-                            DevRootBanner(path: model.roots.root.path)
-                        }
+                            if model.roots.isOverridden && DevRootBanner.isShown {
+                                DevRootBanner(path: model.roots.root.path)
+                            }
 #endif
-                        ForEach(model.storageProblems, id: \.self) { problem in
-                            Banner(symbol: "exclamationmark.triangle", text: problem, tint: Palette.warning)
+                            ForEach(model.storageProblems, id: \.self) { problem in
+                                Banner(symbol: "exclamationmark.triangle", text: problem, tint: Palette.warning)
+                            }
+                            if access == .banner { OnboardingAccessBanner().transition(.blurFade) }
+                            if model.access.justGranted { OnboardingGrantedNote().transition(.blurFade) }
+                            Spacer(minLength: 0)
                         }
-                        if access == .banner { OnboardingAccessBanner().transition(.blurFade) }
-                        if model.access.justGranted { OnboardingGrantedNote().transition(.blurFade) }
-                        Spacer(minLength: 0)
+                        .padding(.leading, 78) // clear top-left window traffic lights cleanly
+                        .padding(.trailing, Metrics.inner)
+                        .padding(.top, Metrics.compact)
                     }
-                    .padding(.horizontal, Metrics.inner)
-                    .padding(.top, Metrics.compact)
+                    if access == .card {
+                        OnboardingAccessCard()
+                            .padding(.horizontal, Metrics.inner)
+                            .padding(.top, showsBannerRow ? 0 : 28)
+                            .transition(.blurFade)
+                    }
+                    GeometryReader { geometry in
+                        content
+                            .safeAreaPadding(.bottom, model.sidebarCollapsedByUser ? 16 : 96)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+                            .clipped()
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { areaHeight = $0 }
+                    }
                 }
-                if access == .card {
-                    OnboardingAccessCard()
-                        .padding(.horizontal, Metrics.inner)
-                        .padding(.top, showsBannerRow ? 0 : 2) // level with the sidebar's top
-                        .transition(.blurFade)
+                .padding(.top, showsBannerRow || access == .card ? 0 : 22)
+                .animation(reduceMotion ? nil : Motion.spring, value: access)
+                .animation(reduceMotion ? nil : Motion.spring, value: model.access.justGranted)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeight = $0 }
+                .onChange(of: access == .card && contentHeight > areaHeight + 1) { _, cardOverflows in
+                    if cardOverflows { blockCardIfStillOverflowing() }
                 }
-                // Pinned to the top: if a screen needs more height than is left (small window plus the
-                // card), it runs into its own bottom padding instead of pushing everything under the title bar.
-                GeometryReader { geometry in
-                    content
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
-                        .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { areaHeight = $0 }
+
+                OpticalDock(
+                    availableWidth: windowGeo.size.width,
+                    isWorkActive: model.windowWorkActive,
+                    isSearchOpen: showCommandPalette
+                ) {
+                    showCommandPalette = true
                 }
+                .zIndex(15)
             }
-            .animation(reduceMotion ? nil : Motion.spring, value: access)
-            .animation(reduceMotion ? nil : Motion.spring, value: model.access.justGranted)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { columnHeight = $0 }
-            .onChange(of: access == .card && contentHeight > areaHeight + 1) { _, cardOverflows in
-                if cardOverflows { blockCardIfStillOverflowing() }
-            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
-        .frame(minWidth: labelsMinimumWidth)
-        .onChange(of: needsRoomForLabels, initial: true) { _, needed in makeRoomForLabels(needed) }
-        .background(GlassBackdrop(accent: ModuleStyle.of(model.selectedModule).accent,
-                                  seed: ModuleID.allCases.firstIndex(of: model.selectedModule) ?? 0))
+        .background(GlassBackdrop(accent: backdropAccent, atmosphere: currentAtmosphere))
         .tint(Palette.freeAction)
         .foregroundStyle(Palette.cream)
-        // The sidebar's width, and the content beside it, change together (instantly with Reduce Motion).
-        .animation(reduceMotion ? nil : Motion.screen, value: model.isSidebarCollapsed)
         .environment(\.reduceMotionEffective, reduceMotion)
 #if HOUSEKEEPER_DEV
         .task { await SidebarAutopilot.apply(model) }
@@ -82,6 +87,9 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.access.check()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .openCommandPalette)) { _ in
+            showCommandPalette = true
+        }
         // Access granted (or taken away): the leftovers offer retries watching the Trash (M22 D17).
         .onChange(of: model.access.status) {
             model.applications?.trashOffer.apply(enabled: model.settings.offerLeftoversOnTrash)
@@ -92,6 +100,13 @@ struct RootView: View {
 #else
             windowEdge(softened: showingLens)
 #endif
+        }
+        .overlay {
+            if showCommandPalette {
+                CommandPaletteOverlay(isPresented: $showCommandPalette)
+                    .transition(reduceMotion ? .identity : .opacity)
+                    .zIndex(30)
+            }
         }
         .sheet(isPresented: Bindable(model).showingUpdateSheet) {
             if let release = model.availableUpdate {
@@ -145,68 +160,47 @@ struct RootView: View {
         }
     }
 
-    private var reduceMotion: Bool { systemReduceMotion || model.settings.reduceMotion }
-
-    // MARK: Room for the sidebar's labels
-
-    /// The window's minimum width (HousekeepingApp), which review screens are laid out for with the icon-only sidebar.
-    private static let designedMinimumWidth: CGFloat = 980
-
-    /// The sidebar is kept expanded on a screen that asked for the icon-only sidebar.
-    private var needsRoomForLabels: Bool { model.sidebarScreenWantsRoom && !model.isSidebarCollapsed }
-    @State private var labelsMinimumWidth: CGFloat?
-
-    /// Gives such a screen the width it was designed for: the window widens by the labels' width when it's
-    /// narrower (smoothly, staying on its screen), and can't be made narrower than that while the screen shows.
-    /// On a display too small for that, nothing changes.
-    private func makeRoomForLabels(_ needed: Bool) {
-        guard needed else {
-            labelsMinimumWidth = nil
-            return
-        }
-        let width = Self.designedMinimumWidth + Sidebar.expandedWidth - Sidebar.collapsedWidth
-        let windows = NSApp.windows.filter { CompanionModel.isMainWindow($0) && $0.isVisible }
-        guard !windows.isEmpty, windows.allSatisfy({ ($0.screen?.visibleFrame.width ?? 0) >= width }) else { return }
-        var widened = false
-        for window in windows where window.frame.width < width {
-            guard let screen = window.screen?.visibleFrame else { continue }
-            var frame = window.frame
-            frame.size.width = width
-            frame.origin.x = max(screen.minX, min(frame.origin.x, screen.maxX - width))
-            if reduceMotion {
-                window.setFrame(frame, display: true)
-            } else {
-                NSAnimationContext.runAnimationGroup { context in
-                    context.duration = 0.3
-                    context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                    window.animator().setFrame(frame, display: true)
-                }
-                widened = true
-            }
-        }
-        guard widened else {
-            labelsMinimumWidth = width
-            return
-        }
-        // The minimum applies once the window has widened, so the content never lays out wider than the window.
-        Task {
-            try? await Task.sleep(for: .milliseconds(350))
-            if needsRoomForLabels { labelsMinimumWidth = width }
-        }
+    private var reduceMotion: Bool {
+#if HOUSEKEEPER_DEV
+        return systemReduceMotion || model.settings.reduceMotion || SidebarAutopilot.forceReduceMotion
+#else
+        return systemReduceMotion || model.settings.reduceMotion
+#endif
     }
 
     @State private var contentHeight: CGFloat = 0
     @State private var areaHeight: CGFloat = 0
     @State private var columnHeight: CGFloat = 0
     @State private var cardBlocked: (module: ModuleID, height: CGFloat)?
+    @State private var showCommandPalette = false
+
+    private var backdropAccent: Color {
+        if model.showingHome { return Palette.peach }
+        if model.showingUtilities { return Palette.freeAction }
+        if model.showingHistory { return Palette.mint }
+        if model.showingSettings { return Palette.turquoise }
+        return ModuleStyle.of(model.selectedModule).accent
+    }
+
+    private var currentAtmosphere: WorkspaceAtmosphere {
+        if model.showingHome { return .home }
+        if model.showingUtilities { return .utilities }
+        if model.showingHistory { return .history }
+        if model.showingSettings { return .settings }
+        return .of(model.selectedModule)
+    }
 
     private var content: some View {
         let module = model.selectedModule
         return ZStack {
-            if model.showingHistory {
+            if model.showingUtilities {
+                UtilitiesView().transition(.blurFade)
+            } else if model.showingHistory {
                 HistoryView().transition(.blurFade)
             } else if model.showingSettings {
                 SettingsView(embedded: true).transition(.blurFade)
+            } else if model.showingHome {
+                HomeView().transition(.blurFade)
             } else {
                 // Seen modules come back without their entrance springs; the tree is new (`.id`) so `onAppear`
                 // runs after this body read `seenModules`, and the environment holds for the tree's whole life.
@@ -221,6 +215,8 @@ struct RootView: View {
             }
         }
         .animation(reduceMotion ? nil : Motion.module, value: model.selectedModule)
+        .animation(reduceMotion ? nil : Motion.screen, value: model.showingHome)
+        .animation(reduceMotion ? nil : Motion.screen, value: model.showingUtilities)
         .animation(reduceMotion ? nil : Motion.screen, value: model.showingHistory)
         .animation(reduceMotion ? nil : Motion.screen, value: model.showingSettings)
     }
@@ -267,5 +263,112 @@ extension EnvironmentValues {
     var reduceMotionEffective: Bool {
         get { self[ReduceMotionKey.self] }
         set { self[ReduceMotionKey.self] = newValue }
+    }
+}
+
+/// ⌘K Command Palette for instant keyboard search and navigation across all workspaces.
+private struct CommandPaletteOverlay: View {
+    @Environment(AppModel.self) private var model
+    @Binding var isPresented: Bool
+    @State private var query = ""
+    @FocusState private var searchFocused: Bool
+
+    private struct WorkspaceItem: Identifiable {
+        let id: String
+        let title: String
+        let symbol: String
+        let action: (AppModel) -> Void
+    }
+
+    private static let items: [WorkspaceItem] = [
+        WorkspaceItem(id: "home", title: "Home", symbol: "house.fill") { $0.showHome() },
+        WorkspaceItem(id: "overview", title: "System Overview", symbol: "gauge.with.dots.needle.33percent") { navigate($0, to: .smartCare) },
+        WorkspaceItem(id: "atlas", title: "Storage Atlas", symbol: "square.grid.2x2") { navigate($0, to: .spaceLens) },
+        WorkspaceItem(id: "explorer", title: "File Explorer", symbol: "folder") { navigate($0, to: .myClutter) },
+        WorkspaceItem(id: "reclaim", title: "Reclaim", symbol: "trash") { navigate($0, to: .cleanup) },
+        WorkspaceItem(id: "monitor", title: "Resource Monitor", symbol: "cpu") { navigate($0, to: .performance) },
+        WorkspaceItem(id: "privacy", title: "Privacy & Integrity", symbol: "lock.shield") { navigate($0, to: .protection) },
+        WorkspaceItem(id: "apps", title: "App Manager", symbol: "square.stack.3d.up") { navigate($0, to: .applications) },
+        WorkspaceItem(id: "utilities", title: "Utilities", symbol: "wrench.and.screwdriver") { $0.showUtilities() },
+        WorkspaceItem(id: "recovery", title: "Recovery Centre", symbol: "arrow.uturn.backward.circle") {
+            $0.showingHistory = true
+            $0.showingSettings = false
+        },
+        WorkspaceItem(id: "settings", title: "Settings", symbol: "gearshape") { $0.showSettings() }
+    ]
+
+    private static func navigate(_ model: AppModel, to module: ModuleID) {
+        model.seenModules.insert(module)
+        model.showModule(module)
+    }
+
+    private var filtered: [WorkspaceItem] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return Self.items }
+        return Self.items.filter { $0.title.localizedCaseInsensitiveContains(trimmed) }
+    }
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.45)
+                .ignoresSafeArea()
+                .onTapGesture { isPresented = false }
+            VStack(spacing: 0) {
+                HStack(spacing: Metrics.compact) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(Palette.secondary)
+                    TextField("Jump to workspace…", text: $query)
+                        .textFieldStyle(.plain)
+                        .font(TypeScale.title)
+                        .focused($searchFocused)
+                        .onSubmit {
+                            if let first = filtered.first { select(first) }
+                        }
+                    Button("Esc") { isPresented = false }
+                        .buttonStyle(.plain)
+                        .font(TypeScale.caption)
+                        .foregroundStyle(Palette.tertiary)
+                        .keyboardShortcut(.cancelAction)
+                }
+                .padding(Metrics.card)
+                Divider().opacity(0.15)
+                ScrollView {
+                    VStack(spacing: Metrics.pair) {
+                        ForEach(filtered) { item in
+                            Button { select(item) } label: {
+                                HStack(spacing: Metrics.compact) {
+                                    Image(systemName: item.symbol)
+                                        .foregroundStyle(Palette.freeAction)
+                                        .frame(width: 20)
+                                    Text(item.title)
+                                        .font(TypeScale.body)
+                                        .foregroundStyle(Palette.cream)
+                                    Spacer()
+                                }
+                                .padding(.horizontal, Metrics.compact)
+                                .padding(.vertical, Metrics.inset)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(Metrics.compact)
+                }
+                .frame(maxHeight: 300)
+            }
+            .frame(width: 460)
+            .glassSurface(cornerRadius: Metrics.cardRadius)
+            .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
+        }
+        .onAppear { searchFocused = true }
+    }
+
+    private func select(_ item: WorkspaceItem) {
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            item.action(model)
+            isPresented = false
+        }
     }
 }

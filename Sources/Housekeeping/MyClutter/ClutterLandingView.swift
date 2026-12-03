@@ -17,8 +17,26 @@ struct ClutterLandingView: View {
         let style = ModuleStyle.of(.myClutter)
         VStack(spacing: 0) {
             Spacer(minLength: 16)
-            HeroTileFan(symbol: style.symbol, behind: ["square.on.square", "photo.on.rectangle.angled"], accent: style.accent)
-                .staggeredAppear(0)
+            ZStack {
+                ForEach(0..<3) { index in
+                    let offset = CGFloat(index - 1)
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .fill(LinearGradient(colors: [style.accent.opacity(0.13), Palette.cream.opacity(0.035)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                                .strokeBorder(LinearGradient(colors: [Palette.cream.opacity(0.28), style.accent.opacity(0.07)],
+                                                            startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
+                        }
+                        .frame(width: 116, height: 126)
+                        .rotationEffect(.degrees(Double(index - 1) * 12))
+                        .offset(x: offset * 50, y: abs(offset) * 8)
+                }
+                HeroTileFan(symbol: style.symbol, behind: ["square.on.square", "photo.on.rectangle.angled"], accent: style.accent)
+            }
+            .accessibilityHidden(true)
+            .padding(.vertical, Metrics.control)
+            .staggeredAppear(0)
             VStack(spacing: Metrics.inset) {
                 Text(style.title).font(TypeScale.page).accessibilityAddTraits(.isHeader)
                 Text(style.claim)
@@ -71,10 +89,14 @@ struct ClutterLandingView: View {
             .buttonStyle(SecondaryButtonStyle())
             .fixedSize()
             .frame(maxWidth: 560)
-            .help("Choose the folder My Clutter looks in")
+            .help("Choose the folder File Explorer scans")
             .accessibilityLabel("Folder to scan")
             .accessibilityValue(model.targetDisplay)
             .accessibilityHint("Opens a menu to use your Home folder or choose another folder")
+            Label("Read-only scan · review files before moving anything", systemImage: "checkmark.shield")
+                .font(TypeScale.caption)
+                .foregroundStyle(Palette.secondary)
+                .multilineTextAlignment(.center)
             if let error = model.targetError {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .font(TypeScale.body)

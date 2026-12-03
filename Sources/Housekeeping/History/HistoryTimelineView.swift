@@ -12,6 +12,9 @@ struct HistoryTimelineView: View {
         let visibleCount = days.reduce(0) { $0 + $1.entries.count }
         VStack(spacing: 0) {
             toolbar(count: visibleCount)
+            activitySummary(count: visibleCount, days: days.count, bytes: days.reduce(Int64(0)) { $0 + $1.bytesMoved })
+                .padding(.horizontal, Metrics.control)
+                .padding(.bottom, Metrics.control)
             Rectangle().fill(Palette.cream.opacity(0.08)).frame(height: 0.5)
             if let report = model.report {
                 PutBackBanner(report: report) { Motion.perform(reduceMotion) { model.report = nil } }
@@ -29,6 +32,44 @@ struct HistoryTimelineView: View {
         .animation(reduceMotion ? nil : Motion.spring, value: model.report?.id)
         .animation(reduceMotion ? nil : Motion.spring, value: visibleCount)
         .animation(reduceMotion ? nil : Motion.spring, value: model.entries.last?.id)
+    }
+
+    // These values describe the currently filtered history, not an estimate of freed disk space.
+    private func activitySummary(count: Int, days: Int, bytes: Int64) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Metrics.block) {
+                summaryMetric("Actions", value: String(count), symbol: "clock.arrow.circlepath")
+                summaryMetric("Days shown", value: String(days), symbol: "calendar")
+                summaryMetric("Moved to Trash", value: Format.bytes(bytes), symbol: "trash")
+            }
+            VStack(alignment: .leading, spacing: Metrics.control) {
+                summaryMetric("Actions", value: String(count), symbol: "clock.arrow.circlepath")
+                summaryMetric("Days shown", value: String(days), symbol: "calendar")
+                summaryMetric("Moved to Trash", value: Format.bytes(bytes), symbol: "trash")
+            }
+        }
+        .padding(Metrics.inner)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+            shape.fill(LinearGradient(colors: [Palette.mint.opacity(0.12), Palette.cream.opacity(0.035)],
+                                      startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(shape.strokeBorder(Palette.cream.opacity(0.16), lineWidth: 0.75))
+        }
+    }
+
+    private func summaryMetric(_ label: String, value: String, symbol: String) -> some View {
+        HStack(spacing: Metrics.control) {
+            IconTile(symbol: symbol, accent: Palette.mint, size: 30)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Metrics.pair) {
+                Text(label).font(TypeScale.caption).foregroundStyle(Palette.secondary)
+                Text(value).font(TypeScale.headline).monospacedDigit()
+            }
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func toolbar(count: Int) -> some View {
@@ -80,8 +121,17 @@ struct HistoryTimelineView: View {
             ForEach(Array(days.enumerated()), id: \.element.id) { dayIndex, day in
                 DayHeader(day: day, first: dayIndex == 0)
                 ForEach(Array(day.entries.enumerated()), id: \.element.id) { index, entry in
-                    HistoryRow(entry: entry, state: model.state(entry), working: model.workingEntry == entry.id) {
-                        model.requestPutBack(entry)
+                    HStack(alignment: .center, spacing: Metrics.control) {
+                        ZStack {
+                            Rectangle().fill(Palette.mint.opacity(0.24)).frame(width: 1)
+                            Circle().fill(Palette.mint.opacity(0.16)).frame(width: 16, height: 16)
+                            Circle().fill(Palette.mint).frame(width: 5, height: 5)
+                        }
+                        .frame(width: 18)
+                        .accessibilityHidden(true)
+                        HistoryRow(entry: entry, state: model.state(entry), working: model.workingEntry == entry.id) {
+                            model.requestPutBack(entry)
+                        }
                     }
                     // The first screenful springs in one after another; later days follow quickly.
                     .staggeredAppear(dayIndex == 0 ? index : dayIndex + 2)

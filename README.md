@@ -5,15 +5,16 @@
 Housekeeper is a free, native macOS cleaner that puts you in charge of what leaves your Mac. Review storage and cleanup candidates, choose what to reclaim, and send it to the Trash with Undo — no silent deletes, no account, and no subscription required.
 
 [![Download for macOS](https://img.shields.io/badge/Download-macOS-2563eb?logo=apple&logoColor=white)](https://housekeeper-mac.pages.dev/)
-[![Housekeeper Pro](https://img.shields.io/badge/Housekeeper%20Pro-Check%20availability-5366a5)](https://housekeeper-mac.pages.dev/#pro)
 [![Licence: non-commercial source-available](https://img.shields.io/badge/Licence-Non--commercial%20source--available-6b7280)](LICENSE)
-[![Platform: macOS 14+](https://img.shields.io/badge/Platform-macOS%2014%2B%20%C2%B7%20Apple%20silicon%20%C2%B7%20Intel%20pending-111827?logo=apple&logoColor=white)](https://housekeeper-mac.pages.dev/)
+[![Platform: macOS 14+ · Apple silicon · Intel pending](https://img.shields.io/badge/Platform-macOS%2014%2B%20%C2%B7%20Apple%20silicon%20%C2%B7%20Intel%20pending-111827?logo=apple&logoColor=white)](https://housekeeper-mac.pages.dev/)
+
+[**Housekeeper Pro** — check the site for current availability](https://housekeeper-mac.pages.dev/#pro)
 
 > **Free edition, source-available.** Build it, inspect it, change it and share it for personal, non-commercial use. Housekeeper Pro is an optional, separate proprietary upgrade. [Licence in plain words ↓](#licence-in-plain-words)
 
 ## Why Housekeeper
 
-- **Cleanup starts with a review.** The full Cleanup flow lets you inspect items before anything goes to the Trash, and risky categories — device backups, Downloads, look-alike photos, local AI models — start unselected. Menu-bar Quick Clean is narrower: it offers only preselected safe categories, shows a category summary and total size, and still asks for confirmation.
+- **Cleanup starts with a review.** Reclaim lists caches, logs and other candidates before anything goes to the Trash, and leaves iPhone and iPad backups and local AI models for you to review. File Explorer groups duplicates by content, keeping the oldest copy, and leaves look-alike photos for you to choose. Menu-bar Quick Clean is narrower: it offers only preselected safe categories, shows a category summary and total size, and still asks for confirmation.
 - **Trash and Undo, not delete.** Items go to the Trash through one guarded path and are recorded in History, so they can be put back while they are still there.
 - **A scanner that never changes your files.** A scan does not modify the files it inspects; Housekeeper may cache file hashes in its own data folder. Every action is checked against the fixed deny list of system and personal locations in `PathGuard`.
 - **Native SwiftUI.** No Electron, no telemetry, no background uploads; network use is limited to update checks and optional Pro licence checks.
@@ -32,9 +33,11 @@ Housekeeper is a free, native macOS cleaner that puts you in charge of what leav
 | **App Manager** | Review installed applications and their leftovers. |
 | **Recovery Centre** | Review recorded Trash moves and restore items where possible. |
 
-Housekeeper requires macOS 14 or later. Module names follow the current app; the published source snapshot may use earlier labels. The screenshots below are from a current Free app, captured with Housekeeper's synthetic test fixture; no personal files are shown.
+Housekeeper requires macOS 14 or later. Module names follow the current app; the published source snapshot may use earlier labels.
 
 ## Screenshots
+
+The captures below are from a current Free app, taken with Housekeeper's synthetic test fixture; no personal files are shown. Further screenshots will follow the next verified build.
 
 ![File Explorer duplicate review showing matched document copies](docs/screens/free/file-explorer.jpg)
 
@@ -50,29 +53,28 @@ The Free app stays free. Pro adds the long view, for people who want to understa
 
 | Pro feature | What it adds |
 | --- | --- |
-| **Time Lens** | Replays what changed between scans and what is growing. |
-| **Watchdog** | Spots new permissions and background items. |
+| **Time Lens** | Replays your storage history: what changed between scans and what is growing. |
+| **Watchdog** | Alerts you to new permissions and background items. |
 | **Automation** | Preview-first clean-ups with Undo. |
 | **Space Plan** | Tell it how much space you need back, and it plans the route. |
 | **Waste Map** | Shows exactly where the reclaimable bytes live. |
 
 - **Try every Pro feature free for 14 days in the app** — no account, no card.
-- **Founder's Edition — £29 one-time.** Permanent access to the purchased major version, activation on up to two Macs, limited to 100 seats.
-- **Pro subscription** — options, availability and billing management are on the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro); check the site for current availability.
-- Checkout may be closed while a release is being verified; check the site for current availability on the [Pro page](https://housekeeper-mac.pages.dev/#pro).
+- **Pro subscription — £19 per year for up to two Macs.** This is the offer available now; options and billing management are on the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro). Check the site for current availability.
+- **Founder's Edition — £29 one-time, limited to 100 seats, up to two Macs.** Not on sale yet; see the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro) and check the site for current availability.
 
 Pro source code and Pro services are not part of this repository. The [licence](#licence-in-plain-words) covers the Free edition only.
 
 ## Support Housekeeper
 
-Housekeeper Free is built by a small independent team. If it saved you time, you can support development or send a one-off donation:
+If Housekeeper Free saved you time, you can support development or send a one-off donation:
 
-[![Sponsor development](https://img.shields.io/badge/Sponsor-Support%20development-c53e86)](https://housekeeper-mac.pages.dev/#support-project)
+[![Sponsor Housekeeper](https://img.shields.io/badge/Sponsor-Housekeeper-c53e86?logo=githubsponsors&logoColor=white)](https://housekeeper-mac.pages.dev/#support-project)
 [![Star the repository](https://img.shields.io/github/stars/ivnad95/HK?label=Star%20the%20repo&color=yellow)](https://github.com/ivnad95/HK)
 [![Report a bug](https://img.shields.io/badge/Report%20a%20bug-GitHub%20issues-2ea44f?logo=github&logoColor=white)](https://github.com/ivnad95/HK/issues/new)
 
 - **Sponsorship** — [enquire about sponsoring Housekeeper](mailto:info@hubseo.dev?subject=Sponsor%20Housekeeper).
-- **One-off donation** — [request donation details](mailto:info@hubseo.dev?subject=One-off%20Housekeeper%20donation).
+- **One-off donation** — [request donation details](mailto:info@hubseo.dev?subject=One-off%20Housekeeper%20donation), or use the [support section](https://housekeeper-mac.pages.dev/#support-project) on the site.
 
 Every report, fix and star helps.
 

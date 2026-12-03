@@ -43,6 +43,7 @@ struct PageHeader<Title: View, Actions: View>: View {
                     if let onBack { PageBackButton(label: backLabel, action: onBack) }
                     title
                         .lineLimit(1)
+                        .minimumScaleFactor(0.82)
                         .accessibilityAddTraits(.isHeader)
                 }
                 if let subtitle {

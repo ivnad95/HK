@@ -16,7 +16,7 @@ struct SidebarRow: View {
     var body: some View {
         let style = ModuleStyle.of(module)
         Button(action: action) {
-            HStack(spacing: Metrics.control) {
+            HStack(spacing: Metrics.compact) {
                 IconTile(symbol: style.symbol, accent: style.accent, size: collapsed ? 28 : 24, prominent: selected)
                     .opacity(selected || hovering ? 1 : 0.88)
                     .overlay(alignment: .topTrailing) {
@@ -35,11 +35,13 @@ struct SidebarRow: View {
                         .font(TypeScale.body.weight(selected ? .semibold : .regular))
                         .foregroundStyle(selected || hovering ? Palette.cream : Palette.secondary)
                         .lineLimit(1)
-                        .fixedSize()
+                        .truncationMode(.tail)
                         .transition(reduceMotion ? .identity : .sidebarText)
-                    Spacer(minLength: 4)
+                    Spacer(minLength: 2)
                     if let badge {
                         Badge(text: badge, tint: selected ? style.accent : Palette.cream)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .layoutPriority(1)
                             .transition(reduceMotion ? .identity : .sidebarText)
                     }
                 }
@@ -51,18 +53,20 @@ struct SidebarRow: View {
                 if selected {
                     let accent = style.accent
                     let capsule = Capsule(style: .continuous)
+                    // A dark capsule so cream text keeps its contrast; the accent lives in the rim and the bar.
                     capsule
-                        .fill(LinearGradient(colors: [accent.opacity(0.28), accent.opacity(0.10)],
+                        .fill(LinearGradient(colors: [Palette.backgroundInk.opacity(0.52), Palette.backgroundInk.opacity(0.30)],
                                              startPoint: .top, endPoint: .bottom))
-                        .overlay(capsule.strokeBorder(LinearGradient(colors: [accent.opacity(0.50), accent.opacity(0.06)],
-                                                                     startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
+                        .overlay(capsule.fill(accent.opacity(0.12)))
+                        .overlay(capsule.strokeBorder(LinearGradient(colors: [.white.opacity(0.50), accent.opacity(0.42), .white.opacity(0.08)],
+                                                                     startPoint: .top, endPoint: .bottom), lineWidth: 1))
                         // No glow: it was re-blurred on every frame of the slide (M26 D6). The sidebar is glass, so the
                         // selection stays a quiet fill on macOS 26 too (glass never stacks on glass).
                         .matchedGeometryEffect(id: "sidebar.selection", in: selection)
                 } // the hover wash comes from `pressable`
             }
             .overlay(alignment: .leading) {
-                if selected { Capsule().fill(style.accent.opacity(0.86)).frame(width: 2, height: 15).allowsHitTesting(false) }
+                if selected { Capsule().fill(style.accent).frame(width: 3, height: 16).allowsHitTesting(false) }
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: selected)
             .pressable(lift: false, onHover: { inside in hovering = inside; onHover(inside) }) // M26 D3
@@ -81,20 +85,21 @@ struct SidebarRow: View {
 /// A section's caption while expanded; a short hairline in the same height while collapsed, so rows never move
 /// up or down when the sidebar changes width.
 struct SidebarSectionHeader: View {
-    let section: ModuleSection
+    let title: String
+    let showDivider: Bool
     let collapsed: Bool
     @Environment(\.reduceMotionEffective) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: collapsed ? .center : .bottomLeading) {
             if collapsed {
-                if section != ModuleSection.allCases.first {
+                if showDivider {
                     Capsule().fill(Palette.cream.opacity(0.12)).frame(width: 18, height: 1.5)
                         .transition(.opacity)
                         .accessibilityHidden(true)
                 }
             } else {
-                SectionCaption(section.title)
+                SectionCaption(title)
                     .padding(.leading, Metrics.control)
                     .padding(.bottom, 3)
                     .fixedSize()
@@ -125,7 +130,7 @@ struct UtilityRow: View {
             if !collapsed {
                 Text(title).font(TypeScale.body)
                     .lineLimit(1)
-                    .fixedSize()
+                    .truncationMode(.tail)
                     .transition(reduceMotion ? .identity : .sidebarText)
                 Spacer(minLength: 0)
             }
@@ -170,7 +175,7 @@ struct SidebarToggle: View {
                     Text("Collapse sidebar").font(TypeScale.label.weight(.regular))
                         .foregroundStyle(hovering ? Palette.secondary : Palette.tertiary)
                         .lineLimit(1)
-                        .fixedSize()
+                        .truncationMode(.tail)
                         .transition(reduceMotion ? .identity : .sidebarText)
                     Spacer(minLength: 0)
                 }
@@ -207,7 +212,7 @@ struct SidebarHoverLabel: View {
             }
         }
         .lineLimit(1)
-        .fixedSize()
+        .truncationMode(.tail)
         .padding(.horizontal, Metrics.inner)
         .frame(maxHeight: .infinity)
         // Dense glass: it floats over review text, which mustn't show through the name.

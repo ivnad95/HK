@@ -85,7 +85,7 @@ final class ClutterModel {
         panel.allowsMultipleSelection = false
         panel.directoryURL = target
         panel.prompt = "Choose"
-        panel.message = "Choose the folder My Clutter should look in."
+        panel.message = "Choose the folder Clutter should look in."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         setTarget(url)
     }

@@ -46,7 +46,7 @@ struct ModuleRouter: View {
     /// Steps that act must check `model.roots.isOverridden` first, like `Autopilot.actAndUndo`.
     @MainActor
     static func autopilot(module: ModuleID, step: String, model: AppModel) async {
-        model.selectedModule = module
+        model.navigate(to: .module(module))
         switch module {
         case .spaceLens:
             if let lens = model.spaceLens { await SpaceLensAutopilot.run(step, lens: lens, model: model) }

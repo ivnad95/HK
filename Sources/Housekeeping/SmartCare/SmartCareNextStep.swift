@@ -53,7 +53,7 @@ struct SmartCareNextStep: View {
         case .startup:
             "These items are unsigned, use Apple-like names, or point to missing programs. These are review signals, not a malware verdict."
         case .privacy:
-            "Browser history and website data were found. Clearing cookies can sign you out, so you choose them in Protection."
+            "Browser history and website data were found. Clearing cookies can sign you out, so you choose them in Privacy & Integrity."
         case .access:
             "Some locations couldn't be read. Allow Full Disk Access in System Settings, then scan again; a missing result doesn't mean there's nothing there."
         }
@@ -76,8 +76,8 @@ struct SmartCareNextStep: View {
     private var actionTitle: String {
         switch recommendation {
         case .review: "Review Items"
-        case .startup: "Open Performance"
-        case .privacy: "Open Protection"
+        case .startup: "Open Resource Monitor"
+        case .privacy: "Open Privacy & Integrity"
         case .access: "Open System Settings"
         }
     }

@@ -71,6 +71,9 @@ struct SummaryView: View {
                     .disabled(flow.undoing)
                     .accessibilityHint("Puts everything back from the Trash")
                 }
+                Button("Back to Results") { flow.phase = .results }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(flow.undoing)
                 Button("Done") { flow.startOver() }.buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
                     .disabled(flow.undoing)
             }
@@ -129,8 +132,11 @@ struct SummaryView: View {
             .foregroundStyle(Palette.secondary)
             .padding(.top, Metrics.compact)
         failures(undo.failures, verb: "put back")
-        Button("Done") { flow.startOver() }.buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
-            .padding(.top, Metrics.block)
+        HStack(spacing: Metrics.control) {
+            Button("Back to Results") { flow.phase = .results }.buttonStyle(SecondaryButtonStyle())
+            Button("Done") { flow.startOver() }.buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
+        }
+        .padding(.top, Metrics.block)
     }
 
     @ViewBuilder private func failures(_ failures: [TrashFailure], verb: String) -> some View {

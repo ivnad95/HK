@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import HousekeepingCore
 
-/// Serves canned answers for `https://<unique host>/…` so the real URLSession path (redirect delegate,
+/// Serves canned answers for `https://<unique host>/…` so the real URLSession path (redirect following,
 /// status handling, size cap) runs offline. Each test uses its own host, so parallel tests don't interfere.
 final class StubFeedProtocol: URLProtocol, @unchecked Sendable {
     enum Reply: Sendable {
@@ -35,21 +35,12 @@ final class StubFeedProtocol: URLProtocol, @unchecked Sendable {
         case .status(let code)?:
             respond(code, headers: [:], body: Data())
         case .redirect(let target)?:
-            let destination = URL(string: target)!
-            if ReleaseFeedFetcher.allowsRedirect(to: destination) {
-                let response = HTTPURLResponse(url: url, statusCode: 302, httpVersion: "HTTP/1.1",
-                                               headerFields: ["Location": target])!
-                // The loader owns the redirect from here: it stops this protocol and starts the new
-                // request, so the load is not finished here as well.
-                client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: destination),
-                                    redirectResponse: response)
-            } else {
-                // A redirect the fetcher must refuse: deliver it as its 3xx answer, whose URL is the
-                // insecure target, so `download` reports it without ever requesting it. Handing it
-                // to the loader instead leaves the task waiting for the resource timeout when the
-                // task delegate returns nil.
-                respond(302, headers: ["Location": target], body: Data(), url: destination)
-            }
+            // Hand every redirect to the loader, which asks `HTTPSOnlyRedirects`; the protocol's job
+            // ends here, and the loader finishes the task.
+            let response = HTTPURLResponse(url: url, statusCode: 302, httpVersion: "HTTP/1.1",
+                                           headerFields: ["Location": target])!
+            client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: URL(string: target)!),
+                                redirectResponse: response)
         case nil:
             respond(404, headers: [:], body: Data())
         }
@@ -57,8 +48,8 @@ final class StubFeedProtocol: URLProtocol, @unchecked Sendable {
 
     override func stopLoading() {}
 
-    private func respond(_ code: Int, headers: [String: String], body: Data, url: URL? = nil) {
-        let response = HTTPURLResponse(url: url ?? request.url!, statusCode: code, httpVersion: "HTTP/1.1",
+    private func respond(_ code: Int, headers: [String: String], body: Data) {
+        let response = HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: "HTTP/1.1",
                                        headerFields: headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: body)
@@ -69,14 +60,7 @@ final class StubFeedProtocol: URLProtocol, @unchecked Sendable {
 @Suite("UpdatesFetch")
 struct UpdatesFetchTests {
     let host = "feed-\(UUID().uuidString.lowercased()).test"
-    let fetcher = ReleaseFeedFetcher(roots: .system) {
-        $0.protocolClasses = [StubFeedProtocol.self]
-        // The stub answers inside `startLoading`; this budget is only a failsafe so a loaded runner's
-        // scheduling delay cannot be reported as `.timedOut`. Production keeps its 10s/15s budgets,
-        // pinned by `sessionIsShortLivedAndKeepsNothing`.
-        $0.timeoutIntervalForRequest = 120
-        $0.timeoutIntervalForResource = 120
-    }
+    let fetcher = ReleaseFeedFetcher(roots: .system) { $0.protocolClasses = [StubFeedProtocol.self] }
     static let feed = Data(#"{"version": "9.9", "downloadURL": "https://example.org/hk.dmg"}"#.utf8)
 
     func url(_ path: String) -> URL { URL(string: "https://\(host)\(path)")! }
@@ -96,18 +80,36 @@ struct UpdatesFetchTests {
         #expect(request.httpBody == nil)
     }
 
-    @Test func refusesADowngradeToHTTP() async {
-        StubFeedProtocol.serve(url("/feed.json").absoluteString, .redirect(to: "http://\(host)/feed.json"))
-        StubFeedProtocol.serve("http://\(host)/feed.json", .ok(Self.feed))
-        let result = await fetch("/feed.json")
-        #expect(result == .failure(.insecureRedirect), "got \(result)")
-        #expect(StubFeedProtocol.requests(for: host).allSatisfy { $0.url?.scheme == "https" })
-    }
-
     @Test func followsRedirectsThatStayOnHTTPS() async throws {
         StubFeedProtocol.serve(url("/old.json").absoluteString, .redirect(to: url("/new.json").absoluteString))
         StubFeedProtocol.serve(url("/new.json").absoluteString, .ok(Self.feed))
         #expect(try await fetch("/old.json").get() == Self.feed)
+    }
+
+    /// A refused redirect never comes back through the task (URLSession sits on it until the resource
+    /// timeout), so ask the delegate directly instead of racing the clock.
+    @Test func refusesAnInsecureRedirect() async {
+        let (forwarded, refused) = await redirectDecision(to: "http://example.org/feed.json")
+        #expect(forwarded == nil)
+        #expect(refused)
+    }
+
+    @Test func forwardsAnHTTPSRedirect() async {
+        let (forwarded, refused) = await redirectDecision(to: "https://example.org/feed.json")
+        #expect(forwarded?.url?.absoluteString == "https://example.org/feed.json")
+        #expect(!refused)
+    }
+
+    private func redirectDecision(to target: String) async -> (forwarded: URLRequest?, refused: Bool) {
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let request = URLRequest(url: URL(string: target)!)
+        let response = HTTPURLResponse(url: url("/feed.json"), statusCode: 302, httpVersion: "HTTP/1.1",
+                                       headerFields: ["Location": target])!
+        let redirects = HTTPSOnlyRedirects()
+        let forwarded = await redirects.urlSession(session, task: session.dataTask(with: request),
+                                                   willPerformHTTPRedirection: response, newRequest: request)
+        return (forwarded, redirects.didRefuse)
     }
 
     @Test func reportsHTTPErrors() async {

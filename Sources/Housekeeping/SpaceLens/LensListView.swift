@@ -9,6 +9,7 @@ struct LensListView: View {
     @Namespace private var hoverHighlight
     @Environment(\.reduceMotionEffective) private var reduceMotion
     @State private var focusedID: Int32?
+    @State private var keyboardFocus = false
     @FocusState private var listFocused: Bool
 
     /// Rows past this index appear without the spring-in, so scrolling stays calm.
@@ -29,55 +30,61 @@ struct LensListView: View {
             .padding(.trailing, Metrics.inner)
             .padding(.top, Metrics.gap)
             .padding(.bottom, Metrics.compact)
-            if nodes.isEmpty {
-                emptyState(tree[model.current].status)
-            } else {
-                ScrollViewReader { scrollProxy in
-                    ScrollView {
-                        LazyVStack(spacing: Metrics.pair) {
-                            ForEach(Array(nodes.enumerated()), id: \.element.id) { index, node in
-                                Group {
-                                    LensListRow(model: model, node: node, fraction: Double(node.size) / Double(largest),
-                                                highlight: hoverHighlight,
-                                                isKeyboardFocused: listFocused && focusedID == node.id,
-                                                onSingleTap: {
-                                                    listFocused = true
-                                                    if focusedID != node.id { focusedID = node.id }
-                                                    if model.hovered != node.id {
-                                                        Motion.perform(reduceMotion, Motion.snappy) { model.hovered = node.id }
-                                                    }
-                                                })
-                                    if node.kind == .smallerFiles, model.isExpanded(node) {
-                                        SmallFileRows(model: model, group: node.id)
-                                            .transition(.blurFade)
+            Group {
+                if nodes.isEmpty {
+                    emptyState(tree[model.current].status)
+                } else {
+                    GeometryReader { geometry in
+                        ScrollViewReader { scrollProxy in
+                            ScrollView {
+                                LazyVStack(spacing: Metrics.pair) {
+                                    ForEach(Array(nodes.enumerated()), id: \.element.id) { index, node in
+                                        Group {
+                                            LensListRow(model: model, node: node, fraction: Double(node.size) / Double(largest),
+                                                        highlight: hoverHighlight,
+                                                        isKeyboardFocused: listFocused && keyboardFocus && focusedID == node.id,
+                                                        onSingleTap: {
+                                                            keyboardFocus = false
+                                                            listFocused = true
+                                                            if focusedID != node.id { focusedID = node.id }
+                                                            if model.hovered != node.id {
+                                                                Motion.perform(reduceMotion, Motion.snappy) { model.hovered = node.id }
+                                                            }
+                                                        })
+                                            if node.kind == .smallerFiles, model.isExpanded(node) {
+                                                SmallFileRows(model: model, group: node.id)
+                                                    .transition(.blurFade)
+                                            }
+                                        }
+                                        .id(node.id)
+                                        .modifier(RowEntrance(index: index, limit: Self.staggeredRows))
                                     }
                                 }
-                                .id(node.id)
-                                .modifier(RowEntrance(index: index, limit: Self.staggeredRows))
+                                .padding(.horizontal, Metrics.compact)
+                                .padding(.bottom, Metrics.compact)
+                                .animation(reduceMotion ? nil : Motion.spring, value: model.groupExpansion)
+                                .animation(reduceMotion ? nil : Motion.spring, value: model.listSort)
                             }
-                        }
-                        .padding(.horizontal, Metrics.compact)
-                        .padding(.bottom, Metrics.compact)
-                        .animation(reduceMotion ? nil : Motion.spring, value: model.groupExpansion)
-                        .animation(reduceMotion ? nil : Motion.spring, value: model.listSort)
-                    }
-                    .focusable()
-                    .focused($listFocused)
-                    .focusEffectDisabled()
-                    .onKeyPress(.upArrow) { moveFocus(by: -1, in: nodes, scrollProxy: scrollProxy) }
-                    .onKeyPress(.downArrow) { moveFocus(by: 1, in: nodes, scrollProxy: scrollProxy) }
-                    .onKeyPress(.space) { toggleFocused(in: nodes) }
-                    .onKeyPress(.return) { openOrToggleFocused(in: nodes) }
-                    .onKeyPress(.rightArrow) { openFocused(in: nodes) }
-                    .onKeyPress(.leftArrow) { goBackFromKeyboard() }
-                    .mask {
-                        VStack(spacing: 0) {
-                            Rectangle()
-                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 12)
+#if HOUSEKEEPER_DEV
+                            .defaultScrollAnchor(Autopilot.scrollToEnd ? .bottom : .top)
+#endif
+                            .focusable()
+                            .focused($listFocused)
+                            .focusEffectDisabled()
+                            .onKeyPress(.upArrow) { moveFocus(by: -1, in: nodes, scrollProxy: scrollProxy) }
+                            .onKeyPress(.downArrow) { moveFocus(by: 1, in: nodes, scrollProxy: scrollProxy) }
+                            .onKeyPress(.space) { toggleFocused(in: nodes) }
+                            .onKeyPress(.return) { openOrToggleFocused(in: nodes) }
+                            .onKeyPress(.rightArrow) { openFocused(in: nodes) }
+                            .onKeyPress(.leftArrow) { goBackFromKeyboard() }
+                            .frame(width: geometry.size.width, height: geometry.size.height)
+                            .clipped()
                         }
                     }
                 }
             }
+            .frame(minHeight: 0, maxHeight: .infinity)
+            .layoutPriority(-1)
             if let usage = model.usage {
                 Rectangle().fill(Palette.cream.opacity(0.08)).frame(height: 0.5)
                 VolumeUsageBar(usage: usage, scanned: tree.root.size, scannedName: model.scannedTarget?.name ?? "This scan")
@@ -91,9 +98,9 @@ struct LensListView: View {
             if focusedID != nil { focusedID = nil }
         }
     }
-
     private func moveFocus(by delta: Int, in nodes: [SpaceNode], scrollProxy: ScrollViewProxy) -> KeyPress.Result {
         guard !nodes.isEmpty else { return .ignored }
+        keyboardFocus = true
         let currentIndex = focusedID.flatMap { id in nodes.firstIndex(where: { $0.id == id }) }
         let nextIndex: Int
         if let currentIndex {
@@ -305,7 +312,8 @@ private struct LensListRow: View {
             }
         }
         .animation(reduceMotion ? nil : Motion.snappy, value: covered)
-        .help(protection?.explanation ?? (node.isDirectory ? "Double-click to open" : ""))
+        .help([node.displayName, protection?.explanation ?? (node.isDirectory ? "Double-click to open" : "")]
+            .filter { !$0.isEmpty }.joined(separator: " · "))
         .contextMenu { LensNodeMenu(model: model, node: node, protection: protection) }
         // One element per row: name, kind and size, then the selection state; the buttons become actions.
         .accessibilityElement(children: .ignore)

@@ -1,9 +1,8 @@
-import HousekeepingCore
 import Observation
 
-/// Which sphere or row the pointer is over, as one observable flag per node (M26 P17). Views read their own
-/// node's flag, so a hover change re-evaluates the two spheres and two rows concerned, not every one of them
-/// (`model.hovered` is still the one place it's set; the model keeps these flags in step with it).
+/// Which row the pointer is over, as one observable flag per node (M26 P17). Rows read their own node's flag,
+/// so a hover change re-evaluates the two rows concerned, not the whole list (`model.hovered` is still the one
+/// place it's set; the model keeps these flags in step with it).
 @MainActor
 final class HoverState {
     @Observable
@@ -14,14 +13,8 @@ final class HoverState {
     private var flags: [Int32: Flag] = [:]
     private(set) var current: Int32?
 
-    /// Read in a view's body: that view follows this node's hover alone.
+    /// Read in a row's body: that row follows this node's hover alone.
     func isHovered(_ id: Int32) -> Bool { flag(id).isHovered }
-
-    /// The "N smaller items" sphere isn't a node: its flag sits under `SphereLayout.groupID`.
-    var group: Bool {
-        get { isHovered(SphereLayout.groupID) }
-        set { if flag(SphereLayout.groupID).isHovered != newValue { flag(SphereLayout.groupID).isHovered = newValue } }
-    }
 
     func set(_ id: Int32?) {
         guard current != id else { return }

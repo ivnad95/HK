@@ -26,7 +26,10 @@ struct SettingsView: View {
             // The switcher stays put; only the cards scroll. On appear the window's first responder is cleared:
             // with Full Keyboard Access on, AppKit would focus the first switch and scroll it to the top.
             VStack(spacing: Metrics.gap) {
-                switcher.padding(.top, Metrics.gap)
+                settingsHeader
+                    .padding(.horizontal, Metrics.page)
+                    .padding(.top, Metrics.gap)
+                switcher
                 ScrollView(.vertical) {
                     content
                         .frame(maxWidth: 760).padding(.horizontal, Metrics.block).padding(.bottom, Metrics.block)
@@ -52,7 +55,7 @@ struct SettingsView: View {
                     .scrollBounceBehavior(.basedOnSize)
             }
             .frame(width: 700, height: 500)
-            .background(GlassBackdrop(accent: selectionTint, seed: 1))
+            .background(GlassBackdrop(accent: selectionTint))
             .tint(actionTint)
             .hideWindowToolbarBackground()
             .environment(\.reduceMotionEffective, reduceMotion)
@@ -60,6 +63,22 @@ struct SettingsView: View {
             .onAppear { if let shot = ProcessInfo.processInfo.environment["HK_SETTINGS_TAB"] { tab = shot } } // screenshots
 #endif
         }
+    }
+
+    private var settingsHeader: some View {
+        HStack(spacing: Metrics.inner) {
+            IconTile(symbol: "gearshape", accent: selectionTint, size: 48, prominent: true)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Metrics.pair) {
+                Text("Settings").font(TypeScale.display).accessibilityAddTraits(.isHeader)
+                Text("Manage your preferences, permissions and HouseKeeper licence.")
+                    .font(TypeScale.caption).foregroundStyle(Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: Metrics.control)
+        }
+        .frame(maxWidth: 760, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     /// Glass segmented switcher with a highlight that glides between tabs; on macOS 26 the highlight is Liquid
@@ -72,9 +91,11 @@ struct SettingsView: View {
                         Motion.perform(reduceMotion, Motion.snappy) { tab = item.id }
                     } label: {
                         Label(item.title, systemImage: item.symbol)
+                            .labelStyle(.titleAndIcon)
+                            .fixedSize(horizontal: true, vertical: false)
                             .font(tab == item.id ? TypeScale.bodyStrong : TypeScale.body)
                             .foregroundStyle(tab == item.id ? Palette.cream : Palette.secondary)
-                            .padding(.horizontal, 14)
+                            .padding(.horizontal, embedded ? 11 : 9)
                             .padding(.vertical, 7)
                             .tabGlass(selected: tab == item.id, accent: selectionTint, id: "settings.tab", in: tabHighlight)
                             .background { if tab == item.id, !GlassSupport.isLiquid { highlight } }
@@ -93,7 +114,7 @@ struct SettingsView: View {
         .padding(.top, 14)
     }
 
-    /// The selected tab's capsule before macOS 26: the amber wash sliding by matched geometry (on 26 the label
+    /// The selected tab's capsule before macOS 26: the tinted wash sliding by matched geometry (on 26 the label
     /// itself is glass, see `tabGlass`).
     private var highlight: some View {
         Capsule().fill(selectionTint.opacity(0.22))

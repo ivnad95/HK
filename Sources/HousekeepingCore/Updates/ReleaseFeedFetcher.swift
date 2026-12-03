@@ -88,7 +88,7 @@ public struct ReleaseFeedFetcher: Sendable {
         let session = URLSession(configuration: config)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
-                                 timeoutInterval: config.timeoutIntervalForRequest)
+                                 timeoutInterval: Self.requestTimeout)
         request.httpMethod = "GET"
         request.httpShouldHandleCookies = false
         do {
@@ -160,7 +160,7 @@ public struct ReleaseFeedFetcher: Sendable {
 
 /// Follows a redirect only when it stays on HTTPS; otherwise refuses it (the insecure address is never
 /// requested) and remembers that it did, so the fetch reports a downgrade attempt. One per fetch.
-private final class HTTPSOnlyRedirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+final class HTTPSOnlyRedirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private var refused = false
 

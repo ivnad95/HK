@@ -37,7 +37,7 @@ struct LensRowHighlight: View {
     }
 }
 
-/// Context menu shared by spheres and list rows.
+/// Context menu shared by the map and list rows.
 struct LensNodeMenu: View {
     let model: SpaceLensModel
     let node: SpaceNode

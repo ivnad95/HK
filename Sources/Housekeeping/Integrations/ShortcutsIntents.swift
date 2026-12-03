@@ -75,7 +75,7 @@ struct UninstallAppIntent: AppIntent {
 
 /// Opens Housekeeper and starts a Smart Care scan (read-only; cleaning needs a confirmation).
 struct RunSmartCareIntent: AppIntent {
-    static let title: LocalizedStringResource = "Run Smart Care"
+    static let title: LocalizedStringResource = "System Overview"
     static let description = IntentDescription(
         "Opens Housekeeper and starts a Smart Care scan. Scanning only reads; you review the results and choose what to clean.")
     static let openAppWhenRun = true
@@ -112,8 +112,8 @@ struct HousekeepingShortcuts: AppShortcutsProvider {
                     phrases: ["Uninstall \(\.$app) with \(.applicationName)", "Uninstall an app with \(.applicationName)"],
                     shortTitle: "Uninstall App", systemImageName: "trash.square")
         AppShortcut(intent: RunSmartCareIntent(),
-                    phrases: ["Run Smart Care in \(.applicationName)", "Check my Mac with \(.applicationName)"],
-                    shortTitle: "Run Smart Care", systemImageName: "sparkles")
+                    phrases: ["Run System Overview in \(.applicationName)", "Check my Mac with \(.applicationName)"],
+                    shortTitle: "System Overview", systemImageName: "sparkles")
         AppShortcut(intent: FreeSpaceIntent(),
                     phrases: ["Get free space with \(.applicationName)", "How much space is free in \(.applicationName)"],
                     shortTitle: "Free Space", systemImageName: "internaldrive")

@@ -46,10 +46,51 @@ private struct PerformanceResultsView: View {
                 .accessibilityHint(count == 0 ? "Select tasks first" : "Asks for confirmation before anything runs")
         } content: {
             if denied && !model.launchItems.isEmpty { PermissionBanner() } // with nothing listed, the empty state carries the link
+            maintenanceOverview(selected: count)
             MaintenanceSection(model: model)
             LoginItemsCard(model: model).staggeredAppear(1)
             BackgroundItemsCard(model: model).staggeredAppear(2)
         }
+    }
+
+    private func maintenanceOverview(selected: Int) -> some View {
+        let accent = ModuleStyle.of(.performance).accent
+        let flagged = model.launchItems.filter(\.isFlagged).count
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Metrics.block) {
+                overviewMetric("Tasks selected", value: selected, symbol: "checklist", accent: accent)
+                overviewMetric("Background items", value: model.launchItems.count, symbol: "power", accent: accent)
+                overviewMetric("Flagged for review", value: flagged, symbol: "exclamationmark.shield",
+                               accent: flagged > 0 ? Palette.warning : Palette.mint)
+            }
+            VStack(alignment: .leading, spacing: Metrics.control) {
+                overviewMetric("Tasks selected", value: selected, symbol: "checklist", accent: accent)
+                overviewMetric("Background items", value: model.launchItems.count, symbol: "power", accent: accent)
+                overviewMetric("Flagged for review", value: flagged, symbol: "exclamationmark.shield",
+                               accent: flagged > 0 ? Palette.warning : Palette.mint)
+            }
+        }
+        .padding(Metrics.inner)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+            shape.fill(LinearGradient(colors: [accent.opacity(0.16), Palette.cream.opacity(0.035)],
+                                      startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(shape.strokeBorder(Palette.cream.opacity(0.19), lineWidth: 0.75))
+        }
+    }
+
+    private func overviewMetric(_ title: String, value: Int, symbol: String, accent: Color) -> some View {
+        HStack(spacing: Metrics.control) {
+            IconTile(symbol: symbol, accent: accent, size: 38).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Metrics.pair) {
+                Text(title).font(TypeScale.caption).foregroundStyle(Palette.secondary)
+                Text(String(value)).font(TypeScale.title).monospacedDigit()
+            }
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private func subtitle(_ count: Int) -> String {

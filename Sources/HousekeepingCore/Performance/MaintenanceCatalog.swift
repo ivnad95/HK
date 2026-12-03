@@ -35,7 +35,7 @@ public enum MaintenanceCatalog {
                 id: id, title: "Free Up RAM", symbol: "memorychip",
                 summary: "Drop the copies of files macOS keeps in memory, so more memory shows as free.",
                 whatItDoes: "macOS keeps recently used files in memory as a cache (\"Cached\" in the menu bar). This runs macOS's own purge tool, which drops that cache at once. Memory that apps are using is not touched.",
-                whenItHelps: "Before starting something that wants a lot of memory at once, such as a virtual machine, or to see how much memory your apps really use. It rarely makes a Mac faster: macOS drops this cache by itself the moment apps need the room. To really free memory, quit apps you aren't using.",
+                whenItHelps: "Useful before a memory-heavy task, or to check app usage. It rarely speeds up a Mac; macOS frees cache when apps need it.",
                 risks: "None to your data. Files you open next load from disk again, so the Mac can feel slower for a minute, and macOS refills the cache as you work. Needs your administrator password unless Housekeeper's helper is on.",
                 needsAdmin: true, warning: nil)
         case .freePurgeable:
@@ -51,7 +51,7 @@ public enum MaintenanceCatalog {
                 id: id, title: "Reindex Spotlight", symbol: "magnifyingglass",
                 summary: "Rebuild the search index of your startup disk from scratch.",
                 whatItDoes: "Erases Spotlight's index for the startup disk and lets macOS build it again in the background.",
-                whenItHelps: "Spotlight or Finder search misses files you know exist, or shows files that are long gone.",
+                whenItHelps: "Use when Spotlight or Finder search misses files or shows deleted ones.",
                 risks: "Search results are incomplete until rebuilding finishes, which can take an hour or more, with extra fan and battery use meanwhile. Needs your administrator password.",
                 needsAdmin: true, warning: "Search is incomplete until rebuilt.")
         case .resetHomePermissions:

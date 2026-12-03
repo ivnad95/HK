@@ -118,8 +118,23 @@ struct AppsHero<Action: View>: View {
     var body: some View {
         let accent = ModuleStyle.of(.applications).accent
         VStack(spacing: 0) {
-            HeroTileFan(symbol: symbol, behind: behind, accent: accent, size: tileSize)
-                .staggeredAppear(0)
+            ZStack {
+                RoundedRectangle(cornerRadius: 40, style: .continuous)
+                    .fill(LinearGradient(colors: [accent.opacity(0.19), Palette.cream.opacity(0.035), accent.opacity(0.07)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 40, style: .continuous)
+                            .strokeBorder(LinearGradient(colors: [Palette.cream.opacity(0.36), accent.opacity(0.10)],
+                                                        startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                    }
+                    .shadow(color: accent.opacity(0.12), radius: 18, x: 0, y: 12)
+                    .frame(width: tileSize * 2.8, height: tileSize * 1.7)
+                    .rotationEffect(.degrees(-5))
+                    .accessibilityHidden(true)
+                HeroTileFan(symbol: symbol, behind: behind, accent: accent, size: tileSize)
+            }
+            .padding(.vertical, Metrics.control)
+            .staggeredAppear(0)
             VStack(spacing: Metrics.inset) {
                 Text(title).font(titleFont).accessibilityAddTraits(.isHeader)
                 Text(claim)
@@ -170,8 +185,9 @@ private struct AppsPills: View {
                 .fixedSize()
                 .padding(.horizontal, 11)
                 .padding(.vertical, Metrics.inset)
-                .background(Capsule().fill(Palette.cream.opacity(0.07)))
-                .overlay(Capsule().strokeBorder(Palette.cream.opacity(0.09), lineWidth: 0.75))
+                .background(Capsule().fill(LinearGradient(colors: [accent.opacity(0.13), Palette.cream.opacity(0.04)],
+                                                               startPoint: .topLeading, endPoint: .bottomTrailing)))
+                .overlay(Capsule().strokeBorder(Palette.cream.opacity(0.15), lineWidth: 0.75))
             }
         }
     }

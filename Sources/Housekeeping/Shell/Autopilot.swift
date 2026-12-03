@@ -52,12 +52,13 @@ enum Autopilot {
             return
         }
 
-
         switch step {
-        case "render:spheres": // M26: the sphere look to a PNG, no window needed
-            SphereRenderProbe.write(to: env["HK_RENDER_OUT"] ?? "/tmp/hk-spheres.png")
-            NSApplication.shared.terminate(nil)
+        case "home":
+            model.showHome()
+        case "utilities":
+            model.showUtilities()
         case "scanning":
+            model.showModule(.cleanup)
             flow.previewScanning(path: model.roots.home("Library/Caches/com.example.browser/Cache_Data/f_01a2b3").path,
                                  items: 48_213)
         case "settings":
@@ -67,6 +68,7 @@ enum Autopilot {
             try? await Task.sleep(for: .seconds(1)) // the disk monitor measures the Trash first
             model.showingEmptyTrash = true
         case "results", "review", "confirm", "summary":
+            model.showModule(.cleanup)
             flow.startScan()
             guard await waitUntil({ flow.phase == .results }) else { return }
             if step == "review" || step == "confirm" {

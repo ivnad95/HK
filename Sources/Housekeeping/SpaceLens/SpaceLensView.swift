@@ -27,8 +27,8 @@ struct SpaceLensView: View {
             model.onTreeChange = { [weak host] tree in host?.moduleBadges[.spaceLens] = BadgeText.bytes(tree.root.size) }
         }
         .onChange(of: model.phase, initial: true) { _, phase in
-            // The map wants the room: the sidebar collapses to icons, as in review screens.
-            if phase == .map || phase == .acting || phase == .summary {
+            // Keep named destinations visible on the map. Action and summary screens still request extra space.
+            if phase == .acting || phase == .summary {
                 app.collapsedSidebarModules.insert(.spaceLens)
             } else {
                 app.collapsedSidebarModules.remove(.spaceLens)

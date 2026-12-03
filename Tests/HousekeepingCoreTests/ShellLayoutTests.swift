@@ -2,8 +2,35 @@ import Foundation
 import Testing
 @testable import HousekeepingCore
 
-@Suite("Shell layout: sidebar sections and badge text")
+@Suite("Shell layout: navigation, sidebar sections and badge text")
 struct ShellLayoutTests {
+    static let destinations: [ShellDestination] = [.home, .utilities, .history, .settings]
+        + ModuleID.allCases.map(ShellDestination.module)
+
+    @Test(arguments: destinations)
+    func routingAlwaysReplacesTheVisiblePage(destination: ShellDestination) {
+        for prior in Self.destinations {
+            var state = ShellNavigation()
+            state.navigate(to: .module(.applications))
+            state.navigate(to: prior)
+            let priorModule = state.selectedModule
+            state.navigate(to: destination)
+            #expect(state.destination == destination)
+
+            if case let .module(module) = destination {
+                #expect(state.selectedModule == module)
+            } else {
+                #expect(state.selectedModule == priorModule)
+            }
+        }
+    }
+
+    @Test func freeDestinationsIncludeAllScannerModulesAndRecoveryCentre() {
+        let free = ShellDestination.freeDestinations
+        #expect(free.count == 8)
+        #expect(Set(free) == Set(ModuleID.allCases.map(ShellDestination.module) + [.history]))
+    }
+
     @Test func everyModuleIsListedExactlyOnce() {
         let listed = ModuleSection.allCases.flatMap(\.modules)
         #expect(listed.count == ModuleID.allCases.count)

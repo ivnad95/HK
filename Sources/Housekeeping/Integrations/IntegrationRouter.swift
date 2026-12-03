@@ -148,22 +148,22 @@ final class IntegrationRouter {
         present(.myClutter)
         switch flow.phase {
         case .acting:
-            return Self.busy("My Clutter")
+            return Self.busy("Clutter")
         case .scanning:
             guard await IntegrationPrompt.confirm(
                 title: "Stop the current scan and look in \(name)?",
-                message: "My Clutter is still scanning. Looking in \(name) instead discards what it has found so far.",
-                action: "Look in \(name)") else { return Self.kept("My Clutter") }
+                message: "Clutter is still scanning. Looking in \(name) instead discards what it has found so far.",
+                action: "Look in \(name)") else { return Self.kept("Clutter") }
             flow.stopScan()
         case .results, .review, .summary:
             guard await IntegrationPrompt.confirm(
                 title: "Replace the current results with \(name)?",
-                message: "My Clutter closes its current results. Anything already moved to the Trash can still be put back from History.",
-                action: "Look in \(name)") else { return Self.kept("My Clutter") }
+                message: "Clutter closes its current results. Anything already moved to the Trash can still be put back from History.",
+                action: "Look in \(name)") else { return Self.kept("Clutter") }
         case .landing:
             break
         }
-        guard flow.phase != .acting else { return Self.busy("My Clutter") }
+        guard flow.phase != .acting else { return Self.busy("Clutter") }
         clutter.setTarget(folder)
         if let error = clutter.targetError { return Outcome(opened: false, message: error) }
         flow.pendingTrash = nil
@@ -173,7 +173,7 @@ final class IntegrationRouter {
         let request = clutterRequest
         Task { await openDuplicatesWhenScanned(flow, request: request) }
         Self.log.notice("my clutter opened on \(folder.path, privacy: .public)")
-        return Outcome(opened: true, message: "My Clutter is looking for duplicates in \(name). You choose what to remove.")
+        return Outcome(opened: true, message: "Clutter is looking for duplicates in \(name). You choose what to remove.")
     }
 
     /// Shows the duplicate sets once this request's scan is done (results stay when there are none).

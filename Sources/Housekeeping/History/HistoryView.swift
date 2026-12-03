@@ -48,7 +48,7 @@ private struct HistoryScreen: View {
         VStack(alignment: .leading, spacing: Metrics.gap) {
             HistoryHeader(model: model)
             HStack(alignment: .top, spacing: Metrics.inner) {
-                HistoryFilterColumn(model: model).frame(width: 220)
+                HistoryFilterColumn(model: model).frame(width: 260)
                 HistoryTimelineView(model: model)
             }
             .padding(.horizontal, Metrics.inner)

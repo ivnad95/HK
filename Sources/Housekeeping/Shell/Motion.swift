@@ -1,19 +1,25 @@
 import SwiftUI
 
 /// Shared motion vocabulary. Every effect checks `reduceMotionEffective` (system setting or the
-/// app's own) and falls back to a static state; nothing animates while idle except the Space Lens
-/// spheres' slow float, which only exists on that screen (M25: the working states live in ActivityMotion.swift). (The float is a Core Animation layer animation, `FloatingSphere`: every SwiftUI
-/// way of doing it cost 20–40 % of a core while idle, Liquid Glass on a moving sphere as much again.)
+/// app's own) and falls back to a static state; nothing animates while idle (M25: the working
+/// states live in ActivityMotion.swift).
 enum Motion {
     /// General state changes: selection, layout shifts, entrance springs.
     static let spring = Animation.spring(response: 0.38, dampingFraction: 0.90)
-    /// Hover lift and press scale (`pressable()`, `hoverLift`).
-    static let snappy = Animation.spring(response: 0.26, dampingFraction: 0.90)
+    /// Optical Glass 2.0 entrance choreography for hero sculptures and rail reveal.
+    static let heroEntrance = Animation.spring(response: 0.52, dampingFraction: 0.86)
+    /// Magnetic rail & floating capsule hover response.
+    static let magneticHover = Animation.spring(response: 0.24, dampingFraction: 0.84)
+    /// Camera-inspired zoom transitions in Storage Atlas and Automation Studio.
+    static let portalZoom = Animation.timingCurve(0.18, 0.82, 0.24, 1.0, duration: 0.34)
+    /// Optical lens entry/exit and dock indicator gliding: crisp responsive spring.
+    static let dockLens = Animation.spring(Spring(duration: 0.22, bounce: 0.14))
+    /// Hover lift and press scale (`pressable()`, `hoverLift`): snappy custom ease-out (< 200ms).
+    static let snappy = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.16)
     /// Phase changes inside a module (`blurFade`), sidebar collapse, progress fractions.
-    static let screen = Animation.timingCurve(0.20, 0.70, 0.25, 1, duration: 0.34)
-    /// Sidebar module switch (M26 D7): opacity and a light blur, no scale, over before the hand leaves the mouse.
-    /// An ease, not a spring: `smooth(duration:)` settles at about twice its duration (B10: 0.42 s read as 0.9 s).
-    static let module = Animation.timingCurve(0.20, 0.75, 0.30, 1, duration: 0.24)
+    static let screen = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.24)
+    /// Sidebar module switch (M26 D7): opacity and a light blur, over before the hand leaves the mouse.
+    static let module = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.20)
     /// Hover, press and focus tints, thumbnails fading in: quick fades that never lag the pointer.
     static let quick = Animation.easeOut(duration: 0.14)
     /// Scan control feedback: one pass on hover and a short press.
@@ -42,19 +48,19 @@ enum Motion {
 }
 
 extension AnyTransition {
-    /// Screen change: fade, a touch of scale and blur, like content settling behind glass.
+    /// Screen change: GPU-friendly fade, subtle scale, and light blur settling behind glass.
     static var blurFade: AnyTransition {
         .asymmetric(
-            insertion: .modifier(active: BlurFadeModifier(progress: 0, scale: 0.994),
-                                 identity: BlurFadeModifier(progress: 1, scale: 0.994)),
-            removal: .modifier(active: BlurFadeModifier(progress: 0, scale: 1),
-                               identity: BlurFadeModifier(progress: 1, scale: 1)))
+            insertion: .modifier(active: BlurFadeModifier(progress: 0, scale: 0.985, blur: 1.5),
+                                 identity: BlurFadeModifier(progress: 1, scale: 0.985, blur: 1.5)),
+            removal: .modifier(active: BlurFadeModifier(progress: 0, scale: 1, blur: 1.5),
+                               identity: BlurFadeModifier(progress: 1, scale: 1, blur: 1.5)))
     }
 
-    /// Sidebar module switch (M26 D7): opacity and a light blur, no scale, over `Motion.module`.
+    /// Workspace switch: crisp opacity and subtle light blur over `Motion.module`.
     static var moduleFade: AnyTransition {
-        .modifier(active: BlurFadeModifier(progress: 0, scale: 1, blur: 3),
-                  identity: BlurFadeModifier(progress: 1, scale: 1, blur: 3))
+        .modifier(active: BlurFadeModifier(progress: 0, scale: 0.992, blur: 1.5),
+                  identity: BlurFadeModifier(progress: 1, scale: 0.992, blur: 1.5))
     }
 }
 
@@ -67,7 +73,7 @@ extension EnvironmentValues {
 private struct BlurFadeModifier: ViewModifier {
     let progress: Double
     let scale: CGFloat
-    var blur: CGFloat = 4
+    var blur: CGFloat = 1.5
     func body(content: Content) -> some View {
         content
             .opacity(progress)
@@ -94,10 +100,10 @@ private struct StaggeredAppear: ViewModifier {
         let settled = shown || reduceMotion || !animateEntrance
         content
             .opacity(settled ? 1 : 0)
-            .offset(y: settled ? 0 : 8)
-            .scaleEffect(settled ? 1 : 0.99)
+            .offset(y: settled ? 0 : 6)
+            .scaleEffect(settled ? 1 : 0.992)
             .onAppear {
-                Motion.perform(settled, Motion.spring.delay(Double(min(index, 6)) * 0.038)) { shown = true }
+                Motion.perform(settled, Motion.snappy.delay(Double(min(index, 6)) * 0.024)) { shown = true }
             }
     }
 }

@@ -106,24 +106,15 @@ struct ClutterResultsView: View {
                 .truncationMode(.middle)
                 .help(usedSpotlight ? "Scanned with Spotlight and a full scan." : "Scanned in full (Spotlight had nothing here).")
             Spacer()
-            FooterLink(title: "Change Folder", symbol: "folder") { flow.startOver() }
-            FooterLink(title: "Scan Again", symbol: "arrow.clockwise") { flow.startScan() }
+            ReplaceScanButton(title: "Change Folder", symbol: "folder",
+                              needsConfirmation: !(flow.result?.allItems.isEmpty ?? true)) { flow.startOver() }
+                .buttonStyle(LinkButtonStyle()).font(TypeScale.caption.weight(.medium))
+            ReplaceScanButton(title: "Scan Again", symbol: "arrow.clockwise",
+                              needsConfirmation: !(flow.result?.allItems.isEmpty ?? true)) { flow.startScan() }
+                .buttonStyle(LinkButtonStyle()).font(TypeScale.caption.weight(.medium))
         }
         .padding(.horizontal, Metrics.page)
         .padding(.vertical, Metrics.control)
-    }
-}
-
-/// A quiet caption button for the footer.
-private struct FooterLink: View {
-    let title: String
-    let symbol: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) { Label(title, systemImage: symbol) }
-            .buttonStyle(LinkButtonStyle())
-            .font(TypeScale.caption.weight(.medium))
     }
 }
 

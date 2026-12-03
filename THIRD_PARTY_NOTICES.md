@@ -7,7 +7,7 @@ its own third-party notices there. No other third-party runtime dependency is us
 Since M19 (2026-10-21), the project owner allows learning from permissively licensed open-source projects. Commercial
 cleaners remain off-limits. The projects below were read, and some of their **ideas** were re-implemented in
 Housekeeper's own code; no source file was copied. They are credited here with their licences. The research notes,
-with short quoted excerpts and file references, are in `docs/research/M19/`.
+with short quoted excerpts and file references, are kept in the project's private development notes.
 
 | Project | Licence | Copyright | Idea used in Housekeeper |
 |---|---|---|---|
@@ -40,6 +40,6 @@ with short quoted excerpts and file references, are in `docs/research/M19/`.
 
 Also read without anything taken (see the research notes for why): OpenDisk (MIT), gdu (MIT), parallel-disk-usage
 (Apache-2.0), Burrow (MIT; its engine is FSL-1.1 and was not read), MacSai (BSD-3-Clause), MacSift (MIT) and
-mac-cleaner-cli (MIT); for M24b (`docs/research/M24/`): mac-cleanup-sh (MIT) and cargo-sweep (MIT). Checked and
+mac-cleaner-cli (MIT); for M24b: mac-cleanup-sh (MIT) and cargo-sweep (MIT). Checked and
 rejected on their licence before any code was read: Pearcleaner (Apache-2.0 with the Commons Clause), Mole (GPL-3.0),
 xcode-dev-cleaner and XcodeCleaner (GPL-3.0), dupeGuru and GrandPerspective (GPL).

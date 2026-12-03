@@ -9,39 +9,22 @@ import SwiftUI
 /// Ideas re-implemented, not copied: the timeline-plus-canvas loop of Vortex (MIT, Paul Hudson) and the expanding
 /// ping of Pow (MIT, Emerge Tools); see THIRD_PARTY_NOTICES.md.
 
-/// A fixed glass lens with one reflection to indicate indeterminate work.
+/// A horizontal optical wave viewport to indicate indeterminate work.
 struct WorkingHero: View {
     let symbol: String
     let tint: Color
     var size: CGFloat = 128
-    @Environment(\.reduceMotionEffective) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        let highlight = Palette.scanHighlight
-        ZStack {
-            Circle()
-                .fill(RadialGradient(colors: [tint.opacity(0.18), .clear], center: .center,
-                                     startRadius: size * 0.2, endRadius: size * 0.59))
-                .frame(width: size * 1.2, height: size * 1.2)
-            Circle()
-                .fill(Palette.backgroundDeep)
-                .overlay {
-                    if !reduceTransparency {
-                        Circle().fill(LinearGradient(colors: [tint.opacity(0.34), .clear],
-                                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                    }
-                }
-                .overlay {
-                    Circle().strokeBorder(.white.opacity(0.17), lineWidth: 1)
-                }
-                .frame(width: size * 0.83, height: size * 0.83)
-            Image(systemName: symbol)
-                .font(.system(size: size * 0.31, weight: .semibold))
-                .foregroundStyle(Palette.cream)
-            RadarHost(tint: tint, highlight: highlight, radius: size * 0.46, animated: !reduceMotion)
-        }
-        .frame(width: size, height: size)
+        let height = max(76, size * 0.72)
+        let width = max(210, size * 2.05)
+        HorizontalOpticalWaveField(
+            tint: tint,
+            progress: nil,
+            height: height,
+            maxWidth: width
+        )
+        .frame(width: width, height: height)
         .preference(key: WorkingLensVisible.self, value: true)
         .accessibilityHidden(true)
     }
@@ -217,7 +200,7 @@ struct ScanPathLabel: View {
                     if path.isEmpty {
                         Text("Preparing…").workingText()
                     } else {
-                        Text(Format.path(path, roots: roots)).contentTransition(.opacity)
+                        Text(Format.path(path, roots: roots))
                     }
                 }
                 .font(TypeScale.mono)
@@ -243,8 +226,9 @@ struct ScanPathLabel: View {
                     )
             )
             .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
-            .frame(maxWidth: maxWidth)
-            .animation(reduceMotion ? nil : Motion.quick, value: path)
+            .frame(maxWidth: maxWidth, alignment: .leading)
+            .clipped()
+            .transaction { $0.animation = nil }
             .accessibilityLabel("Current folder")
             .accessibilityValue(path)
         }

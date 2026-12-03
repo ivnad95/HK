@@ -33,13 +33,21 @@ struct AppCommands: Commands {
                 .disabled(model.releaseUpdates?.canCheckNow != true)
         }
         CommandMenu("Go") {
+            Button(ShellDestination.home.title) { go(.home) }
+            Button(ShellDestination.utilities.title) { go(.utilities) }
+            Divider()
             ForEach(Array(Self.modules.enumerated()), id: \.element) { index, module in
-                Button(ModuleStyle.of(module).title) { go(module) }
+                Button(ModuleStyle.of(module).title) { go(.module(module)) }
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
             }
             Divider()
-            Button(model.isSidebarCollapsed ? "Show Sidebar" : "Hide Sidebar") {
-                model.setSidebarExpanded(model.isSidebarCollapsed)
+            Button("Command Palette…") {
+                NotificationCenter.default.post(name: .openCommandPalette, object: nil)
+            }
+            .keyboardShortcut("k", modifiers: .command)
+            Divider()
+            Button(model.sidebarCollapsedByUser ? "Pin Dock Always Visible" : "Auto-Hide Dock") {
+                model.setSidebarExpanded(model.sidebarCollapsedByUser)
             }
             .keyboardShortcut("s", modifiers: [.command, .control])
         }
@@ -56,16 +64,17 @@ struct AppCommands: Commands {
         }
     }
 
-    /// The sidebar row's action (Sidebar.moduleRow), for the Go menu.
-    private func go(_ module: ModuleID) {
+    private func go(_ destination: ShellDestination) {
         // Repeated keyboard navigation must not wait for the pointer's transition.
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            model.seenModules.insert(module)
-            model.selectedModule = module
-            model.showingHistory = false
-            model.showingSettings = false
+            if case let .module(module) = destination { model.seenModules.insert(module) }
+            model.navigate(to: destination)
         }
     }
+}
+
+extension Notification.Name {
+    static let openCommandPalette = Notification.Name("Housekeeper.openCommandPalette")
 }

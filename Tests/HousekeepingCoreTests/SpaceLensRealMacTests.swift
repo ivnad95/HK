@@ -50,44 +50,6 @@ struct SpaceLensRealMacTests {
         }
     }
 
-    /// The sphere map on real folders: lays out the clouds of the 200 largest folders in ~/Library and
-    /// the 100 with the most children (read-only scan) and times it; every cloud must keep its spheres
-    /// apart at rest.
-    @Test func sphereLayoutOnRealFolders() {
-        let tree = SpaceScanner().scan(Roots.system.home.appendingPathComponent("Library"))
-        let all = (0..<Int32(tree.nodeCount)).map { tree[$0] }.filter(\.isDirectory)
-        let largest = all.sorted { $0.size > $1.size }.prefix(200)
-        let busiest = all.map { ($0, tree.childIDs(of: $0.id).count) }.sorted { $0.1 > $1.1 }.prefix(100).map(\.0)
-        var seen = Set<Int32>()
-        let folders = (Array(largest) + busiest).filter { seen.insert($0.id).inserted }
-        var timings: [Double] = []
-        var spheres = 0
-        var fullest = 0
-        var overlaps = 0
-        for folder in folders {
-            let items = tree.children(of: folder.id).map { SphereLayout.Item(id: $0.id, size: $0.size) }
-            let start = Date()
-            let layout = SphereLayout.layout(SphereLayout.pick(items).items, aspect: 1.4)
-            timings.append(Date().timeIntervalSince(start) * 1_000)
-            spheres += layout.count
-            fullest = max(fullest, layout.count)
-            let discs = SpaceLensSphereTests.atRest(layout)
-            for a in discs.indices {
-                for b in discs.indices where b > a
-                    && hypot(discs[a].center.x - discs[b].center.x, discs[a].center.y - discs[b].center.y) < discs[a].radius + discs[b].radius {
-                    overlaps += 1
-                }
-            }
-        }
-        timings.sort()
-        print("""
-        SPHERE LAYOUT ~/Library: \(folders.count) folders, \(spheres) spheres (up to \(fullest) in one), median \
-        \(String(format: "%.2f", timings.isEmpty ? 0 : timings[timings.count / 2])) ms, \
-        worst \(String(format: "%.2f", timings.last ?? 0)) ms, overlaps at rest \(overlaps)
-        """)
-        #expect(overlaps == 0)
-    }
-
     /// One scan per process, for a clean peak-memory reading:
     /// `HK_SPACE_TARGET=~/Library HK_SPACE_KEEP=16 HK_SPACE_MIN=0`.
     @Test func singleTarget() {

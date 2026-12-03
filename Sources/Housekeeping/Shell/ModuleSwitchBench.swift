@@ -33,7 +33,7 @@ enum ModuleSwitchBench {
         guard isDriving else { return }
         try? await Task.sleep(for: .seconds(3))
         for module in [ModuleID.smartCare, .performance, .protection, .smartCare, .cleanup, .performance] {
-            model.selectedModule = module
+            model.navigate(to: .module(module))
             try? await Task.sleep(for: .milliseconds(1500))
         }
         log.notice("module switch bench done")

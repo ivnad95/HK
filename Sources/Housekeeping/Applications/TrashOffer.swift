@@ -167,8 +167,7 @@ struct TrashOfferView: View {
         .padding(.top, Metrics.stateTop)
         .padding(.bottom, Metrics.header)
         .frame(width: 400)
-        .background(GlassBackdrop(accent: ModuleStyle.of(.applications).accent,
-                                  seed: ModuleID.allCases.firstIndex(of: .applications) ?? 0))
+        .background(GlassBackdrop(accent: ModuleStyle.of(.applications).accent))
         .tint(Palette.amber)
         .foregroundStyle(Palette.cream)
     }

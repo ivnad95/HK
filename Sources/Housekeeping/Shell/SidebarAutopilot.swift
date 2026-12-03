@@ -5,8 +5,8 @@ import SwiftUI
 
 /// Screenshot hooks for the sidebar, active only with `HK_AUTOPILOT`. Only the last one saves anything:
 /// - `HK_SIDEBAR=expanded` keeps the sidebar expanded for this run (in memory; the settings file is untouched);
-/// - `HK_SIDEBAR_HOVER=<module id>|history|settings|toggle|disk` shows that hover label;
-/// - `HK_WINDOW=min|default` sizes the window to 980 × 640 or 1120 × 720, keeping the frame saved at launch;
+/// - `HK_SIDEBAR_HOVER=<module id>|home|utilities|history|settings|toggle|disk` shows that hover label;
+/// - `HK_WINDOW=min|default|wide` sizes the window while preserving the frame saved at launch;
 /// - `HK_SIDEBAR_TOGGLE_AT=3,5` clicks the sidebar button at those seconds (saves, so only under a scratch HK_ROOT).
 @MainActor
 enum SidebarAutopilot {
@@ -14,9 +14,14 @@ enum SidebarAutopilot {
     private static let active = env["HK_AUTOPILOT"] != nil
     private static var frameGuard: (any NSObjectProtocol)?
 
+    static let dockHoverIndex: Int? = active ? env["HK_DOCK_HOVER"].flatMap(Int.init) : nil
+    static let forceReduceMotion = active && env["HK_REDUCE_MOTION"] == "1"
+
     static let hover: SidebarTarget? = {
         guard active, let value = env["HK_SIDEBAR_HOVER"] else { return nil }
         switch value {
+        case "home": return .home
+        case "utilities": return .utilities
         case "history": return .history
         case "settings": return .settings
         case "toggle": return .toggle
@@ -54,6 +59,11 @@ enum SidebarAutopilot {
                 keepLaunchFrameSaved(window)
                 if size == "min" {
                     window.setFrame(NSRect(origin: window.frame.origin, size: window.minSize), display: true)
+                } else if size == "wide", let visibleFrame = window.screen?.visibleFrame {
+                    let width = min(1380, visibleFrame.width)
+                    let height = min(780, visibleFrame.height)
+                    window.setFrame(NSRect(x: visibleFrame.midX - width / 2, y: visibleFrame.midY - height / 2,
+                                           width: width, height: height), display: true)
                 } else {
                     window.setContentSize(NSSize(width: 1120, height: 720))
                 }

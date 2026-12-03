@@ -5,10 +5,10 @@ import SwiftUI
 /// `TypeScale.caption.monospaced()`, not new sizes (M23 step 5, M22 P2-20).
 enum TypeScale {
     /// Hero numbers ("450.5 MB found").
-    static let display = Font.system(size: 34, weight: .bold, design: .rounded)
-    /// Page titles in `PageHeader`.
-    static let page = Font.system(size: 30, weight: .semibold)
-    static let title = Font.system(size: 22, weight: .semibold)
+    static let display = Font.system(size: 40, weight: .bold, design: .rounded)
+    /// Page titles in `PageHeader` (reference scale: larger, tighter).
+    static let page = Font.system(size: 34, weight: .semibold)
+    static let title = Font.system(size: 24, weight: .semibold)
     /// A review column's heading.
     static let columnTitle = Font.system(size: 17, weight: .semibold)
     static let headline = Font.system(size: 15, weight: .semibold)
@@ -80,14 +80,14 @@ enum Metrics {
     /// The outer padding of a centred state view.
     static let stateInset: CGFloat = 40
 
-    static let cardRadius: CGFloat = 22
+    static let cardRadius: CGFloat = 26
     /// Glass surfaces (`glassSurface` default).
-    static let glassRadius: CGFloat = 18
+    static let glassRadius: CGFloat = 22
     /// Inner panels inside a card or sheet.
-    static let panelRadius: CGFloat = 14
+    static let panelRadius: CGFloat = 16
     /// A menu-bar panel row (action, live tab).
     static let panelRowRadius: CGFloat = 13
-    static let rowRadius: CGFloat = 12
+    static let rowRadius: CGFloat = 13
     static let rowHeight: CGFloat = 44
 
     /// A confirm sheet (M26 D1: one width for the seven sheets that had five).
@@ -107,15 +107,20 @@ enum Elevation {
     case floating
 
     var shadowRadius: CGFloat {
-        switch self { case .rest: 12; case .raised: 18; case .floating: 26 }
+        switch self { case .rest: 14; case .raised: 22; case .floating: 32 }
     }
 
     var shadowY: CGFloat {
-        switch self { case .rest: 5; case .raised: 8; case .floating: 14 }
+        switch self { case .rest: 6; case .raised: 10; case .floating: 16 }
     }
 
     var shadowOpacity: Double {
-        switch self { case .rest: 0.24; case .raised: 0.28; case .floating: 0.30 }
+        switch self { case .rest: 0.22; case .raised: 0.26; case .floating: 0.30 }
+    }
+
+    /// Thickness visible below a translucent surface. Kept small so controls still feel like glass, not plastic.
+    var underlayOffset: CGFloat {
+        switch self { case .rest: 1.5; case .raised: 2.5; case .floating: 3.5 }
     }
 
     /// The specular rim's strength at the top edge.
@@ -128,6 +133,9 @@ extension View {
     /// The shadow of a depth step. `visible: false` keeps the pass but fades it (so hover can animate it in);
     /// `tint` colours it (the amber glow under a lit primary button).
     func elevated(_ level: Elevation, tint: Color = .black, visible: Bool = true) -> some View {
-        shadow(color: tint.opacity(visible ? level.shadowOpacity : 0), radius: level.shadowRadius, y: level.shadowY)
+        self.shadow(color: .black.opacity(visible ? level.shadowOpacity * 0.55 : 0),
+                    radius: level.shadowRadius * 0.16, y: level.shadowY * 0.18)
+            .shadow(color: .black.opacity(visible ? level.shadowOpacity * 0.55 : 0),
+                    radius: level.shadowRadius, y: level.shadowY)
     }
 }

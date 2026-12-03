@@ -24,7 +24,11 @@ let package = Package(
     dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.9.6")],
     targets: [
         .target(name: "HousekeepingCore", swiftSettings: development),
-        .executableTarget(name: "Housekeeping", dependencies: ["HousekeepingCore", .product(name: "Sparkle", package: "Sparkle")], swiftSettings: development),
+        .executableTarget(
+            name: "Housekeeping",
+            dependencies: ["HousekeepingCore", .product(name: "Sparkle", package: "Sparkle")],
+            swiftSettings: development
+        ),
         // M8: the privileged helper (launchd daemon via SMAppService, installed only from Settings).
         .executableTarget(
             name: "HousekeepingHelper", dependencies: ["HousekeepingCore"], exclude: ["Info.plist"],

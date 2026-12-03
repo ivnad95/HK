@@ -54,6 +54,7 @@ checks=(
   'development root|development ?root|i'
   'development licence keys|HK-PRO-TEST-|'
   'development Pro preview|previewpro|i'
+  'competitor marks|CleanMyMac|MacPaw|i'
 )
 printf '  %-22s %8s %10s %8s\n' "" strings "raw bytes" sources
 for check in $checks; do

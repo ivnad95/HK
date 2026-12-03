@@ -84,7 +84,7 @@ final class ApplicationsModel {
         leftovers.show(result)
         leftovers.review()
         tab = .leftovers
-        host?.selectedModule = .applications
+        host?.navigate(to: .module(.applications))
     }
 
     /// Shortcuts "Uninstall App" and Finder's "Uninstall with Housekeeper" (M8): show the apps at
@@ -92,7 +92,7 @@ final class ApplicationsModel {
     /// confirmation either: the user clicks Uninstall, then confirms. Returns the selected apps
     /// (empty when none can be uninstalled), or nil while another uninstall is underway.
     func prepareUninstall(paths: [String]) async -> [AppRecord]? {
-        host?.selectedModule = .applications
+        host?.navigate(to: .module(.applications))
         if phase != .ready {
             if phase == .landing { startScan() }
             while phase != .ready { try? await Task.sleep(for: .milliseconds(100)) }

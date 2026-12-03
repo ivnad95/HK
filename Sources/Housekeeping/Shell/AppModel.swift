@@ -14,7 +14,30 @@ final class AppModel {
     /// The only way the app runs external commands (mutating ones only on a user click).
     let commands: any CommandRunning
     var settings: AppSettings
-    var selectedModule: ModuleID = .cleanup
+    var selectedModule: ModuleID = .cleanup {
+        didSet {
+            showingHome = false
+            showingUtilities = false
+        }
+    }
+
+    func navigate(to destination: ShellDestination) {
+        switch destination {
+        case .home:
+            showHome()
+        case .module(let id):
+            showModule(id)
+        case .utilities:
+            showUtilities()
+        case .history:
+            showingHome = false
+            showingSettings = false
+            showingUtilities = false
+            showingHistory = true
+        case .settings:
+            showSettings()
+        }
+    }
     /// Modules whose tree has appeared this session: coming back to one skips the entrance springs (M26 D7).
     @ObservationIgnored var seenModules: Set<ModuleID> = []
     private(set) var flows: [ModuleID: ModuleFlow] = [:]
@@ -37,7 +60,6 @@ final class AppModel {
     // M6 Smart Care state:
     private(set) var smartCare: SmartCareModel?
 
-
     // M6 companion state (menu bar, notifications):
     private(set) var companion: CompanionModel?
 
@@ -56,10 +78,36 @@ final class AppModel {
     @ObservationIgnored private var announcedUpdateVersion: String?
 
     // M6 history state:
+    /// Home is the launch workspace until the user navigates elsewhere.
+    var showingHome = true {
+        didSet { if showingHome { showingUtilities = false; showingHistory = false; showingSettings = false } }
+    }
     /// Shows the History screen in place of the selected module.
-    var showingHistory = false
+    var showingHistory = false {
+        didSet { if showingHistory { showingHome = false; showingUtilities = false } }
+    }
     /// M23: Settings is a page in this window (one body), not a second window. `settingsTab` is the tab it opens on.
-    var showingSettings = false
+    var showingSettings = false {
+        didSet { if showingSettings { showingHome = false; showingUtilities = false } }
+    }
+    /// Utilities is a main-window workspace, not a scan module.
+    var showingUtilities = false {
+        didSet { if showingUtilities { showingHome = false } }
+    }
+
+    func showHome() {
+        showingHistory = false
+        showingSettings = false
+        showingUtilities = false
+        showingHome = true
+    }
+
+    func showUtilities() {
+        showingHome = false
+        showingHistory = false
+        showingSettings = false
+        showingUtilities = true
+    }
     /// M24: the sidebar's Empty Trash confirm sheet (on the model so the screenshot autopilot can open it).
     var showingEmptyTrash = false
     /// M25: what the app is doing right now, for the sidebar ring. Nil while idle.
@@ -80,14 +128,17 @@ final class AppModel {
     /// Shows Settings in the main window, on `tab` when given ("general", "scanning", "notifications", "menu", "ignore").
     func showSettings(_ tab: String? = nil) {
         if let tab { settingsTab = tab }
+        showingHome = false
         showingHistory = false
+        showingUtilities = false
         showingSettings = true
     }
 
-
     func showModule(_ module: ModuleID) {
+        showingHome = false
         showingHistory = false
         showingSettings = false
+        showingUtilities = false
         selectedModule = module
     }
     private(set) var historyScreen: HistoryModel?
@@ -201,7 +252,6 @@ final class AppModel {
 
         historyScreen = HistoryModel(trash: trash, history: history)
         FeedbackSound.isEnabled = { [weak self] in self?.settings.playSounds ?? false }
-
         // M12 shell (sidebar badges): Cleanup shows what its last scan found that's still listed.
         flows[.cleanup]?.onResultChange = { [weak self] result in
             self?.moduleBadges[.cleanup] = BadgeText.bytes(result.totalSize)
@@ -244,8 +294,10 @@ final class AppModel {
     /// The visible screen is a review (or another screen that asked for the icon-only sidebar). History isn't,
     /// even while the module behind it is reviewing.
     var sidebarScreenWantsRoom: Bool {
-        !showingHistory && !showingSettings
-            && (flows[selectedModule]?.phase == .review || collapsedSidebarModules.contains(selectedModule))
+        guard !showingHome, !showingUtilities, !showingHistory, !showingSettings else { return false }
+        return flows[selectedModule]?.phase == .review
+            || (selectedModule == .spaceLens && spaceLens?.phase == .map)
+            || collapsedSidebarModules.contains(selectedModule)
     }
 
     /// The sidebar's chevron button: expanded keeps the labels on every screen (saved); collapsed shows icons only.
@@ -278,7 +330,8 @@ final class AppModel {
     /// True while the visible screen is a module's landing page (the Full Disk Access card shows
     /// there; other screens get the slim banner).
     var isShowingLandingPage: Bool {
-        guard !showingHistory, !showingSettings else { return false }
+        if showingHome { return true }
+        guard !showingUtilities, !showingHistory, !showingSettings else { return false }
         switch selectedModule {
         case .cleanup, .myClutter, .smartCare: return flows[selectedModule]?.phase == .landing
         case .spaceLens: return spaceLens?.phase == .landing

@@ -4,7 +4,9 @@ import SwiftUI
 /// The hero total in the page header, then one stat tile per group. Cards scroll under the header.
 struct ResultsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.reduceMotionEffective) private var reduceMotion
     let flow: ModuleFlow
+    @State private var focusedGroupID: String?
 
     var body: some View {
         if let result = flow.result {
@@ -22,26 +24,37 @@ struct ResultsView: View {
                 EmptyStateView(symbol: "checkmark.seal", tint: Palette.mint, title: "Nothing to clean",
                                message: "This Mac is already tidy. Scan again whenever you like.")
             } else {
-                ScrollView {
-                    VStack(spacing: Metrics.gap) {
-                        if needsFDA { PermissionBanner() }
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: Metrics.gap)],
-                                  spacing: Metrics.gap) {
-                            ForEach(Array(nonEmptyGroups.enumerated()), id: \.element.id) { index, group in
-                                GroupCard(flow: flow, group: group, categories: result.categories(in: group))
-                                    .staggeredAppear(index)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: Metrics.gap) {
+                            if needsFDA { PermissionBanner() }
+                            if !result.allItems.isEmpty {
+                                ViewThatFits(in: .horizontal) {
+                                    HStack(alignment: .top, spacing: Metrics.gap) {
+                                        OpticalResultSummary(total: result.totalSize, selected: flow.selectedSize, accent: Palette.freeAction)
+                                            .frame(minWidth: 270, idealWidth: 320, maxWidth: 380)
+                                        groupList(result, groups: nonEmptyGroups, proxy: proxy)
+                                            .frame(minWidth: 330, maxWidth: .infinity)
+                                    }
+                                    VStack(spacing: Metrics.gap) {
+                                        OpticalResultSummary(total: result.totalSize, selected: flow.selectedSize, accent: Palette.freeAction)
+                                        groupList(result, groups: nonEmptyGroups, proxy: proxy)
+                                    }
+                                }
+                            } else {
+                                groupList(result, groups: nonEmptyGroups, proxy: proxy)
                             }
                         }
+                        .padding(.horizontal, Metrics.page)
+                        .padding(.top, Metrics.header) // the header's fade ends here
+                        .padding(.bottom, Metrics.section)
                     }
-                    .padding(.horizontal, Metrics.page)
-                    .padding(.top, Metrics.header) // the header's fade ends here
-                    .padding(.bottom, Metrics.section)
-                }
 #if HOUSEKEEPER_DEV
-                .defaultScrollAnchor(Autopilot.scrollToEnd ? .bottom : .top)
+                    .defaultScrollAnchor(Autopilot.scrollToEnd ? .bottom : .top)
 #else
-                .defaultScrollAnchor(.top)
+                    .defaultScrollAnchor(.top)
 #endif
+                }
             }
         }
         .pageHeader { header(result) }
@@ -52,22 +65,63 @@ struct ResultsView: View {
         })
     }
 
+    private func groupList(_ result: ModuleResult, groups: [CategoryGroup], proxy: ScrollViewProxy) -> some View {
+        let palette: [Color] = [Palette.pool, Palette.turquoise, Palette.amber, Palette.mint, Color(hex: 0x5D8B92)]
+        let segments = groups.enumerated().map { idx, group in
+            let bytes = result.categories(in: group).reduce(Int64(0)) { $0 + $1.totalSize }
+            return SegmentedResultBar.Segment(id: group.id, title: group.title, bytes: bytes, tint: palette[idx % palette.count])
+        }
+        return VStack(alignment: .leading, spacing: Metrics.compact) {
+            SegmentedResultBar(segments: segments, totalBytes: result.totalSize, selectedID: focusedGroupID) { groupID in
+                Motion.perform(reduceMotion, Motion.snappy) {
+                    if focusedGroupID == groupID {
+                        focusedGroupID = nil
+                    } else {
+                        focusedGroupID = groupID
+                        flow.focusedGroupID = groupID
+                        proxy.scrollTo(groupID, anchor: .center)
+                    }
+                }
+            }
+            ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                let isFocused = focusedGroupID == group.id
+                GroupCard(
+                    flow: flow,
+                    group: group,
+                    categories: result.categories(in: group),
+                    isExpanded: isFocused,
+                    isFocused: isFocused
+                ) {
+                    Motion.perform(reduceMotion, Motion.snappy) {
+                        focusedGroupID = isFocused ? nil : group.id
+                        if !isFocused { flow.focusedGroupID = group.id }
+                    }
+                }
+                .id(group.id)
+                .staggeredAppear(index)
+                if index < groups.count - 1 { Divider().opacity(0.28) }
+            }
+        }
+        .padding(Metrics.inner)
+        .glassSurface(cornerRadius: 24, tint: Palette.auroraWarm.opacity(0.09))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Scan categories")
+    }
+
     private func header(_ result: ModuleResult) -> some View {
-        let hasSelection = flow.selectedCount > 0
         let style = flow.style ?? ModuleStyle.of(flow.module)
         return PageHeader(subtitle: "\(Format.bytes(flow.selectedSize)) selected for cleanup · the rest is listed for your review",
                           accent: style.accent, eyebrow: (style.symbol, style.title)) {
             if result.allItems.isEmpty {
                 Text("Nothing found").font(TypeScale.display)
             } else {
-                CountingBytes(bytes: result.totalSize, suffix: " found").font(TypeScale.display)
+                Text("Scan Results").font(TypeScale.display)
             }
         } actions: {
             Button("Review All") { flow.review() }
                 .buttonStyle(SecondaryButtonStyle())
-            Button("Clean \(Format.bytes(flow.selectedSize))") { flow.requestTrash(flow.selectedItems) }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(!hasSelection)
+            Text("\(Format.bytes(result.totalSize)) found")
+                .font(TypeScale.bodyStrong).monospacedDigit().foregroundStyle(Palette.secondary)
         }
     }
 
@@ -87,13 +141,17 @@ struct ResultsView: View {
             .font(TypeScale.caption)
             .foregroundStyle(Palette.tertiary)
             Spacer()
+            ReplaceScanButton(title: "Scan Again", symbol: "arrow.clockwise",
+                              needsConfirmation: !result.allItems.isEmpty) { flow.startScan() }
+            .buttonStyle(SecondaryButtonStyle())
             Button {
-                flow.startScan()
+                flow.requestTrash(flow.selectedItems)
             } label: {
-                Label("Scan Again", systemImage: "arrow.clockwise")
+                Label("Clean Selected (\(Format.bytes(flow.selectedSize)))", systemImage: "trash")
             }
-            .buttonStyle(LinkButtonStyle())
-            .font(TypeScale.caption.weight(.medium))
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(flow.selectedCount == 0)
+            .accessibilityHint("Opens confirmation before moving files to the Trash")
         }
         .padding(.horizontal, Metrics.page)
         .padding(.vertical, Metrics.control)
@@ -101,36 +159,165 @@ struct ResultsView: View {
 }
 
 /// One group: total, what it is, one chip, and one action (Clean what's preselected, or Review). Clicking the card
-/// opens its review.
+/// opens its review; clicking a segment in `SegmentedResultBar` or the disclosure pill expands categories inline.
 private struct GroupCard: View {
     let flow: ModuleFlow
     let group: CategoryGroup
     let categories: [CategoryResult]
+    var isExpanded = false
+    var isFocused = false
+    var onToggleExpand: () -> Void = {}
 
     var body: some View {
         let items = categories.flatMap(\.items)
         let total = items.reduce(Int64(0)) { $0 + $1.allocatedSize }
         let selected = items.filter { flow.isSelected($0) }
         let accent = (flow.style ?? ModuleStyle.of(flow.module)).accent
+        let visibleCategories = categories.filter { !$0.items.isEmpty || $0.needsPermission != nil || $0.isMeasuring }
 
-        StatTile(symbol: group.symbol, title: group.title, value: .bytes(total), detail: group.summary, accent: accent,
-                 onOpen: { flow.review(group: group) }, openLabel: "Review \(group.title), \(Format.items(items.count))") {
-            HStack(alignment: .firstTextBaseline, spacing: Metrics.compact) {
+        return VStack(alignment: .leading, spacing: Metrics.inset) {
+            Button {
+                flow.review(group: group)
+            } label: {
+                HStack(spacing: Metrics.control) {
+                    Image(systemName: selected.isEmpty ? "square" :
+                          selected.count == items.count ? "checkmark.square.fill" : "minus.square.fill")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(selected.isEmpty ? Palette.secondary : Palette.freeAction)
+                        .accessibilityHidden(true)
+                    IconTile(symbol: group.symbol, accent: accent, size: 36, prominent: true)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(group.title).font(TypeScale.bodyStrong).foregroundStyle(Palette.cream)
+                        Text(group.summary).font(TypeScale.caption).foregroundStyle(Palette.secondary)
+                            .lineLimit(2)
+                    }
+                    Spacer(minLength: Metrics.inset)
+                    Text(Format.bytes(total)).font(TypeScale.bodyStrong).monospacedDigit()
+                        .fixedSize()
+                    Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Review \(group.title), \(Format.bytes(total)), \(selected.count) selected")
+            HStack(spacing: Metrics.inset) {
                 chip(items: items, selected: selected)
-                Spacer(minLength: 8)
-                if selected.isEmpty {
-                    Button("Review") { flow.review(group: group) }
-                        .buttonStyle(SecondaryButtonStyle())
-                        .accessibilityLabel("Review \(group.title)")
-                } else {
+                if !visibleCategories.isEmpty {
+                    Button {
+                        onToggleExpand()
+                    } label: {
+                        Label(isExpanded ? "Hide categories" : "\(visibleCategories.count) categories",
+                              systemImage: isExpanded ? "chevron.up" : "chevron.down")
+                            .font(TypeScale.caption.weight(.medium))
+                            .foregroundStyle(isExpanded ? Palette.cream : Palette.secondary)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, Metrics.tight)
+                            .background(Capsule().fill(isExpanded ? Palette.pool.opacity(0.20) : Palette.cream.opacity(0.08)))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(isExpanded ? "Collapse \(group.title) categories" : "Expand \(group.title) categories")
+                }
+                Spacer(minLength: 0)
+                if !selected.isEmpty {
                     Button("Clean \(Format.bytes(selected.reduce(0) { $0 + $1.allocatedSize }))") {
                         flow.requestTrash(selected)
                     }
-                    .buttonStyle(SecondaryButtonStyle()) // amber is for the one page action in the header (M22 P2-6)
-                    .accessibilityLabel("Clean \(Format.bytes(selected.reduce(0) { $0 + $1.allocatedSize })) from \(group.title)")
+                    .buttonStyle(SecondaryButtonStyle())
+                    .accessibilityLabel("Clean selected files from \(group.title)")
                 }
             }
+            if isExpanded && !visibleCategories.isEmpty {
+                VStack(spacing: Metrics.tight) {
+                    ForEach(visibleCategories) { category in
+                        categoryRow(category)
+                    }
+                }
+                .padding(Metrics.compact)
+                .background(
+                    RoundedRectangle(cornerRadius: Metrics.panelRowRadius, style: .continuous)
+                        .fill(Palette.backgroundInk.opacity(0.45))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.panelRowRadius, style: .continuous)
+                        .strokeBorder(Palette.cream.opacity(0.10), lineWidth: 0.75)
+                )
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
         }
+        .padding(.horizontal, isFocused ? Metrics.compact : 0)
+        .padding(.vertical, Metrics.inset)
+        .background {
+            if isFocused {
+                RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous)
+                    .fill(Palette.pool.opacity(0.08))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous)
+                            .strokeBorder(Palette.pool.opacity(0.42), lineWidth: 1)
+                    )
+            }
+        }
+    }
+
+    private func categoryRow(_ category: CategoryResult) -> some View {
+        let catState = flow.state(ofCategory: category)
+        let actionable = flow.hasActionable(category)
+        return HStack(spacing: Metrics.compact) {
+            if actionable {
+                Button {
+                    flow.toggleAll(category.items)
+                } label: {
+                    Image(systemName: catState == .none ? "square" :
+                          catState == .all ? "checkmark.square.fill" : "minus.square.fill")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(catState == .none ? Palette.secondary : Palette.pool)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Toggle \(category.info.title)")
+            } else {
+                Image(systemName: "eye")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.tertiary)
+                    .accessibilityHidden(true)
+            }
+            Button {
+                flow.review(group: group)
+                flow.focusedCategoryID = category.id
+            } label: {
+                HStack(spacing: Metrics.compact) {
+                    Image(systemName: category.info.symbol)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Palette.amber)
+                        .frame(width: 16)
+                    Text(category.info.title)
+                        .font(TypeScale.captionStrong)
+                        .foregroundStyle(Palette.cream)
+                        .lineLimit(1)
+                    if let need = category.needsPermission {
+                        StatusChip(need: need)
+                    } else if category.isMeasuring {
+                        Chip(text: "Measuring…", symbol: "hourglass", working: true)
+                    } else {
+                        Text(Format.items(category.items.count))
+                            .font(TypeScale.caption)
+                            .foregroundStyle(Palette.tertiary)
+                    }
+                    Spacer(minLength: 4)
+                    Text(Format.bytes(category.totalSize))
+                        .font(TypeScale.captionStrong)
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.cream)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Palette.tertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Review \(category.info.title), \(Format.bytes(category.totalSize))")
+        }
+        .padding(.horizontal, Metrics.compact)
+        .padding(.vertical, 5)
     }
 
     /// The one chip: what needs attention first, otherwise how many items there are.

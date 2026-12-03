@@ -54,6 +54,7 @@ private struct ProtectionResultsView: View {
         } content: {
             if needsFDA { PermissionBanner() }
             ProtectionMessageBanner(model: model)
+            reviewSummary(count: count)
             BrowserPrivacyCard(model: model).staggeredAppear(0)
             RecentItemsCard(model: model).staggeredAppear(1)
             WiFiCard(model: model).staggeredAppear(2)
@@ -63,6 +64,47 @@ private struct ProtectionResultsView: View {
         .animation(reduceMotion ? nil : Motion.snappy, value: model.working)
         .sheet(item: Binding(get: { model.pendingTrash.map(PlanBox.init) }, set: { if $0 == nil { model.pendingTrash = nil } })) { _ in
             PrivacyConfirmSheet(model: model)
+        }
+    }
+
+    private func reviewSummary(count: Int) -> some View {
+        HStack(alignment: .center, spacing: Metrics.inner) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(LinearGradient(colors: [Palette.mint.opacity(0.24), Palette.cream.opacity(0.04)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .strokeBorder(Palette.cream.opacity(0.25), lineWidth: 0.75))
+                Image(systemName: "lock.shield")
+                    .font(.system(size: 32, weight: .light))
+                    .foregroundStyle(Palette.cream)
+            }
+            .frame(width: 72, height: 72)
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Metrics.pair) {
+                Text("Privacy review").font(TypeScale.headline).accessibilityAddTraits(.isHeader)
+                Text(count == 0 ? "Choose items to review before taking action." : "Review your selection before moving anything.")
+                    .font(TypeScale.caption).foregroundStyle(Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Removal is reversible where the Trash supports it.")
+                    .font(TypeScale.caption).foregroundStyle(Palette.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: Metrics.inset)
+            VStack(alignment: .trailing, spacing: Metrics.pair) {
+                Text(Format.bytes(model.selectionBytes)).font(TypeScale.headline).monospacedDigit()
+                Text(Format.items(count) + " selected").font(TypeScale.caption)
+                    .foregroundStyle(Palette.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        }
+        .padding(Metrics.inner)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+            shape.fill(LinearGradient(colors: [Palette.mint.opacity(0.12), Palette.cream.opacity(0.035)],
+                                      startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(shape.strokeBorder(Palette.cream.opacity(0.16), lineWidth: 0.75))
         }
     }
 

@@ -24,7 +24,7 @@ enum HistoryAutopilot {
 
     static func run(_ step: String, model: AppModel) async {
         let sub = step.hasPrefix("history:") ? String(step.dropFirst("history:".count)) : "list"
-        model.showingHistory = true
+        model.navigate(to: .history)
         if sub == "trash", let screen = model.historyScreen {
             try? await Task.sleep(for: .milliseconds(300))
             Motion.perform(reduceMotion(model)) { screen.filter = .inTrash }

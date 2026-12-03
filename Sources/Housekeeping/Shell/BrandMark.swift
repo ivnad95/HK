@@ -12,7 +12,7 @@ struct BrandMark: View {
 
     /// The house-and-broom region of the artwork, as fractions of its side from the top-left: a square that stops
     /// just above the lettering. Re-pick it if the icon changes.
-    private static let region = CGRect(x: 0.215, y: 0.10, width: 0.61, height: 0.61)
+    nonisolated private static let region = CGRect(x: 0.215, y: 0.10, width: 0.61, height: 0.61)
 
     /// Cropped once from the bundle's `AppIcon.icns`. The drawing handler re-runs per context, so the disc is drawn
     /// from the largest representation at the display's scale.
@@ -44,7 +44,7 @@ struct BrandMark: View {
                     .clipShape(Circle())
                     .overlay { IconTile.rim(Circle(), accent: .white, size: side) }
             } else {
-                IconTile(symbol: "house.and.flag", accent: Palette.amber, size: disc)
+                IconTile(symbol: "house.and.flag", accent: Palette.freeAction, size: disc)
             }
         }
         .frame(width: side, height: side)

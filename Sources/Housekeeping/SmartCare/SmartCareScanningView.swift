@@ -15,11 +15,17 @@ struct SmartCareScanningView: View {
             Spacer(minLength: 16)
             let active = parts.first { model.state($0) == .scanning }
             VStack(spacing: Metrics.compact) {
+                OpticalWaveScanner(
+                    symbol: active?.symbol ?? "waveform.path.ecg",
+                    tint: active?.accent ?? Palette.peach,
+                    progress: Double(done) / Double(max(1, parts.count)),
+                    side: 112
+                )
                 Text(active.map { "Checking " + $0.title } ?? "Scanning your Mac")
                     .font(TypeScale.title)
                     .accessibilityAddTraits(.isHeader)
                 ProgressView(value: Double(done), total: Double(max(1, parts.count)))
-                    .tint(Palette.amber)
+                    .tint(Palette.freeAction)
                     .accessibilityLabel("Completed checks")
             }
             .padding(Metrics.block)

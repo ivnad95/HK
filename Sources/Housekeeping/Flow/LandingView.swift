@@ -37,37 +37,91 @@ struct LandingView: View {
 
     var body: some View {
         let style = flow?.style ?? ModuleStyle.of(module)
-        VStack(spacing: 0) {
-            Spacer(minLength: 16)
-            HeroTileFan(symbol: style.symbol, behind: style.features.map(\.symbol), accent: style.accent)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Metrics.block) {
+                VStack(alignment: .leading, spacing: Metrics.inset) {
+                    Text(style.title).font(TypeScale.page).accessibilityAddTraits(.isHeader)
+                    Text(style.claim)
+                        .font(TypeScale.lead)
+                        .foregroundStyle(Palette.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 .staggeredAppear(0)
-            VStack(spacing: Metrics.inset) {
-                Text(style.title).font(TypeScale.page).accessibilityAddTraits(.isHeader)
-                Text(style.claim)
-                    .font(TypeScale.lead)
-                    .foregroundStyle(Palette.secondary)
-                    .multilineTextAlignment(.center)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: Metrics.block) {
+                        moduleSculpture(style)
+                        actions(style)
+                            .frame(minWidth: 240, maxWidth: .infinity, alignment: .leading)
+                    }
+                    VStack(alignment: .leading, spacing: Metrics.gap) {
+                        moduleSculpture(style)
+                        actions(style)
+                    }
+                }
+                .padding(Metrics.card)
+                .glassSurface(cornerRadius: 32)
+                .staggeredAppear(1)
             }
-            .padding(.top, Metrics.stateTop)
-            .staggeredAppear(1)
-            FeaturePills(pills: ModuleStyle.pills(of: module), accent: style.accent)
-                .padding(.top, Metrics.card)
-                .staggeredAppear(2)
-            if let flow, style.isAvailable {
-                ScanButton { flow.startScan() }
-                    .padding(.top, 40) // tuned: room above the button, not the state inset
-                    .staggeredAppear(3)
-            } else {
-                Text("Arrives in a later update")
-                    .font(TypeScale.body)
-                    .foregroundStyle(Palette.tertiary)
-                    .padding(.top, 32) // tuned
-            }
-            Spacer(minLength: 16)
+            .padding(Metrics.page)
+            .frame(maxWidth: 900, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
-        .padding(.horizontal, Metrics.page)
-        .padding(.vertical, Metrics.block) // the spacers centre it; less padding leaves room for the access card
-        .frame(maxWidth: .infinity)
+    }
+
+    private func moduleSculpture(_ style: ModuleStyle) -> some View {
+        Group {
+            if module == .cleanup && flow?.style == nil {
+                ZStack {
+                    ForEach(0..<3) { index in
+                        let depth = CGFloat(index)
+                        RoundedRectangle(cornerRadius: 34, style: .continuous)
+                            .fill(LinearGradient(colors: [style.accent.opacity(0.20), Palette.cream.opacity(0.045)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                                    .strokeBorder(LinearGradient(colors: [Palette.cream.opacity(0.38), style.accent.opacity(0.12)],
+                                                                startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                            }
+                            .frame(width: 156, height: 90)
+                            .rotationEffect(.degrees(-8))
+                            .offset(x: depth * 6 - 6, y: depth * -23 + 24)
+                    }
+                    IconTile(symbol: style.symbol, accent: style.accent, size: 80, prominent: true)
+                        .offset(y: -40)
+                }
+                .frame(width: 204, height: 204)
+            } else {
+                OpticalRing(tint: style.accent, side: 204) {
+                    IconTile(symbol: style.symbol, accent: style.accent, size: 92, prominent: true)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func actions(_ style: ModuleStyle) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.gap) {
+            ForEach(style.features, id: \.text) { feature in
+                Label(feature.text, systemImage: feature.symbol)
+                    .font(TypeScale.body)
+                    .foregroundStyle(Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let flow, style.isAvailable {
+                Label("Scan first. Review before moving files.", systemImage: "checkmark.shield")
+                    .font(TypeScale.caption)
+                    .foregroundStyle(Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    flow.startScan()
+                } label: {
+                    Label("Start Scan", systemImage: "scope")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .keyboardShortcut(.defaultAction)
+                .accessibilityHint("Scanning only reads. Nothing changes until you confirm.")
+            }
+        }
     }
 }
 
@@ -127,7 +181,14 @@ struct ScanButton: View {
             Haptic.beat()
             action()
         } label: {
-            if target != nil { Label("Scan", systemImage: "scope") } else { Text("Scan") }
+            if target != nil {
+                Label("Scan", systemImage: "scope")
+            } else {
+                HStack(spacing: Metrics.compact) {
+                    Image(systemName: "sparkles")
+                    Text("Scan")
+                }
+            }
         }
         .buttonStyle(ScanButtonStyle(compact: target != nil, hovering: hovering, focused: focused))
         .onHover { hovering = $0 }
@@ -146,21 +207,18 @@ private struct ScanButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func makeBody(configuration: Configuration) -> some View {
-        if compact {
-            control(configuration, in: Capsule())
-        } else {
-            control(configuration, in: Circle())
-        }
+        control(configuration)
     }
 
-    private func control<S: InsettableShape>(_ configuration: Configuration, in shape: S) -> some View {
+    private func control(_ configuration: Configuration) -> some View {
+        let shape = Capsule(style: .continuous)
         let accent = Palette.freeAction
         return configuration.label
             .font((compact ? TypeScale.lead : TypeScale.title).weight(.bold))
             .fontDesign(.rounded)
-            .padding(.horizontal, compact ? 25 : 0)
-            .frame(width: compact ? nil : 108, height: compact ? 45 : 108)
-            .foregroundStyle(Palette.cream)
+            .padding(.horizontal, compact ? 25 : 34)
+            .frame(height: compact ? 45 : 58)
+            .foregroundStyle(Palette.onAccent)
             .modifier(GlassSurface(shape: shape, tint: accent.opacity(0.96), interactive: false, elevation: nil))
             .overlay {
                 if !reduceMotion && !reduceTransparency {
@@ -178,7 +236,8 @@ private struct ScanButtonStyle: ButtonStyle {
                 }
             }
             .overlay {
-                shape.strokeBorder(Palette.cream.opacity(hovering || focused ? 0.72 : 0.30),
+                shape.strokeBorder(LinearGradient(colors: [.white.opacity(hovering || focused ? 0.85 : 0.45), .white.opacity(0.08)],
+                                                  startPoint: .top, endPoint: .bottom),
                                    lineWidth: focused ? 2 : 1)
                     .allowsHitTesting(false)
             }
@@ -212,8 +271,8 @@ struct ScanningView: View {
                 HStack(spacing: 6) {
                     Circle()
                         .fill(Palette.mint)
-                        .frame(width: 5, height: 5)
-                        .shadow(color: Palette.mint.opacity(0.85), radius: 3)
+                        .overlay(Circle().strokeBorder(Palette.cream.opacity(0.45), lineWidth: 0.75))
+                        .frame(width: 6, height: 6)
                     Text("\(found.formatted()) items checked")
                         .font(TypeScale.micro)
                         .fontDesign(.rounded)
@@ -234,7 +293,9 @@ struct ScanningView: View {
                 .padding(.top, Metrics.stateTop)
             Spacer()
         }
-        .padding(Metrics.stateInset)
+        .padding(.horizontal, Metrics.stateInset)
+        .padding(.top, Metrics.stateInset)
+        .padding(.bottom, 96)
         .frame(maxWidth: .infinity)
         .confirmationDialog("Stop scanning?", isPresented: $confirmStop) {
             Button("Stop Scan", role: .destructive) { flow.stopScan() }

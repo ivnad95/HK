@@ -1,13 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// Housekeeper's material system: Liquid Glass on macOS 26 and later, a frosted-material
-/// fallback on macOS 14–25. Rules: glass for containers (sidebar, cards, panels, bars, buttons),
-/// quiet fills for rows inside them. Never stack glass on glass.
+/// Housekeeper's material system: Liquid Glass on macOS 26 and later, a frosted-material fallback on macOS 14–25.
+/// Rules: glass for containers (sidebar, cards, panels, bars, buttons), quiet fills for rows inside them.
+/// Never stack glass on glass. Every container takes the same gloss (`GlassGloss`) on top, so the whole window is
+/// lit from one direction instead of looking like a stack of frosted stickers.
 enum GlassSupport {
 #if HOUSEKEEPER_DEV
     /// Development builds: `HK_GLASS_FALLBACK=1` forces the macOS 14–25 look (to check it on a newer Mac).
     static let forceFallback = ProcessInfo.processInfo.environment["HK_GLASS_FALLBACK"] == "1"
+    static let forceOpaque = ProcessInfo.processInfo.environment["HK_REDUCE_TRANSPARENCY"] == "1"
+    static let forceHighContrast = ProcessInfo.processInfo.environment["HK_INCREASE_CONTRAST"] == "1"
+#else
+    static let forceOpaque = false
+    static let forceHighContrast = false
 #endif
 
     static var isLiquid: Bool {
@@ -27,9 +33,21 @@ extension View {
                               tint: tint, interactive: interactive, elevation: elevation))
     }
 
-    /// A glass capsule (buttons, chips that float, search fields). No shadow: lighter and cheaper (M26 D1).
+    /// A glass capsule (buttons, chips that float, search fields).
     func glassCapsule(tint: Color? = nil, interactive: Bool = false) -> some View {
         modifier(GlassSurface(shape: Capsule(), tint: tint, interactive: interactive, elevation: nil))
+    }
+
+    /// A sculpted optical capsule with physical edge thickness and floating elevation.
+    func sculptedCapsule(tint: Color? = nil, interactive: Bool = false, elevation: Elevation? = .rest) -> some View {
+        modifier(GlassSurface(shape: Capsule(style: .continuous), tint: tint, interactive: interactive, elevation: elevation))
+    }
+
+    /// An asymmetric or organic-radius optical panel with prominent refractive rim.
+    func opticalPanel(cornerRadius: CGFloat = Metrics.cardRadius, tint: Color? = nil,
+                      elevation: Elevation? = .raised) -> some View {
+        modifier(GlassSurface(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),
+                              tint: tint, interactive: false, elevation: elevation))
     }
 
     /// A glass circle (badges, the Scan button).
@@ -37,8 +55,7 @@ extension View {
         modifier(GlassSurface(shape: Circle(), tint: tint, interactive: interactive, elevation: nil))
     }
 
-    /// A confirm sheet's chrome: block padding, one of two widths, the teal backdrop, cream text (M26 D1: the seven
-    /// sheets shared this inline).
+    /// A confirm sheet's chrome: block padding, one of two widths, the teal backdrop, cream text.
     func sheetChrome(_ width: SheetWidth = .regular) -> some View {
         padding(Metrics.block)
             .frame(width: width.points)
@@ -63,38 +80,31 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
     let elevation: Elevation?
 
     func body(content: Content) -> some View {
-        if opaque {
+        let isOpaque = opaque || GlassSupport.forceOpaque
+        let isHighContrast = contrast == .increased || GlassSupport.forceHighContrast
+        if isOpaque {
             content.background {
                 shape.fill(Palette.backgroundBottom)
                 if let tint { shape.fill(tint) }
             }
-                .overlay(shape.strokeBorder(Palette.stroke, lineWidth: 1).allowsHitTesting(false))
+            .overlay(shape.strokeBorder(isHighContrast ? Palette.cream.opacity(0.65) : Palette.stroke,
+                                        lineWidth: isHighContrast ? 1.5 : 1).allowsHitTesting(false))
         } else if GlassSupport.isLiquid, #available(macOS 26.0, *) {
+            // Real Liquid Glass underneath (true refraction on 26); the gloss adds the thickness the material
+            // can't show on a dark backdrop, plus the grain that dithers our gradients.
             content.glassEffect(glass, in: shape)
-                .overlay {
-                    if contrast == .increased {
-                        shape.strokeBorder(Palette.stroke, lineWidth: 1.25)
-                            .allowsHitTesting(false)
-                    }
-                }
+                .glassGloss(shape, tint: tint, intensity: 0.96, glow: elevation != nil)
+                .elevated(elevation ?? .rest, visible: elevation != nil)
         } else {
-            let rim = (elevation ?? .rest).rimOpacity
             content
                 .background {
                     ZStack {
-                        shape.fill(.ultraThinMaterial)
-                        shape.fill((Palette.backgroundBottom).opacity(0.48))
-                        // Callers pass the tint strength they want (same as Liquid Glass's `.tint`).
-                        if let tint { shape.fill(tint) }
-                        shape.fill(LinearGradient(colors: [.white.opacity(0.10), .clear],
-                                                  startPoint: .top, endPoint: .center))
+                        // Clean translucent dark-teal glass instead of muddy grey .ultraThinMaterial
+                        shape.fill(Palette.backgroundInk.opacity(0.64))
+                        if let tint { shape.fill(tint.opacity(0.85)) }
                     }
                 }
-                .overlay {
-                    // Specular rim: bright at the top edge, fading downwards with crisp bevel.
-                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(min(1, rim * 1.15)), .white.opacity(rim * 0.35), .white.opacity(0.03)],
-                                                      startPoint: .top, endPoint: .bottom), lineWidth: 1)
-                }
+                .glassGloss(shape, tint: tint, intensity: 1.05, glow: elevation != nil)
                 .elevated(elevation ?? .rest, visible: elevation != nil)
         }
     }
@@ -122,42 +132,18 @@ struct GlassGroup<Content: View>: View {
     }
 }
 
-/// The glass refracts soft pools of light over the Free and Pro window palettes.
+/// The window's light. See `AuroraBackdrop`; kept under this name because every screen already asks for it.
 struct GlassBackdrop: View {
     let accent: Color
-    /// Shifts the light pools per module, so switching modules feels like moving through a space.
-    var seed: Int = 0
-    @Environment(\.reduceMotionEffective) private var reduceMotion
+    var atmosphere: WorkspaceAtmosphere? = nil
 
     var body: some View {
-        GeometryReader { geometry in
-            let size = geometry.size
-            ZStack {
-                LinearGradient(colors: [accent.opacity(0.38), Palette.backgroundBottom, Palette.backgroundInk],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                glow(Palette.pool, opacity: 0.35, radius: size.width * 0.64)
-                    .position(x: size.width * 0.16, y: 0)
-                glow(accent, opacity: 0.24,
-                     radius: size.width * 0.48)
-                    .position(x: size.width * (0.72 + 0.03 * CGFloat(seed % 4)), y: size.height * 0.88)
-            }
-            .animation(reduceMotion ? nil : Motion.module, value: seed)
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
-    }
-
-    private func glow(_ color: Color, opacity: Double, radius: CGFloat) -> some View {
-        Circle()
-            .fill(RadialGradient(colors: [color.opacity(opacity), color.opacity(0)],
-                                 center: .center, startRadius: 0, endRadius: radius))
-            .frame(width: radius * 2, height: radius * 2)
+        AuroraBackdrop(accent: accent, atmosphere: atmosphere)
     }
 }
 
 /// One press and hover grammar (M26 D3): a `Palette.hover` wash under the pointer with a 1.015 lift, 0.97 while
 /// pressed, on `Motion.snappy`. With Reduce Motion the wash still appears and a press dims instead of moving.
-/// Rows and text links pass `lift: false`; button styles pass `configuration.isPressed`.
 struct Pressable<S: Shape>: ViewModifier {
     let pressed: Bool
     let shape: S
@@ -190,8 +176,7 @@ struct Pressable<S: Shape>: ViewModifier {
     }
 }
 
-/// One soft beat on a destructive confirm and on Put Back success in the main window (M26 D3; the menu bar had
-/// its own). `.alignment` is the quietest pattern; nothing on Reduce Motion's side: it's touch, not motion.
+/// One soft beat on a destructive confirm and on Put Back success in the main window (M26 D3).
 enum Haptic {
     @MainActor static func beat() {
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
@@ -214,7 +199,7 @@ extension View {
 
 /// On macOS 26 a selected tab is tinted glass applied to the label itself (inside a `GlassEffectContainer` a glass
 /// *background* is composited above its siblings and covers the text) and morphs to the next tab through
-/// `glassEffectID`; before 26 the caller's matched-geometry fill glides instead (M26 D6).
+/// `glassEffectID`; before 26 the caller's matched-geometry fill glides instead.
 struct TabGlass: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var opaque
     let selected: Bool
@@ -242,7 +227,8 @@ extension View {
     }
 }
 
-/// Primary action: amber-tinted glass capsule.
+/// Primary action: the one coral control. Dark ink on coral passes AA at this size; cream on coral does not, which
+/// is why the label stays dark even though the reference artwork uses white.
 struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
@@ -252,10 +238,9 @@ struct PrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(TypeScale.bodyStrong)
             .padding(.horizontal, Metrics.header)
-            .padding(.vertical, 9)
-            .foregroundStyle(Palette.cream.opacity(isEnabled ? 0.9 : 0.45))
+            .padding(.vertical, 10)
+            .foregroundStyle(isEnabled ? Palette.onAccent : Palette.cream.opacity(0.45))
             .glassCapsule(tint: accent.opacity(isEnabled ? 0.96 : 0.18), interactive: isEnabled)
-            .elevated(.raised, tint: accent, visible: hovering) // M24: a glow under the pointer
             .pressable(pressed: configuration.isPressed, onHover: { hovering = $0 })
     }
 }
@@ -276,8 +261,7 @@ struct SecondaryButtonStyle: ButtonStyle {
     }
 }
 
-/// A quiet caption link ("Scan Again", "Open Trash"): `ink` at rest, cream under the pointer, padded to a 24 pt target
-/// (M22 HT-4). Callers set the font.
+/// A quiet caption link ("Scan Again", "Open Trash"): `ink` at rest, cream under the pointer, padded to a 24 pt target.
 struct LinkButtonStyle: ButtonStyle {
     var ink: Color = Palette.secondary
     @State private var hovering = false
@@ -288,6 +272,29 @@ struct LinkButtonStyle: ButtonStyle {
             .padding(.vertical, 5)
             .padding(.horizontal, Metrics.tight)
             .pressable(pressed: configuration.isPressed, lift: false, onHover: { hovering = $0 })
+    }
+}
+
+/// Confirms before replacing a scan whose results and selections would otherwise be lost.
+struct ReplaceScanButton: View {
+    let title: String
+    let symbol: String
+    let needsConfirmation: Bool
+    let action: () -> Void
+    @State private var confirming = false
+
+    var body: some View {
+        Button {
+            if needsConfirmation { confirming = true } else { action() }
+        } label: {
+            Label(title, systemImage: symbol)
+        }
+        .alert("Discard current scan?", isPresented: $confirming) {
+            Button("Cancel", role: .cancel) { }
+            Button(title, role: .destructive, action: action)
+        } message: {
+            Text("The current results and selections will be discarded. No files will be moved.")
+        }
     }
 }
 

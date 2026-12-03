@@ -133,7 +133,7 @@ final class SmartCareModel {
         guard let host, let protection = host.protection else { return }
         protection.section = .privacy
         if protection.phase == .landing { protection.scan() }
-        host.selectedModule = .protection
+        host.navigate(to: .module(.protection))
     }
 
     /// Startup insight → Performance's background items.
@@ -141,7 +141,7 @@ final class SmartCareModel {
         guard let host, let performance = host.performance else { return }
         performance.section = .backgroundItems
         if performance.phase == .landing { performance.scan() }
-        host.selectedModule = .performance
+        host.navigate(to: .module(.performance))
     }
 
     func openFullDiskAccess() { host?.openFullDiskAccessSettings() }

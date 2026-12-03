@@ -3,13 +3,13 @@ import SwiftUI
 /// Buttons and badges of the menu-bar window. Solid fills drawn by us (no glass), so they read the same on any desktop
 /// and in either system appearance. Press: a quick scale spring; hover: a brighter fill. Static under Reduce Motion.
 
-/// The amber action fill: lit from the top, a hair darker at the bottom.
-private let amberFill = LinearGradient(colors: [Color(hex: 0xF7BC66), Color(hex: 0xF2A541), Color(hex: 0xE8962F)],
-                                       startPoint: .top, endPoint: .bottom)
+/// Free action fill: mint.
+private let freeFill = LinearGradient(colors: [Palette.mint.opacity(0.95), Palette.mint.opacity(0.78)],
+                                      startPoint: .top, endPoint: .bottom)
 
 private func fill(for tint: Color) -> LinearGradient {
-    tint == Palette.amber ? amberFill
-        : LinearGradient(colors: [tint.opacity(0.95), tint.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+    if tint == Palette.mint { return freeFill }
+    return LinearGradient(colors: [tint.opacity(0.95), tint.opacity(0.78)], startPoint: .top, endPoint: .bottom)
 }
 
 /// A compact capsule button inside a card. `prominent`: a solid accent fill with dark text (the card's one action).
@@ -50,23 +50,24 @@ struct CompanionPillButtonStyle: ButtonStyle {
     }
 }
 
-/// The window's primary action (Run Smart Care): a full-width amber capsule with a soft glow.
+/// The window's primary action (Run Smart Care): a full-width capsule with a soft glow.
 struct CompanionPrimaryButtonStyle: ButtonStyle {
     @Environment(\.reduceMotionEffective) private var reduceMotion
     @State private var hovering = false
 
     func makeBody(configuration: Configuration) -> some View {
+        let glowTint = Palette.mint
         configuration.label
             .font(TypeScale.bodyStrong)
             .foregroundStyle(CompanionInk.onAccent)
             .frame(maxWidth: .infinity)
             .frame(height: 38)
-            .background(Capsule().fill(amberFill))
+            .background(Capsule().fill(freeFill))
             .overlay {
                 Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0)],
                                                       startPoint: .top, endPoint: .center), lineWidth: 1)
             }
-            .shadow(color: Palette.amber.opacity(hovering ? 0.45 : 0.28), radius: hovering ? 14 : 10, y: 4)
+            .shadow(color: glowTint.opacity(hovering ? 0.45 : 0.28), radius: hovering ? 14 : 10, y: 4)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.975 : 1)
             .brightness(configuration.isPressed ? -0.05 : (hovering ? 0.03 : 0))
             .animation(reduceMotion ? nil : Motion.snappy, value: configuration.isPressed)

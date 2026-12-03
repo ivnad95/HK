@@ -105,8 +105,8 @@ struct PrivacyCard: View {
         let insight = summary.privacy ?? PrivacyInsight()
         let blocked = insight.traces == 0 && summary.needsFullDiskAccess
         InsightTile(part: .privacy, value: blocked ? "Needs access" : summary.valueText ?? "", text: text(insight),
-                    help: insight.traces > 0 ? "Clearing them signs you out of websites, so you choose them in Protection." : nil,
-                    action: insight.traces > 0 ? "Review in Protection" : "Open Protection", open: open) {
+                    help: insight.traces > 0 ? "Clearing them signs you out of websites, so you choose them in Privacy & Integrity." : nil,
+                    action: insight.traces > 0 ? "Review in Privacy & Integrity" : "Open Privacy & Integrity", open: open) {
             if summary.needsFullDiskAccess {
                 StatusChip(need: .fullDiskAccess)
             } else if insight.traces == 0 {
@@ -139,7 +139,7 @@ struct StartupCard: View {
     var body: some View {
         let insight = summary.startup ?? StartupInsight()
         InsightTile(part: .startup, value: summary.valueText ?? "Needs access", text: text(insight), help: names(insight),
-                    action: insight.attention > 0 ? "Review in Performance" : "Open Performance", open: open) {
+                    action: insight.attention > 0 ? "Review in Resource Monitor" : "Open Resource Monitor", open: open) {
             if summary.needsFullDiskAccess {
                 StatusChip(need: .fullDiskAccess)
             } else if insight.attention == 0 {

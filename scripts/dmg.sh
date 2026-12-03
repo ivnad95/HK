@@ -37,14 +37,18 @@ image_app="$MOUNT/Housekeeper.app"
 codesign --verify --deep --strict "$image_app"
 # Validate the shipped app even when --no-build packages an existing bundle.
 for required in Housekeeper HousekeepingHelper; do
-  lipo "$image_app/Contents/MacOS/$required" -verify_arch arm64 x86_64
+  for arch in arm64 x86_64; do
+    lipo "$image_app/Contents/MacOS/$required" -verify_arch "$arch"
+  done
 done
 for binary in "$image_app"/**/*(.DN); do
   if [[ $(file -b "$binary") == *Mach-O* ]]; then
-    lipo "$binary" -verify_arch arm64 x86_64 || {
-      print -u2 "DMG contains a single-architecture binary: ${binary#$image_app/}"
-      exit 1
-    }
+    for arch in arm64 x86_64; do
+      lipo "$binary" -verify_arch "$arch" || {
+        print -u2 "DMG contains a single-architecture binary: ${binary#$image_app/}"
+        exit 1
+      }
+    done
   fi
 done
 echo "Built $DMG ($VERSION, build $BUILD), $(du -h "$DMG" | cut -f1): checksum and signature verified"
