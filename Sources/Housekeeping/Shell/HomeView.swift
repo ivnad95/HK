@@ -40,6 +40,8 @@ struct HomeView: View {
                 }
                 .staggeredAppear(1)
 
+                HomeProCard(suggestsPro: model.showsProDiscovery) { model.dismissProDiscovery() }
+
                 telemetryStrip
                     .staggeredAppear(2)
             }
@@ -59,6 +61,7 @@ struct HomeView: View {
             }
         }
         .task {
+            model.refreshProDiscovery()
             let history = model.history
             lastCleanup = await runBlocking {
                 history.all.filter { ($0.module == .cleanup || $0.module == .smartCare) && $0.batch != nil }
