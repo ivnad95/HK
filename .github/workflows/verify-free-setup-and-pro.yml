@@ -1,0 +1,42 @@
+name: Validate Free setup and Pro discovery
+on:
+  push:
+    branches: [verify-free-setup-and-pro]
+    paths: ['.github/workflows/verify-free-setup-and-pro.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.repository == 'ivnad95/HK' && github.ref == 'refs/heads/verify-free-setup-and-pro'
+    permissions:
+      contents: write
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Combine the reviewed changes on staging only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/verify-free-setup-and-pro
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git cherry-pick 5cadbfd7170198b7a68a59cf8a2ab1d7b7f0c047
+          git cherry-pick 732883c8dfb1c2e9db09b9747af73ce71ff60a28 9b9fca69530a4765f522ee05ba92bc0f4d0a57f6
+          git diff --name-only ab1d44b96392c723486307c85632b8810e45b53c HEAD | sort
+      - name: Compile and test permission recovery, helper error, and the complete Free suite
+        run: |
+          xcodebuild -version
+          swift test --no-parallel --filter 'HelperRegistrationMessageTests|ApplicationsUninstallTests'
+          swift test --no-parallel
+      - name: Validate both architectures of the staged Free package
+        run: |
+          scripts/dmg.sh
+          lipo build/Housekeeper.app/Contents/MacOS/Housekeeper -verify_arch arm64 x86_64
+          lipo build/Housekeeper.app/Contents/MacOS/HousekeepingHelper -verify_arch arm64 x86_64
+      - name: Retain only validated source on the staging branch
+        run: |
+          git push origin HEAD:refs/heads/verify-free-setup-and-pro
+          printf 'Validated Free candidate: %s\n' "$(git rev-parse HEAD)"
