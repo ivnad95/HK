@@ -105,6 +105,14 @@ The [Free prerelease](https://github.com/ivnad95/HK/releases/tag/free-preview-86
 
 </details>
 
+## Check for Free updates
+
+Open **Settings → Updates → Check for Updates**. If there is a newer verified Free preview, choose **View release on GitHub** to review and download it on GitHub. Free does not install a downloaded preview automatically.
+
+Turn on update notifications in Settings if you want HouseKeeper to check periodically while it is running. macOS must also allow notifications for HouseKeeper; a new build is offered once. The app sends no analytics, and there are no email or device subscriptions.
+
+A merge does not count as an update until its Free build passes testing and the universal preview is published. Free does not look for Pro updates.
+
 ## How cleanup stays in your hands
 
 - **Review first.** Reclaim lists candidates before anything moves. iPhone and iPad backups, local AI models and look-alike photos are left for you to review. Menu-bar Quick Clean is limited to preselected, safer categories, shows its summary first and still asks for confirmation.
@@ -146,6 +154,6 @@ Read the full [Housekeeper Free Non-Commercial Source Licence](LICENSE). Earlier
 
 ## Acknowledgements
 
-Housekeeper Free includes [Sparkle](https://sparkle-project.org/) for updates. Third-party components remain under their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+HouseKeeper Free bundles [Sparkle](https://sparkle-project.org/), but does not use it to install previews automatically. Third-party components remain under their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Housekeeper and HubSEO are trade marks of their respective owners.

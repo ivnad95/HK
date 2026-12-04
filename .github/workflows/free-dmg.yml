@@ -1,41 +1,110 @@
-name: Build Housekeeper Free universal DMG
+name: Build and release HouseKeeper Free
 on:
   push:
     branches: [main]
+    paths:
+      - 'Sources/**'
+      - 'Tests/**'
+      - 'Resources/**'
+      - 'scripts/**'
+      - 'Package.swift'
+      - 'Package.resolved'
+      - '.github/workflows/free-dmg.yml'
   workflow_dispatch:
+    inputs:
+      publish_preview:
+        description: 'Publish a verified preview (main only)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
   group: housekeeper-free-dmg-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
+    if: github.repository == 'ivnad95/HK'
     runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Build and test Free source
+      - name: Test the complete Free app
         run: |
-          xcodebuild -version
-          swift --version
+          set -euo pipefail
           xcrun --sdk macosx --show-sdk-version | grep -E '^26\.'
-          swift build
           swift test --no-parallel
-      - name: Package and verify universal installer
+      - name: Package and verify the universal installer
         run: |
+          set -euo pipefail
           scripts/dmg.sh
-          cd build
-          shasum -a 256 Housekeeper.dmg > Housekeeper.dmg.sha256
-          printf '%s\n' "$GITHUB_SHA" > Housekeeper.commit.txt
-      - name: Save verified installer
+          plist=build/Housekeeper.app/Contents/Info.plist
+          mkdir -p release
+          cp build/Housekeeper.dmg release/HouseKeeper-Free-universal-preview.dmg
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" > release/version.txt
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist" > release/build.txt
+          test "$(cat release/build.txt)" = "$(git rev-list --count HEAD)"
+          printf '%s\n' "$GITHUB_SHA" > release/Housekeeper.commit.txt
+          cd release
+          shasum -a 256 HouseKeeper-Free-universal-preview.dmg > HouseKeeper-Free-universal-preview.dmg.sha256
+      - name: Save the verified installer
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Housekeeper-Free-universal-${{ github.sha }}
-          path: |
-            build/Housekeeper.dmg
-            build/Housekeeper.dmg.sha256
-            build/Housekeeper.commit.txt
+          path: release/
           if-no-files-found: error
           retention-days: 14
+  publish:
+    if: github.repository == 'ivnad95/HK' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_preview)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: Housekeeper-Free-universal-${{ github.sha }}
+          path: release
+      - name: Publish only verified and increasing public Free builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ivnad95/HK
+        run: |
+          set -euo pipefail
+          cd release
+          file=HouseKeeper-Free-universal-preview.dmg
+          tag="free-preview-${GITHUB_SHA:0:7}"
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          sha256sum --check "$file.sha256"
+          test "$(cat Housekeeper.commit.txt)" = "$GITHUB_SHA"
+          version=$(cat version.txt); build=$(cat build.txt)
+          [[ "$version" =~ ^[0-9]{1,9}[.][0-9]{1,9}[.][0-9]{1,9}$ && "$build" =~ ^[1-9][0-9]{0,8}$ ]]
+          live=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
+          # A later code merge will have its own run; retain eligibility after docs-only changes.
+          if [ "$live" != "$GITHUB_SHA" ]; then
+            gh api "repos/$GH_REPO/compare/$GITHUB_SHA...$live" |
+              jq -e '.status == "ahead" and (.files | length < 300 and all(.[]; .filename | test("^(README[.]md|docs/)")))' ||
+              { echo "Main advanced with other changes; this preview will not be published."; exit 0; }
+          fi
+          gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > existing.json
+          if jq -e --arg tag "$tag" --arg sha "$GITHUB_SHA" 'any(.[][]; .tag_name==$tag and .target_commitish==$sha and .draft==false and .prerelease==true)' existing.json >/dev/null; then
+            echo "Preview already published for this commit."; exit 0
+          fi
+          latest=$(jq -r '[.[][] | select(.draft==false and .prerelease==true) | .name | select(test("^HouseKeeper Free [0-9.]+ [(]build [0-9]+[)] · Universal Preview$")) | capture("build (?<build>[0-9]+)").build | tonumber] | max // 0' existing.json)
+          test "$build" -gt "$latest"
+          printf '%s\n' \
+            'HouseKeeper Free for Apple silicon and Intel.' '' \
+            "App version $version, build $build" "Source commit: $GITHUB_SHA" '' \
+            'This preview is ad-hoc signed and not notarised. macOS may block it. If so, use the current source-build instructions in the README; do not disable macOS protections.' '' \
+            'The optional Updates notice opens this release. It does not install a binary automatically.' > notes.md
+          gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "HouseKeeper Free $version (build $build) · Universal Preview" --notes-file notes.md
+          gh release upload "$tag" "$file" "$file.sha256" Housekeeper.commit.txt
+          release_id=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.tag_name==\"$tag\" and .draft==true) | .id")
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          digest=$(awk '{print $1}' "$file.sha256")
+          gh api "repos/$GH_REPO/releases/$release_id/assets" | jq -e --arg name "$file" --arg digest "sha256:$digest" 'length==3 and any(.[]; .name==$name and .state=="uploaded" and .digest==$digest)'
+          gh release edit "$tag" --draft=false --prerelease --latest=false
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
