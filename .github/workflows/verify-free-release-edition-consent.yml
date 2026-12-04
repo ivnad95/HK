@@ -1,0 +1,27 @@
+name: Verify Free updater and edition-specific consent
+on:
+  push:
+    branches: [verify-free-release-edition-consent]
+    paths: ['.github/workflows/verify-free-release-edition-consent.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'ivnad95/HK'
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7bf66c62ed0b486a807344b889b105e7ba9e4e22
+          persist-credentials: false
+      - name: Verify exact Free commit and build app
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '7bf66c62ed0b486a807344b889b105e7ba9e4e22'
+          swift build
+      - name: Test the GitHub release protocol and existing updater
+        run: |
+          set -euo pipefail
+          swift test --no-parallel --filter 'FreeGitHubReleaseFeedTests|UpdatesCheckTests|UpdatesFetchTests'
+          swift test --no-parallel
