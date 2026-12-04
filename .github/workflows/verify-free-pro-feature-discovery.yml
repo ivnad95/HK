@@ -1,0 +1,35 @@
+name: Verify Free Pro feature discovery
+on:
+  push:
+    branches: ['stage-free-pro-feature-discovery']
+    paths: ['.github/workflows/verify-free-pro-feature-discovery.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'ivnad95/HK'
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 06005983bc0d40cac8139dd72c0a2fda1b5a98b2
+          persist-credentials: false
+      - name: Verify safe and visible Pro feature discovery, and keep the Free updater
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '06005983bc0d40cac8139dd72c0a2fda1b5a98b2'
+          home='Sources/Housekeeping/Shell/HomeProCard.swift'
+          settings='Sources/Housekeeping/Settings/SettingsView.swift'
+          for title in 'Explore HouseKeeper Pro' 'Time Lens' 'Automation' 'Watchdog' 'Dismiss suggestion' 'Ask about Pro availability' 'Contact licence support'; do
+            grep -Fq "$title" "$home"
+          done
+          grep -Fq 'ProComparisonView()' "$settings"
+          grep -Fq 'UpdateSettingsSection()' "$settings"
+          if grep -iE 'https?://[^"]*(stripe|#pro|checkout)' "$home" "$settings"; then exit 1; fi
+      - name: Compile the app and run first-scan, update, and full regression suites
+        run: |
+          set -euo pipefail
+          swift build
+          swift test --no-parallel --filter 'ProDiscoveryTests|FreeGitHubReleaseFeedTests'
+          swift test --no-parallel
