@@ -86,7 +86,7 @@ struct WhatsNewSheet: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "arrow.down.circle.fill")
-                        Text("Download Update")
+                        Text("View release on GitHub")
                     }
                 }
                 .buttonStyle(PrimaryButtonStyle())

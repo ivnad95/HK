@@ -15,7 +15,7 @@ struct SettingsView: View {
     private let tabs: [(id: String, title: String, symbol: String)] = [
         ("general", "General", "gearshape"), ("scanning", "Scanning", "sparkles"),
         ("notifications", "Notifications", "bell.badge"), ("menu", "Menu", "menubar.rectangle"),
-        ("ignore", "Ignore List", "eye.slash"),
+        ("ignore", "Ignore List", "eye.slash"), ("updates", "Updates", "arrow.triangle.2.circlepath"),
     ]
 
     private var actionTint: Color { Palette.freeAction }
@@ -132,6 +132,7 @@ struct SettingsView: View {
             if tab == "pro" { GeneralSettings().onAppear { tab = "general" } }
 
             if tab == "ignore" { IgnoreListSettings().transition(.blurFade) }
+            if tab == "updates" { UpdateSettingsSection().transition(.blurFade) }
         }
         .animation(reduceMotion ? nil : Motion.screen, value: tab)
     }
@@ -174,7 +175,6 @@ private struct GeneralSettings: View {
 
             FinderIntegrationSection() // M8 integrations
 
-            UpdateSettingsSection() // M8 updates
             SettingsCard("Access") { FullDiskAccessSetting() } // M7 shell
             SettingsCard("Storage") {
                 SettingsRow("Data folder") {

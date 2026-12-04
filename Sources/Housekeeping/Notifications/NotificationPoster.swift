@@ -97,6 +97,24 @@ final class NotificationPoster {
         }
     }
 
+    /// A daily, opt-in Free preview alert. Returns true only if macOS accepted it.
+    func postFreeUpdateNotification(version: String, build: Int) async -> Bool {
+        guard isAvailable, authorization == .allowed else { return false }
+        let content = UNMutableNotificationContent()
+        content.title = "HouseKeeper Free update available"
+        content.body = "Version \(version), build \(build). Review the preview release in HouseKeeper."
+        content.threadIdentifier = "hk-free-preview"
+        content.userInfo = ["action": "show_update", "version": version]
+        let request = UNNotificationRequest(identifier: "hk-free-preview-\(build)", content: content, trigger: nil)
+        do {
+            try await UNUserNotificationCenter.current().add(request)
+            return true
+        } catch {
+            Self.log.error("Free update notification failed: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+
     /// System Settings › Notifications › Housekeeper.
     func openSystemSettings() {
         let id = AppIdentity.bundleID

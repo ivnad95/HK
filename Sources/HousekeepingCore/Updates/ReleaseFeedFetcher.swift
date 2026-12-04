@@ -14,7 +14,7 @@ public enum ReleaseFetchError: Error, Equatable, Sendable, CustomStringConvertib
         switch self {
         case .notConfigured: "No update address is set for this build."
         case .refused(let reason): reason
-        case .insecureRedirect: "The update server tried to switch to an insecure (non-HTTPS) address, so the check stopped."
+        case .insecureRedirect: "The update server tried to switch to an untrusted address, so the check stopped."
         case .http(let status): "The update server answered with HTTP status \(status)."
         case .tooLarge: "The update feed is unexpectedly large."
         case .timedOut: "The update server didn't answer in time."
@@ -84,7 +84,9 @@ public struct ReleaseFeedFetcher: Sendable {
         guard Self.allowsRedirect(to: url) else { throw .refused("The update address must use HTTPS.") }
         let config = Self.makeConfiguration()
         configure?(config)
-        let redirects = HTTPSOnlyRedirects()
+        let pinned = url == FreeGitHubReleaseFeed.endpoint
+        let redirects = HTTPSOnlyRedirects(pinnedURL: pinned ? url : nil)
+        let limit = pinned ? FreeGitHubReleaseFeed.responseLimit : ReleaseFeed.maxBytes
         let session = URLSession(configuration: config)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
@@ -100,13 +102,13 @@ public struct ReleaseFeedFetcher: Sendable {
             // A refused redirect (to http or another scheme) arrives here as its 3xx answer.
             if redirects.didRefuse { throw ReleaseFetchError.insecureRedirect }
             guard let http = response as? HTTPURLResponse else { throw ReleaseFetchError.network("The update server's answer wasn't HTTP.") }
-            guard Self.allowsRedirect(to: http.url ?? response.url) else { throw ReleaseFetchError.insecureRedirect }
+            guard Self.allowsRedirect(to: http.url ?? response.url), !pinned || http.url == url else { throw ReleaseFetchError.insecureRedirect }
             guard (200..<300).contains(http.statusCode) else { throw ReleaseFetchError.http(http.statusCode) }
-            if http.expectedContentLength > Int64(ReleaseFeed.maxBytes) { throw ReleaseFetchError.tooLarge }
+            if http.expectedContentLength > Int64(limit) { throw ReleaseFetchError.tooLarge }
             var data = Data()
             for try await byte in bytes {
                 data.append(byte)
-                if data.count > ReleaseFeed.maxBytes { throw ReleaseFetchError.tooLarge }
+                if data.count > limit { throw ReleaseFetchError.tooLarge }
             }
             return data
         } catch let error as ReleaseFetchError {
@@ -163,12 +165,15 @@ public struct ReleaseFeedFetcher: Sendable {
 final class HTTPSOnlyRedirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private var refused = false
+    private let pinnedURL: URL?
+
+    init(pinnedURL: URL? = nil) { self.pinnedURL = pinnedURL }
 
     var didRefuse: Bool { lock.withLock { refused } }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest) async -> URLRequest? {
-        guard ReleaseFeedFetcher.allowsRedirect(to: request.url) else {
+        guard ReleaseFeedFetcher.allowsRedirect(to: request.url), pinnedURL == nil || request.url == pinnedURL else {
             lock.withLock { refused = true }
             return nil
         }

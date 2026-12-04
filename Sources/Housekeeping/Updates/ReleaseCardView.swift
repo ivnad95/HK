@@ -1,7 +1,7 @@
 import HousekeepingCore
 import SwiftUI
 
-/// The announced release inside Settings › General: version, date, requirements, notes and a Download
+/// The announced release inside Settings › Updates: version, date, requirements, notes and a Download
 /// button that opens the page in the browser. Sits inside the form's own container, so it uses a quiet
 /// fill rather than glass.
 struct ReleaseCardView: View {
@@ -94,10 +94,10 @@ struct ReleaseCardView: View {
         } else {
             HStack(spacing: Metrics.inner) {
                 Button(action: onDownload) {
-                    Label("Download", systemImage: "arrow.up.right.square")
+                    Label("View release on GitHub", systemImage: "arrow.up.right.square")
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .accessibilityLabel("Download Housekeeper \(release.version)")
+                .accessibilityLabel("View HouseKeeper Free \(release.version) release on GitHub")
                 .accessibilityHint("Opens \(release.downloadURL.host ?? "the download page") in your browser")
                 .help(release.downloadURL.absoluteString)
                 Text("Opens \(release.downloadURL.host ?? "the download page") in your browser. Housekeeper never downloads or installs updates itself.")

@@ -105,6 +105,14 @@ The [Free prerelease](https://github.com/ivnad95/HK/releases/tag/free-preview-86
 
 </details>
 
+## Check for Free updates
+
+Open **Settings → Updates → Check for Updates**. If there is a newer verified Free preview, choose **View release on GitHub** to review and download it on GitHub. Free does not install a downloaded preview automatically.
+
+Turn on update notifications in Settings if you want HouseKeeper to check periodically while it is running. macOS must also allow notifications for HouseKeeper; a new build is offered once. The app sends no analytics, and there are no email or device subscriptions.
+
+A merge does not count as an update until its Free build passes testing and the universal preview is published. Free does not look for Pro updates.
+
 ## How cleanup stays in your hands
 
 - **Review first.** Reclaim lists candidates before anything moves. iPhone and iPad backups, local AI models and look-alike photos are left for you to review. Menu-bar Quick Clean is limited to preselected, safer categories, shows its summary first and still asks for confirmation.
