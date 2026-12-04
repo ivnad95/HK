@@ -101,7 +101,7 @@ For setup and troubleshooting, see [Getting started](docs/Getting-Started.md). F
 <details>
 <summary>Optional: universal DMG preview</summary>
 
-The [Free prerelease](https://github.com/ivnad95/HK/releases/tag/free-preview-0a1a8fc) includes a DMG for Intel and Apple silicon and its SHA-256 checksum. It is not notarised, so macOS may block it. If that happens, use the install steps above. Do not disable macOS protections.
+The [Free prerelease](https://github.com/ivnad95/HK/releases/tag/free-preview-8666af4) includes a DMG for Intel and Apple silicon and its SHA-256 checksum. It is not notarised, so macOS may block it. If that happens, use the install steps above. Do not disable macOS protections.
 
 </details>
 
