@@ -75,13 +75,11 @@ bundle_app() {
   for hook in scripts/bundle.d/*.sh(N); do source "$hook"; done
 
   if [[ $FLAVOUR == release ]]; then
+    source scripts/lib/universal-macho.zsh
     local binary
     for binary in "$APP"/**/*(.DN); do
       if [[ $(file -b "$binary") == *Mach-O* ]]; then
-        lipo "$binary" -verify_arch arm64 x86_64 || {
-          print -u2 "Missing architecture in $binary"
-          return 1
-        }
+        require_universal_macho "$binary" || return 1
       fi
     done
   fi
