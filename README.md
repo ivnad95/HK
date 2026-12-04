@@ -25,9 +25,37 @@
 
 > **Build from source for everyday use.** The universal DMG is a preview for Apple silicon and Intel. It is ad-hoc signed and not notarised; macOS may block it. Do not bypass macOS security warnings.
 
-![Housekeeper Free Reclaim window showing scan results grouped by category](docs/screens/free/reclaim-results.jpg?v=df7b37b7)
+<p align="center">
+  <img src="docs/screens/macbook/01-home.webp" alt="Home screen shown on a MacBook" width="1000">
+</p>
 
-*Reclaim shows what it found before anything moves to the Trash. This capture uses synthetic data.*
+*MacBook mockups illustrate the Housekeeper redesign with sample data.*
+
+<details>
+<summary>Explore the other eight Free screens</summary>
+<br>
+
+<p align="center">
+  <img src="docs/screens/macbook/02-reclaim.webp" alt="Reclaim screen shown on a MacBook" width="420">
+  <img src="docs/screens/macbook/03-storage-atlas.webp" alt="Storage Atlas screen shown on a MacBook" width="420">
+</p>
+
+<p align="center">
+  <img src="docs/screens/macbook/04-file-explorer.webp" alt="File Explorer screen shown on a MacBook" width="420">
+  <img src="docs/screens/macbook/05-app-manager.webp" alt="App Manager screen shown on a MacBook" width="420">
+</p>
+
+<p align="center">
+  <img src="docs/screens/macbook/06-resource-monitor.webp" alt="Resource Monitor screen shown on a MacBook" width="420">
+  <img src="docs/screens/macbook/07-privacy-and-integrity.webp" alt="Privacy & Integrity screen shown on a MacBook" width="420">
+</p>
+
+<p align="center">
+  <img src="docs/screens/macbook/08-recovery-history.webp" alt="Recovery History screen shown on a MacBook" width="420">
+  <img src="docs/screens/macbook/09-menu-bar-settings.webp" alt="Menu Bar Settings screen shown on a MacBook" width="420">
+</p>
+
+</details>
 
 ## What you can do
 
@@ -43,10 +71,6 @@
 | **Recovery Centre** | Review moves to the Trash and restore items where possible. |
 
 Housekeeper is built in SwiftUI. Free features work offline without an account or subscription. The Free app has no telemetry or background uploads; it uses the network for update checks only.
-
-![Housekeeper Free File Explorer window showing matched groups of duplicate documents](docs/screens/free/file-explorer.jpg?v=576cd751)
-
-*File Explorer matches duplicate files by content and keeps the oldest copy. This capture uses synthetic data.*
 
 ## Build from source
 
@@ -94,6 +118,18 @@ To run the test suite, use `swift test --no-parallel`. Several tests move dispos
 ## Free and Pro are separate
 
 This repository contains Housekeeper Free only. **Housekeeper Pro** is an optional proprietary upgrade that adds Time Lens storage history, Watchdog alerts, preview-first Automation, Space Plan and Waste Map. Pro source code and services are not included. See the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro) for current availability, pricing and billing.
+
+<details>
+<summary>Preview the three Pro screens</summary>
+<br>
+
+<p align="center">
+  <img src="docs/screens/macbook/10-pro-studio.webp" alt="HouseKeeper Studio (Pro) screen shown on a MacBook" width="275">
+  <img src="docs/screens/macbook/11-system-timeline.webp" alt="System Timeline (Pro) screen shown on a MacBook" width="275">
+  <img src="docs/screens/macbook/12-pro-licence-and-trial.webp" alt="Licence & Trial (Pro) screen shown on a MacBook" width="275">
+</p>
+
+</details>
 
 ## Support and contribute
 
