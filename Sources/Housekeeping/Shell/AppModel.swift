@@ -181,6 +181,23 @@ final class AppModel {
     // M7 shell state:
     /// Full Disk Access check and its dismissible reminder.
     let access: AccessOnboarding
+    private(set) var showsProDiscovery = false
+
+    func refreshProDiscovery() {
+        showsProDiscovery = access.store.state.proDiscovery == .available
+    }
+
+    private func recordScanForProDiscovery() {
+        if access.store.state.proDiscovery == nil {
+            access.store.update { $0.recordFirstScanForProDiscovery() }
+        }
+        refreshProDiscovery()
+    }
+
+    func dismissProDiscovery() {
+        access.store.update { $0.dismissProDiscovery() }
+        refreshProDiscovery()
+    }
 
     // M12 shell state:
     /// Each module's last result as a short text ("2.1 GB", "3"), shown as a badge on its sidebar row.
@@ -283,6 +300,10 @@ final class AppModel {
         companion.notifications.onUpdateAction = { [weak self] _ in
             self?.showingUpdateSheet = true
             NSApplication.shared.activate(ignoringOtherApps: true)
+        }
+
+        for flow in flows.values {
+            flow.onScanCompleted = { [weak self] in self?.recordScanForProDiscovery() }
         }
 
         historyScreen = HistoryModel(trash: trash, history: history)

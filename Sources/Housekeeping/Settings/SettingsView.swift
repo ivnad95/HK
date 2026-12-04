@@ -186,27 +186,22 @@ private struct GeneralSettings: View {
     }
 }
 
-/// Free links to the public Pro page. It does not handle checkout or licence activation.
+/// The Free app shows the Pro comparison locally. It never collects payments or licences.
 private struct GetProSettingsCard: View {
-    private static let proURL = URL(string: "https://housekeeper-mac.pages.dev/#pro")
+    @State private var showingComparison = false
 
     var body: some View {
-        if let destination = Self.proURL {
-            SettingsCard("HouseKeeper Pro") {
-                SettingsRow(
-                    "Optional upgrade",
-                    detail: "Your Free app stays free. See what’s included and check current purchase options on the HouseKeeper website."
-                ) {
-                    Link(destination: destination) {
-                        Label("Get HouseKeeper Pro", systemImage: "arrow.up.right")
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
+        SettingsCard("HouseKeeper Pro") {
+            SettingsRow(
+                "Optional upgrade",
+                detail: "Your Free app stays free. Explore storage history, automation and alerts in Pro."
+            ) {
+                Button("Explore HouseKeeper Pro") { showingComparison = true }
                     .buttonStyle(SecondaryButtonStyle())
-                    .accessibilityHint("Opens the HouseKeeper website in your browser")
                     .accessibilityIdentifier("settings.getHouseKeeperPro")
-                }
             }
         }
+        .sheet(isPresented: $showingComparison) { ProComparisonView() }
     }
 }
 
