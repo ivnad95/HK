@@ -339,7 +339,7 @@ final class HelperModel {
             try Self.service(identity).register()
             log.notice("helper registered on user click\(action.map { " (\($0))" } ?? "", privacy: .public)")
         } catch {
-            problem = error.localizedDescription
+            problem = HelperRegistrationMessage.text(for: error)
             log.error("helper registration failed: \(error.localizedDescription, privacy: .public)")
             use(registeredStatus() ?? .notResponding(error.localizedDescription))
             return

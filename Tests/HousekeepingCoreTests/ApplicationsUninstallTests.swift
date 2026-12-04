@@ -152,6 +152,20 @@ struct ApplicationsTrashWatcherTests {
         #expect(reports.all.map(\.lastPathComponent) == ["Inkwell.app"])
     }
 
+    @Test func permissionDeniedWatcherCanBeRetriedAfterAccessIsRestored() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let trash = try fx.dir("~/.Trash")
+        try fx.dir("~/.Trash/Already.app")
+        fx.lock(trash)
+        let reports = Reports()
+        let watcher = TrashWatcher(folder: trash) { reports.add($0) }
+        #expect(watcher.start() == .needsPermission)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: trash.path)
+        #expect(watcher.start() == .watching)
+        defer { watcher.stop() }
+        #expect(reports.all.isEmpty)
+    }
+
     @Test func missingOrUnreadableTrash() throws {
         let fx = try Fixture(); defer { fx.remove() }
         let missing = TrashWatcher(folder: fx.resolve("~/.Trash")) { _ in }
