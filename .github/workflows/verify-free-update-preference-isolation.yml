@@ -1,0 +1,59 @@
+name: Smoke test Free and Pro update preference isolation
+on:
+  push:
+    branches: [verify-free-update-preference-isolation]
+    paths: ['.github/workflows/verify-free-update-preference-isolation.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'ivnad95/HK'
+    runs-on: macos-26
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7bf66c62ed0b486a807344b889b105e7ba9e4e22
+          persist-credentials: false
+      - name: Read keys from exact client source and test macOS preferences
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '7bf66c62ed0b486a807344b889b105e7ba9e4e22'
+          model=Sources/Housekeeping/Updates/ReleaseUpdatesModel.swift
+          opt=$(sed -nE 's/^        static let optIn = "([^"]+)".*$/\1/p' "$model")
+          stamp=$(sed -nE 's/^        static let lastCheck = "([^"]+)".*$/\1/p' "$model")
+          announced=$(sed -nE 's/^        static let lastNotified = "([^"]+)".*$/\1/p' "$model")
+          test -n "$opt" && test -n "$stamp" && test -n "$announced"
+          ! grep -E 'settings\.(autoCheckUpdates|lastUpdateCheck)|[$]0\.(autoCheckUpdates|lastUpdateCheck)' "$model"
+          grep -Fq 'UserDefaults.standard.bool(forKey: Preference.optIn)' "$model"
+          grep -Fq 'UserDefaults.standard.set(on, forKey: Preference.optIn)' "$model"
+          grep -Fq 'UserDefaults.standard.object(forKey: Preference.lastCheck) as? Date' "$model"
+          grep -Fq 'UserDefaults.standard.set(now, forKey: Preference.lastCheck)' "$model"
+          cat > "$RUNNER_TEMP/preferences.swift" <<'SWIFT'
+          import Foundation
+          let keys = Array(CommandLine.arguments.dropFirst())
+          precondition(keys.count == 3 && Set(keys).count == 3)
+          precondition(keys.allSatisfy { $0.hasPrefix("HouseKeeper.Free.") })
+          let suite = "HouseKeeper.FreeUpdateTest." + UUID().uuidString
+          let defaults = UserDefaults(suiteName: suite)!
+          defer { defaults.removePersistentDomain(forName: suite) }
+          let previousProCheck = Date(timeIntervalSince1970: 100)
+          defaults.set(true, forKey: "autoCheckUpdates")
+          defaults.set(previousProCheck, forKey: "lastUpdateCheck")
+          precondition(!defaults.bool(forKey: keys[0]))
+          precondition(defaults.object(forKey: keys[1]) == nil)
+          precondition(defaults.integer(forKey: keys[2]) == 0)
+          let recentFreeCheck = Date(timeIntervalSince1970: 200)
+          defaults.set(true, forKey: keys[0])
+          defaults.set(recentFreeCheck, forKey: keys[1])
+          defaults.set(47, forKey: keys[2])
+          let reopened = UserDefaults(suiteName: suite)!
+          precondition(reopened.bool(forKey: keys[0]))
+          precondition(reopened.object(forKey: keys[1]) as? Date == recentFreeCheck)
+          precondition(reopened.integer(forKey: keys[2]) == 47)
+          precondition(reopened.object(forKey: "lastUpdateCheck") as? Date == previousProCheck)
+          reopened.set(false, forKey: "autoCheckUpdates")
+          precondition(reopened.bool(forKey: keys[0]))
+          print("Free defaults to opt-out; Free consent, timestamps and notification build remain isolated from legacy Pro defaults.")
+          SWIFT
+          swift "$RUNNER_TEMP/preferences.swift" "$opt" "$stamp" "$announced"
