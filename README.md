@@ -58,8 +58,23 @@ On your build Mac, install **Xcode 26** with the **macOS 26 SDK**. The app targe
 git clone https://github.com/ivnad95/HK.git
 cd HK
 ./scripts/bundle.sh
-open build/Housekeeper.app
 ```
+
+To install the local build in **Applications**, quit any running copy of Housekeeper and run this from the `HK` folder:
+
+```sh
+app=/Applications/Housekeeper.app
+if [ -e "$app" ] || [ -L "$app" ]; then
+  printf '%s\n' 'Housekeeper already exists in Applications; nothing was overwritten.'
+else
+  codesign --verify --deep --strict build/Housekeeper.app &&
+  ditto build/Housekeeper.app "$app" &&
+  codesign --verify --deep --strict "$app" &&
+  open "$app"
+fi
+```
+
+To update an existing copy, quit the app and use Finder to replace it with the new `build/Housekeeper.app`. If you enable Full Disk Access, select the copy you actually run from **Applications** and reopen it. This process does not bypass macOS protections.
 
 The bundle script builds the release flavour and checks that development-only code is excluded. Distribution signing and notarisation are separate from a local build.
 
