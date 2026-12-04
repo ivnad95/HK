@@ -1,0 +1,67 @@
+name: Publish the verified HouseKeeper Free preview DMG
+on:
+  push:
+    branches: [publish-free-preview-0a1a8fc]
+    paths: ['.github/workflows/publish-free-preview-0a1a8fc.yml']
+permissions: {}
+concurrency:
+  group: publish-housekeeper-free-preview-0a1a8fc
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'ivnad95/HK' && github.ref == 'refs/heads/publish-free-preview-0a1a8fc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_SHA: 0a1a8fc5caaaa409a3e18b0851ef6097db588201
+      RELEASE_TAG: free-preview-0a1a8fc
+      RUN_ID: '47279302334'
+      ARTIFACT_ID: '15816330891'
+      ARCHIVE_SHA256: 3a19d7abfa3a05535fe70c1ac599fad658885cf83ebf13f3a57c010c4f860f80
+      ASSET: HouseKeeper-Free-universal-preview.dmg
+    steps:
+      - name: Verify and publish exactly the previously tested Free artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$SOURCE_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .head_branch=="main" and .conclusion=="success"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" | jq -e --arg sha "$SOURCE_SHA" --arg digest "sha256:$ARCHIVE_SHA256" '.workflow_run.head_sha==$sha and .expired==false and .digest==$digest' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > artifact.zip
+          printf '%s  artifact.zip\n' "$ARCHIVE_SHA256" | sha256sum -c
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re, zipfile
+          allowed = {"Housekeeper.dmg", "Housekeeper.dmg.sha256", "Housekeeper.commit.txt"}
+          with zipfile.ZipFile("artifact.zip") as z:
+              assert len(z.namelist()) == len(allowed) and set(z.namelist()) == allowed
+              assert z.testzip() is None
+              assert z.read("Housekeeper.commit.txt").decode().strip() == os.environ["SOURCE_SHA"]
+              b = z.read("Housekeeper.dmg")
+              assert len(b) < 32 * 1024 * 1024 and b[-512:-508] == b"koly"
+              declared = z.read("Housekeeper.dmg.sha256").decode().split()[0]
+              assert re.fullmatch(r"[a-f0-9]{64}", declared) and hashlib.sha256(b).hexdigest() == declared
+              asset = os.environ["ASSET"]
+              pathlib.Path(asset).write_bytes(b)
+              pathlib.Path(asset + ".sha256").write_text(f"{declared}  {asset}\n")
+          PY
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Target release already exists; refusing to overwrite.' >&2
+            exit 1
+          fi
+          cat > notes.md <<'EOF'
+          HouseKeeper Free preview with the current design from the public Free source. Compiled for both Apple silicon and Intel. No Pro components or development-only code are included.
+
+          **This DMG is ad-hoc signed and not notarised by Apple. macOS may block it.** Do not disable macOS protections to install it. The [local source build instructions](https://github.com/ivnad95/HK/tree/0a1a8fc5caaaa409a3e18b0851ef6097db588201#build-from-source) remain the recommended option.
+
+          Built from `0a1a8fc5caaaa409a3e18b0851ef6097db588201`. [Verification run](https://github.com/ivnad95/HK/actions/runs/47279302334): 879 tests passed, both architectures verified, and archive and image checksums matched. The bundle identifies itself as 0.1.0 (build 1) in the standalone Free repository; it is not the legacy installer or the Pro build.
+          EOF
+          gh release create "$RELEASE_TAG" "$ASSET" "$ASSET.sha256" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --prerelease --latest=false --title 'HouseKeeper Free • Universal DMG Preview' --notes-file notes.md
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets,url | jq -e --arg asset "$ASSET" '.isDraft==false and .isPrerelease==true and ([.assets[].name]|sort)==([$asset,($asset+".sha256")]|sort)' >/dev/null
+          curl -fsSL --max-time 60 "https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/$ASSET" -o public.dmg
+          cmp "$ASSET" public.dmg
+          printf 'Verified public DMG: https://github.com/%s/releases/download/%s/%s\n' "$GITHUB_REPOSITORY" "$RELEASE_TAG" "$ASSET"
