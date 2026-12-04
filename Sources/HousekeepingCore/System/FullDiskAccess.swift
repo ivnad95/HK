@@ -133,13 +133,30 @@ public enum FullDiskAccess {
     }
 }
 
+/// Local-only status of the optional post-scan Pro suggestion.
+public enum ProDiscoveryStatus: String, Codable, Equatable, Sendable {
+    case available
+    case dismissed
+}
+
 /// First-run state kept in the app data folder (through `Roots`, so fixtures stay separate).
 public struct OnboardingState: Codable, Equatable, Sendable {
     /// The user closed the Full Disk Access reminder.
     public var fullDiskAccessReminderDismissed = false
 
+    /// Nil before the first completed interactive scan (including existing onboarding files).
+    public private(set) var proDiscovery: ProDiscoveryStatus?
+
     public init(fullDiskAccessReminderDismissed: Bool = false) {
         self.fullDiskAccessReminderDismissed = fullDiskAccessReminderDismissed
+    }
+
+    public mutating func recordFirstScanForProDiscovery() {
+        if proDiscovery == nil { proDiscovery = .available }
+    }
+
+    public mutating func dismissProDiscovery() {
+        proDiscovery = .dismissed
     }
 }
 
