@@ -12,8 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="#build-from-source"><strong>Build from source</strong></a> ·
-  <a href="https://github.com/ivnad95/HK/releases/tag/free-preview-0a1a8fc">Universal DMG preview</a> ·
+  <a href="#build-from-source"><strong>Install HouseKeeper Free</strong></a> ·
   <a href="https://housekeeper-mac.pages.dev/">Product site</a>
 </p>
 
@@ -22,8 +21,6 @@
   <a href="#build-from-source"><img alt="Apple silicon and Intel" src="https://img.shields.io/badge/Mac-Apple%20silicon%20%2B%20Intel-245854"></a>
   <a href="LICENSE"><img alt="Non-commercial source-available licence" src="https://img.shields.io/badge/Licence-Non--commercial-48655D"></a>
 </p>
-
-> **Build from source for everyday use.** The universal DMG is a preview for Apple silicon and Intel. It is ad-hoc signed and not notarised; macOS may block it. Do not bypass macOS security warnings.
 
 <p align="center">
   <img src="docs/screens/macbook/01-home.webp" alt="Home screen shown on a MacBook" width="1000">
@@ -74,39 +71,39 @@ Housekeeper is built in SwiftUI. Free features work offline without an account o
 
 ## Build from source
 
-See the [getting-started guide](docs/Getting-Started.md) for setup, safe cleanup, and troubleshooting.
+**First-time install on Mac.** You need **Xcode 26 with the macOS 26 SDK** to build. The installed app runs on **macOS 14 or later**. No paid Apple Developer membership is required.
 
-On your build Mac, install **Xcode 26** with the **macOS 26 SDK**. The app targets **macOS 14 or later**. You don't need a paid Apple Developer Program membership to build or run it locally.
-
-```sh
-git clone https://github.com/ivnad95/HK.git
-cd HK
-./scripts/bundle.sh
-```
-
-To install the local build in **Applications**, quit any running copy of Housekeeper and run this from the `HK` folder:
+Open **Terminal**, paste this entire block, and press **Return**. The first build can take a few minutes.
 
 ```sh
-app=/Applications/Housekeeper.app
-if [ -e "$app" ] || [ -L "$app" ]; then
-  printf '%s\n' 'Housekeeper already exists in Applications; nothing was overwritten.'
-else
-  codesign --verify --deep --strict build/Housekeeper.app &&
-  ditto build/Housekeeper.app "$app" &&
-  codesign --verify --deep --strict "$app" &&
+(
+  set -e
+  app="/Applications/Housekeeper.app"
+  if [ -e "$app" ] || [ -L "$app" ]; then
+    printf "HouseKeeper is already in Applications. Nothing was replaced.\n" >&2
+    exit 1
+  fi
+  workdir="$(mktemp -d)"
+  git clone https://github.com/ivnad95/HK.git "$workdir/HK"
+  cd "$workdir/HK"
+  ./scripts/bundle.sh
+  codesign --verify --deep --strict build/Housekeeper.app
+  ditto build/Housekeeper.app "$app"
+  codesign --verify --deep --strict "$app"
   open "$app"
-fi
+)
 ```
 
-To update an existing copy, quit the app and use Finder to replace it with the new `build/Housekeeper.app`. If you enable Full Disk Access, select the copy you actually run from **Applications** and reopen it. This process does not bypass macOS protections.
+When the command finishes, **HouseKeeper opens from Applications**. You can launch it from Applications next time. Full Disk Access is optional; if you enable it, choose the copy in Applications and reopen it.
 
-The bundle script builds the release flavour and checks that development-only code is excluded. Distribution signing and notarisation are separate from a local build.
+For setup and troubleshooting, see [Getting started](docs/Getting-Started.md). For running the test suite, see [Contributing](CONTRIBUTING.md).
 
-To run the test suite, use `swift test --no-parallel`. Several tests move disposable fixtures through the real Trash. Run the suite in a disposable macOS account or a virtual machine if you need to leave your Trash untouched.
+<details>
+<summary>Optional: universal DMG preview</summary>
 
-### Optional DMG preview
+The [Free prerelease](https://github.com/ivnad95/HK/releases/tag/free-preview-0a1a8fc) includes a DMG for Intel and Apple silicon and its SHA-256 checksum. It is not notarised, so macOS may block it. If that happens, use the install steps above. Do not disable macOS protections.
 
-[Download the universal DMG preview](https://github.com/ivnad95/HK/releases/download/free-preview-0a1a8fc/HouseKeeper-Free-universal-preview.dmg) or see the [prerelease notes and SHA-256 checksum](https://github.com/ivnad95/HK/releases/tag/free-preview-0a1a8fc). This ad-hoc signed, non-notarised preview is separate from the Pro installer. If macOS refuses to open it, use the source-build instructions above.
+</details>
 
 ## How cleanup stays in your hands
 
