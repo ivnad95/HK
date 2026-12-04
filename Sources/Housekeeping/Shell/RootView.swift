@@ -86,6 +86,11 @@ struct RootView: View {
         // Re-check whenever Housekeeper comes back, e.g. from System Settings.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.access.check()
+            // The general access probes don't include the Trash. Retry its own read even
+            // when the general Full Disk Access status hasn't changed.
+            if model.settings.offerLeftoversOnTrash {
+                model.applications?.trashOffer.apply(enabled: true)
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .openCommandPalette)) { _ in
             showCommandPalette = true
