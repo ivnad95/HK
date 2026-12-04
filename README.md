@@ -50,6 +50,8 @@ Housekeeper is built in SwiftUI. Free features work offline without an account o
 
 ## Build from source
 
+See the [getting-started guide](docs/Getting-Started.md) for setup, safe cleanup, and troubleshooting.
+
 On your build Mac, install **Xcode 26** with the **macOS 26 SDK**. The app targets **macOS 14 or later**. You don't need a paid Apple Developer Program membership to build or run it locally.
 
 ```sh
