@@ -1,4 +1,4 @@
-# Housekeeper Free (source-only release)
+# Housekeeper Free
 
 **Your Mac. Your Space. Your Control.**
 
@@ -79,7 +79,7 @@ Every report, fix and star helps.
 
 ## Build from source
 
-This release contains source code only. It does not include a downloadable DMG.
+Building from source is recommended. A separately published [universal DMG preview](https://github.com/ivnad95/HK/releases/download/free-preview-0a1a8fc/HouseKeeper-Free-universal-preview.dmg) is available for Intel and Apple silicon. It is ad-hoc signed and not notarised; macOS may refuse to open it. Do not bypass macOS security warnings. See the [prerelease notes and SHA-256 checksum](https://github.com/ivnad95/HK/releases/tag/free-preview-0a1a8fc).
 
 Build on a Mac with Xcode 26 and the macOS 26 SDK. The app targets macOS 14 or later. You do not need a paid Apple Developer Program membership to build or run it locally.
 
