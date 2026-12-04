@@ -1,0 +1,95 @@
+name: Publish verified universal HouseKeeper Free preview
+on:
+  push:
+    branches: [release-free-8666af4]
+    paths: ['.github/workflows/publish-verified-free-preview.yml']
+permissions:
+  contents: read
+concurrency:
+  group: publish-universal-housekeeper-free
+  cancel-in-progress: false
+env:
+  CANDIDATE: 8666af4be199425f3a3dd70d45def19df4c25ff3
+  EXPECTED_MAIN: da06f4196c2adf3d5d93f8ad4fd8a23a246c0fa6
+  RELEASE_TAG: free-preview-8666af4
+  DMG: HouseKeeper-Free-universal-preview.dmg
+jobs:
+  build:
+    if: github.repository == 'ivnad95/HK'
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8666af4be199425f3a3dd70d45def19df4c25ff3
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test and verify the exact Free package
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          swift test --no-parallel
+          scripts/dmg.sh
+          codesign --verify --deep --strict build/Housekeeper.app
+          mkdir release
+          cp build/Housekeeper.dmg "release/$DMG"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" build/Housekeeper.app/Contents/Info.plist > release/version.txt
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" build/Housekeeper.app/Contents/Info.plist > release/build.txt
+          printf '%s\n' "$CANDIDATE" > release/Housekeeper.commit.txt
+          cd release
+          shasum -a 256 "$DMG" > "$DMG.sha256"
+          shasum -a 256 -c "$DMG.sha256"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-free-release
+          path: release/
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: verified-free-release
+          path: release
+      - name: Verify artifact, update public main, and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ivnad95/HK
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum --check "$DMG.sha256"
+          test "$(cat Housekeeper.commit.txt)" = "$CANDIDATE"
+          version=$(cat version.txt)
+          build=$(cat build.txt)
+          [[ "$version" =~ ^[0-9]+([.][0-9]+){1,2}$ && "$build" =~ ^[0-9]+$ ]]
+          live=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
+          if [ "$live" = "$EXPECTED_MAIN" ]; then
+            gh api --method PATCH "repos/$GH_REPO/git/refs/heads/main" --field sha="$CANDIDATE" --field force=false --jq .object.sha | grep -Fx "$CANDIDATE"
+          else
+            test "$live" = "$CANDIDATE"
+          fi
+          printf '%s\n' \
+            'HouseKeeper Free for Apple silicon and Intel.' \
+            '' \
+            "App version $version, build $build" \
+            "Source commit: $CANDIDATE" \
+            '' \
+            'This preview includes the redesigned Free interface, the portable universal packaging fix, a Trash access retry, and the optional HouseKeeper Pro link.' \
+            '' \
+            'Open the DMG and drag HouseKeeper to Applications. This package is ad-hoc signed and not notarised; macOS may block it. If that happens, use the README’s source installation. Do not disable macOS protections.' \
+            '' \
+            'The attached SHA-256 file verifies the download. This is the Free edition, not a Pro installer.' > notes.md
+          gh release create "$RELEASE_TAG" --target "$CANDIDATE" --draft --prerelease --latest=false --title "HouseKeeper Free $version (build $build) · Universal Preview" --notes-file notes.md
+          gh release upload "$RELEASE_TAG" "$DMG" "$DMG.sha256" Housekeeper.commit.txt
+          release_id=$(gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.tag_name==\"$RELEASE_TAG\" and .draft==true) | .id")
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          digest=$(awk '{print $1}' "$DMG.sha256")
+          gh api "repos/$GH_REPO/releases/$release_id/assets" | jq -e --arg name "$DMG" --arg digest "sha256:$digest" 'length==3 and any(.[]; .name==$name and .state=="uploaded" and .digest==$digest)'
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease --latest=false
+          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" --jq '.html_url'
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq .object.sha)" = "$CANDIDATE"
