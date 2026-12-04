@@ -1,0 +1,23 @@
+name: Stage portable lipo packaging
+on:
+  push:
+    branches: [fix/free-portable-lipo-archs]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: d4314034101f2e8b08ef888cc32dce31ded0703b
+          persist-credentials: false
+      - name: Verify exact staging source
+        run: test "$(git rev-parse HEAD)" = d4314034101f2e8b08ef888cc32dce31ded0703b
+      - name: Build and mount the verified Mac installer
+        run: |
+          scripts/dmg.sh
+          lipo -archs build/Housekeeper.app/Contents/MacOS/Housekeeper
+          lipo -archs build/Housekeeper.app/Contents/MacOS/HousekeepingHelper
+          shasum -a 256 build/Housekeeper.dmg
