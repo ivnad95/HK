@@ -1,0 +1,43 @@
+name: Build Housekeeper Free universal DMG
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: housekeeper-free-dmg-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and test Free source
+        run: |
+          xcodebuild -version
+          swift --version
+          xcrun --sdk macosx --show-sdk-version | grep -E '^26\.'
+          swift build
+          swift test --no-parallel
+      - name: Package and verify universal installer
+        run: |
+          scripts/dmg.sh
+          lipo build/Housekeeper.app/Contents/MacOS/Housekeeper -verify_arch arm64 x86_64
+          lipo build/Housekeeper.app/Contents/MacOS/HousekeepingHelper -verify_arch arm64 x86_64
+          cd build
+          shasum -a 256 Housekeeper.dmg > Housekeeper.dmg.sha256
+          printf '%s\n' "$GITHUB_SHA" > Housekeeper.commit.txt
+      - name: Save verified installer
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Housekeeper-Free-universal-${{ github.sha }}
+          path: |
+            build/Housekeeper.dmg
+            build/Housekeeper.dmg.sha256
+            build/Housekeeper.commit.txt
+          if-no-files-found: error
+          retention-days: 14
