@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://housekeeper-mac.pages.dev/images/app-icon.png" width="96" height="96" alt="Housekeeper app icon">
+  <img src="docs/screens/housekeeper-logo-transparent.png" width="112" height="112" alt="HouseKeeper logo">
 </p>
 
 <h1 align="center">Housekeeper Free</h1>
