@@ -71,7 +71,7 @@ struct SettingsView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Metrics.pair) {
                 Text("Settings").font(TypeScale.display).accessibilityAddTraits(.isHeader)
-                Text("Manage your preferences, permissions and HouseKeeper licence.")
+                Text("Manage your preferences and permissions, and explore HouseKeeper Pro.")
                     .font(TypeScale.caption).foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -155,6 +155,7 @@ private struct GeneralSettings: View {
 
     var body: some View {
         VStack(spacing: Metrics.card) {
+            GetProSettingsCard()
             SettingsCard("General") {
                 SettingsToggle("Reduce motion",
                                detail: "Reduces interface transitions. Scanning and progress indicators remain animated.",
@@ -185,6 +186,30 @@ private struct GeneralSettings: View {
     }
 }
 
+/// Free links to the public Pro page. It does not handle checkout or licence activation.
+private struct GetProSettingsCard: View {
+    private static let proURL = URL(string: "https://housekeeper-mac.pages.dev/#pro")
+
+    var body: some View {
+        if let destination = Self.proURL {
+            SettingsCard("HouseKeeper Pro") {
+                SettingsRow(
+                    "Optional upgrade",
+                    detail: "Your Free app stays free. See what’s included and check current purchase options on the HouseKeeper website."
+                ) {
+                    Link(destination: destination) {
+                        Label("Get HouseKeeper Pro", systemImage: "arrow.up.right")
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .accessibilityHint("Opens the HouseKeeper website in your browser")
+                    .accessibilityIdentifier("settings.getHouseKeeperPro")
+                }
+            }
+        }
+    }
+}
+
 /// Applications (M4): offer a leftovers review when an app lands in the Trash.
 private struct LeftoversOfferSetting: View {
     @Environment(AppModel.self) private var model
@@ -199,11 +224,18 @@ private struct LeftoversOfferSetting: View {
                 }))
             switch model.applications?.trashOffer.state {
             case .needsPermission?:
-                HStack {
-                    Text("Housekeeper can't see the Trash without Full Disk Access.")
+                VStack(alignment: .leading, spacing: Metrics.compact) {
+                    Text("This copy of Housekeeper can’t read the Trash. If Full Disk Access is already on, quit and reopen the same copy, then check again.")
                         .font(TypeScale.caption).foregroundStyle(Palette.warning)
-                    Button("Open System Settings") { model.openFullDiskAccessSettings() }
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Button("Open System Settings") { model.openFullDiskAccessSettings() }
+                            .buttonStyle(SecondaryButtonStyle())
+                        Button("Check Trash Access Again") {
+                            model.applications?.trashOffer.apply(enabled: model.settings.offerLeftoversOnTrash)
+                        }
                         .buttonStyle(SecondaryButtonStyle())
+                    }
                 }
             case .unavailable(let reason)?:
                 Text("The Trash can't be watched: \(reason)").font(TypeScale.caption).foregroundStyle(Palette.warning)
