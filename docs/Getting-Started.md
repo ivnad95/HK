@@ -12,8 +12,23 @@ HouseKeeper Free is a native macOS cleaner. It shows what it finds before you ch
 git clone https://github.com/ivnad95/HK.git
 cd HK
 ./scripts/bundle.sh
-open build/Housekeeper.app
 ```
+
+To install the local build in **Applications**, quit any running copy of Housekeeper and run this from the `HK` folder:
+
+```sh
+app=/Applications/Housekeeper.app
+if [ -e "$app" ] || [ -L "$app" ]; then
+  printf '%s\n' 'Housekeeper already exists in Applications; nothing was overwritten.'
+else
+  codesign --verify --deep --strict build/Housekeeper.app &&
+  ditto build/Housekeeper.app "$app" &&
+  codesign --verify --deep --strict "$app" &&
+  open "$app"
+fi
+```
+
+To update an existing copy, quit the app and use Finder to replace it with the new `build/Housekeeper.app`. If you enable Full Disk Access, select the copy you actually run from **Applications** and reopen it. This process does not bypass macOS protections.
 
 **Try the universal DMG preview.** The [Free prerelease](https://github.com/ivnad95/HK/releases/tag/free-preview-0a1a8fc) contains a DMG for Intel and Apple silicon, plus a SHA-256 checksum. It is ad-hoc signed and not notarised, so macOS may refuse to open it. If it does, use the source build. Do not disable Gatekeeper.
 
