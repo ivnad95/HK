@@ -18,10 +18,15 @@ final class AppModel {
         didSet {
             showingHome = false
             showingUtilities = false
+            // The visible module is mounted before its tree appears, so `RootView` always has a live view to show.
+            touchMountedModule(selectedModule)
         }
     }
 
     func navigate(to destination: ShellDestination) {
+        // Record the screen actually on view: a move made straight through `showModule`/`showSettings`
+        // is still the step Back returns to.
+        if destination != currentDestination, !replayingBack { backStack.append(currentDestination) }
         switch destination {
         case .home:
             showHome()
@@ -40,6 +45,36 @@ final class AppModel {
     }
     /// Modules whose tree has appeared this session: coming back to one skips the entrance springs (M26 D7).
     @ObservationIgnored var seenModules: Set<ModuleID> = []
+    /// Most-recently-used trees kept mounted so a return preserves scroll and focus. The selected module is always last.
+    @ObservationIgnored private(set) var mountedModules: [ModuleID] = []
+    private static let mountedModuleLimit = 3
+
+    func touchMountedModule(_ module: ModuleID) {
+        mountedModules.removeAll { $0 == module }
+        mountedModules.append(module)
+        if mountedModules.count > Self.mountedModuleLimit {
+            mountedModules.removeFirst(mountedModules.count - Self.mountedModuleLimit)
+        }
+    }
+
+    private(set) var backStack: [ShellDestination] = []
+    @ObservationIgnored private var replayingBack = false
+    var canGoBack: Bool { !backStack.isEmpty }
+
+    private var currentDestination: ShellDestination {
+        if showingHome { return .home }
+        if showingUtilities { return .utilities }
+        if showingHistory { return .history }
+        if showingSettings { return .settings }
+        return .module(selectedModule)
+    }
+
+    func goBack() {
+        guard let destination = backStack.popLast() else { return }
+        replayingBack = true
+        defer { replayingBack = false }
+        navigate(to: destination)
+    }
     private(set) var flows: [ModuleID: ModuleFlow] = [:]
     /// Modules whose own views ask for the icon-only sidebar (e.g. while reviewing).
     var collapsedSidebarModules: Set<ModuleID> = []

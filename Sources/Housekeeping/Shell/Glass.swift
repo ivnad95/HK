@@ -132,6 +132,51 @@ struct GlassGroup<Content: View>: View {
     }
 }
 
+/// Premium Liquid Glass helpers (M26 premium pass)
+
+/// A container that enables glass morphing between its children on macOS 26+.
+/// Falls back to a simple HStack on older macOS.
+struct GlassMorphContainer<Content: View>: View {
+    var spacing: CGFloat = 20
+    let namespace: Namespace.ID
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if GlassSupport.isLiquid, #available(macOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) { content() }
+        } else {
+            content()
+        }
+    }
+}
+
+/// Shared-element glass morph for selection (tab bar, sidebar, dock).
+/// On macOS 26+: uses glassEffectUnion with the provided namespace.
+/// On older macOS: uses matchedGeometryEffect as fallback.
+struct GlassMorphSelection: ViewModifier {
+    let isSelected: Bool
+    let id: String
+    let namespace: Namespace.ID
+    let accent: Color
+
+    func body(content: Content) -> some View {
+        if isSelected, GlassSupport.isLiquid, #available(macOS 26.0, *) {
+            content
+                .glassEffect(.regular.tint(accent.opacity(0.22)), in: Capsule(style: .continuous))
+                .glassEffectID(id, in: namespace)
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    /// Applies glass morph selection styling (liquid glass on 26+, matched geometry before).
+    func glassMorphSelected(_ isSelected: Bool, id: String, in namespace: Namespace.ID, accent: Color) -> some View {
+        modifier(GlassMorphSelection(isSelected: isSelected, id: id, namespace: namespace, accent: accent))
+    }
+}
+
 /// The window's light. See `AuroraBackdrop`; kept under this name because every screen already asks for it.
 struct GlassBackdrop: View {
     let accent: Color

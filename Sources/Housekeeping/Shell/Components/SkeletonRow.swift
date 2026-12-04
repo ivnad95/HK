@@ -19,7 +19,7 @@ struct SkeletonRow: View {
                 if !reduceMotion {
                     GeometryReader { geometry in
                         LinearGradient(
-                            colors: [.clear, Palette.cream.opacity(0.08), .white.opacity(0.22), Palette.cream.opacity(0.08), .clear],
+                            colors: [.clear, Palette.cream.opacity(0.07), Palette.pool.opacity(0.20), .white.opacity(0.24), Palette.cream.opacity(0.07), .clear],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )

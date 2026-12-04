@@ -47,7 +47,7 @@ struct WorkingSpinner: View {
             // Subtle ambient halo
             Circle()
                 .stroke(tint.opacity(0.16), lineWidth: lineWidth)
-                .shadow(color: tint.opacity(0.35), radius: size * 0.25)
+                .elevated(.rest, tint: tint)
             CometRing(color: tint, lineWidth: lineWidth, period: 1.0)
         }
         .frame(width: size, height: size)
@@ -123,6 +123,22 @@ struct WorkingLabel: View {
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(text)
+    }
+}
+
+/// Premium pulse ring for scan progress — expands with glassMorph timing.
+struct GlassPulseRing: View {
+    let color: Color
+    @State private var done = false
+    @Environment(\.reduceMotionEffective) private var reduceMotion
+
+    var body: some View {
+        Circle()
+            .stroke(color.opacity(0.6), lineWidth: 2)
+            .scaleEffect(done ? 2.2 : 0.8)
+            .opacity(done || reduceMotion ? 0 : 1)
+            .onAppear { Motion.perform(reduceMotion, Motion.glassMorph.delay(0.1)) { done = true } }
+            .allowsHitTesting(false)
     }
 }
 

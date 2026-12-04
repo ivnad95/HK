@@ -78,7 +78,7 @@ bundle_app() {
     local binary
     for binary in "$APP"/**/*(.DN); do
       if [[ $(file -b "$binary") == *Mach-O* ]]; then
-        (lipo -verify_arch arm64 "$binary" && lipo -verify_arch x86_64 "$binary") || {
+        lipo "$binary" -verify_arch arm64 x86_64 || {
           print -u2 "Missing architecture in $binary"
           return 1
         }

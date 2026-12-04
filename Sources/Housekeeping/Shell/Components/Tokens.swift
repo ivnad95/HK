@@ -138,4 +138,74 @@ extension View {
             .shadow(color: .black.opacity(visible ? level.shadowOpacity * 0.55 : 0),
                     radius: level.shadowRadius, y: level.shadowY)
     }
+
+    /// Interactive elevation: lifts to `.floating` while hovered, with premium spring.
+    func elevated(_ level: Elevation, isHovered: Bool, tint: Color = .black) -> some View {
+        let target = isHovered ? Elevation.floating : level
+        return self
+            .shadow(color: .black.opacity(target.shadowOpacity * 0.55),
+                    radius: target.shadowRadius * 0.16, y: target.shadowY * 0.18)
+            .shadow(color: .black.opacity(target.shadowOpacity * 0.55),
+                    radius: target.shadowRadius, y: target.shadowY)
+            .animation(Motion.magneticSpring, value: isHovered)
+    }
+}
+
+// Premium interaction modifiers (M26 premium pass)
+
+/// Focus ring: 2px teal ring at 4pt offset, animates with magneticSpring.
+struct FocusRing: ViewModifier {
+    let accent: Color
+    let isFocused: Bool
+    @Environment(\.reduceMotionEffective) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .stroke(accent, lineWidth: isFocused ? 2 : 0)
+                    .padding(-4)
+                    .animation(reduceMotion ? nil : Motion.magneticSpring, value: isFocused)
+                    .allowsHitTesting(false)
+            )
+    }
+}
+
+/// Pressable scale: 0.985 on press with snappy spring.
+struct PressableScale: ViewModifier {
+    let isPressed: Bool
+    @Environment(\.reduceMotionEffective) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(isPressed && !reduceMotion ? 0.985 : 1)
+            .animation(reduceMotion ? nil : Motion.snappy, value: isPressed)
+    }
+}
+
+/// Magnetic hover: subtle position shift toward cursor (1–2px) on hover.
+struct MagneticHover: ViewModifier {
+    let isHovered: Bool
+    let offset: CGSize
+    @Environment(\.reduceMotionEffective) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .offset(isHovered && !reduceMotion ? offset : .zero)
+            .animation(reduceMotion ? nil : Motion.magneticSpring, value: isHovered)
+    }
+}
+
+extension View {
+    func focusRing(_ accent: Color = Palette.freeAction, isFocused: Bool) -> some View {
+        modifier(FocusRing(accent: accent, isFocused: isFocused))
+    }
+
+    func pressableScale(_ isPressed: Bool) -> some View {
+        modifier(PressableScale(isPressed: isPressed))
+    }
+
+    func magneticHover(_ isHovered: Bool, offset: CGSize = CGSize(width: 1.5, height: 1.5)) -> some View {
+        modifier(MagneticHover(isHovered: isHovered, offset: offset))
+    }
 }

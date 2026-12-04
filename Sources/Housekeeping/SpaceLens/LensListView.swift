@@ -84,13 +84,14 @@ struct LensListView: View {
                 }
             }
             .frame(minHeight: 0, maxHeight: .infinity)
-            .layoutPriority(-1)
+            .layoutPriority(1)
             if let usage = model.usage {
                 Rectangle().fill(Palette.cream.opacity(0.08)).frame(height: 0.5)
                 VolumeUsageBar(usage: usage, scanned: tree.root.size, scannedName: model.scannedTarget?.name ?? "This scan")
                     .padding(.horizontal, Metrics.section)
                     .padding(.top, Metrics.inner)
                     .padding(.bottom, Metrics.gap)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .onChange(of: model.current) { old, new in

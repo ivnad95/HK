@@ -133,6 +133,7 @@ struct OpticalNavRail: View {
                         .strokeBorder(Palette.cream.opacity(0.14), lineWidth: 0.75)
                 }
         }
+        .elevated(.raised)
         .focusEffectDisabled(!model.keyboardNavigated)
         .onAppear(perform: watchForKeyboardNavigation)
         .onChange(of: model.keyboardNavigated) { stopWatchingForKeyboardNavigation() }

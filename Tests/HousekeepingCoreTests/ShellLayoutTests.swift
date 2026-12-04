@@ -25,6 +25,25 @@ struct ShellLayoutTests {
         }
     }
 
+    @Test func navigationHistoryReturnsAcrossShellAndModules() {
+        var state = ShellNavigation()
+        #expect(!state.canGoBack)
+        state.navigate(to: .module(.cleanup))
+        state.navigate(to: .settings)
+        state.navigate(to: .module(.spaceLens))
+        state.navigate(to: .module(.spaceLens)) // re-selecting the visible destination is not another history step
+        #expect(state.canGoBack)
+        state.goBack()
+        #expect(state.destination == .settings)
+        state.goBack()
+        #expect(state.destination == .module(.cleanup))
+        state.goBack()
+        #expect(state.destination == .home)
+        state.goBack() // at the start: a no-op, not an invented destination
+        #expect(state.destination == .home)
+        #expect(!state.canGoBack)
+    }
+
     @Test func freeDestinationsIncludeAllScannerModulesAndRecoveryCentre() {
         let free = ShellDestination.freeDestinations
         #expect(free.count == 8)

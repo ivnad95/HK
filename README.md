@@ -1,12 +1,11 @@
-# Housekeeper Free
+# Housekeeper Free (source-only release)
 
 **Your Mac. Your Space. Your Control.**
 
 Housekeeper is a free, native macOS cleaner that puts you in charge of what leaves your Mac. Review storage and cleanup candidates, choose what to reclaim, and send it to the Trash with Undo — no silent deletes, no account, and no subscription required.
 
-[![Download for macOS](https://img.shields.io/badge/Download-macOS-2563eb?logo=apple&logoColor=white)](https://housekeeper-mac.pages.dev/)
 [![Licence: non-commercial source-available](https://img.shields.io/badge/Licence-Non--commercial%20source--available-6b7280)](LICENSE)
-[![Platform: macOS 14+ · Apple silicon · Intel pending](https://img.shields.io/badge/Platform-macOS%2014%2B%20%C2%B7%20Apple%20silicon%20%C2%B7%20Intel%20pending-111827?logo=apple&logoColor=white)](https://housekeeper-mac.pages.dev/)
+[![Platform: macOS 14+](https://img.shields.io/badge/Platform-macOS%2014%2B-111827?logo=apple&logoColor=white)](#build-from-source)
 
 [**Housekeeper Pro** — check the site for current availability](https://housekeeper-mac.pages.dev/#pro)
 
@@ -17,7 +16,7 @@ Housekeeper is a free, native macOS cleaner that puts you in charge of what leav
 - **Cleanup starts with a review.** Reclaim lists caches, logs and other candidates before anything goes to the Trash, and leaves iPhone and iPad backups and local AI models for you to review. File Explorer groups duplicates by content, keeping the oldest copy, and leaves look-alike photos for you to choose. Menu-bar Quick Clean is narrower: it offers only preselected safe categories, shows a category summary and total size, and still asks for confirmation.
 - **Trash and Undo, not delete.** Items go to the Trash through one guarded path and are recorded in History, so they can be put back while they are still there.
 - **A scanner that never changes your files.** A scan does not modify the files it inspects; Housekeeper may cache file hashes in its own data folder. Every action is checked against the fixed deny list of system and personal locations in `PathGuard`.
-- **Native SwiftUI.** No Electron, no telemetry, no background uploads; network use is limited to update checks and optional Pro licence checks.
+- **Native SwiftUI.** No Electron, no telemetry, no background uploads; network use in this Free edition is limited to update checks.
 - **Works offline.** Cleaning, storage and monitoring features do not require an account.
 
 ## What you get for free
@@ -59,7 +58,7 @@ The Free app stays free. Pro adds the long view, for people who want to understa
 | **Space Plan** | Tell it how much space you need back, and it plans the route. |
 | **Waste Map** | Shows exactly where the reclaimable bytes live. |
 
-- **Try every Pro feature free for 14 days in the app** — no account, no card.
+- **Try every Pro feature free for 14 days in the separate Housekeeper Pro app** — no account, no card.
 - **Pro subscription — £19 per year for up to two Macs.** This is the offer available now; options and billing management are on the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro). Check the site for current availability.
 - **Founder's Edition — £29 one-time, limited to 100 seats, up to two Macs.** Not on sale yet; see the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro) and check the site for current availability.
 
@@ -78,40 +77,22 @@ If Housekeeper Free saved you time, you can support development or send a one-of
 
 Every report, fix and star helps.
 
-## Install on macOS
-
-Open **Apple menu → About This Mac** to check whether your Mac uses Apple silicon or an Intel processor.
-
-| Mac | Download availability |
-| --- | --- |
-| Apple silicon (M-series) | Current published disk image; see the [official download page](https://housekeeper-mac.pages.dev/). |
-| Intel | Public installer pending release verification; do not use the Apple silicon image on Intel. |
-
-1. Visit the [official download page](https://housekeeper-mac.pages.dev/) and check the listed compatibility.
-2. Open the DMG, drag Housekeeper into Applications and eject the disk image.
-3. Open Housekeeper from Applications. If macOS shows a security warning, review it in **System Settings → Privacy & Security**. Do not disable Gatekeeper or bypass warnings for untrusted downloads.
-
-On an Apple silicon Mac you can also download and open the disk image from Terminal:
-
-```sh
-dmg="$HOME/Downloads/Housekeeper.dmg"
-curl --fail --location --proto '=https' --proto-redir '=https' \
-  --output "$dmg" https://housekeeper-mac.pages.dev/Housekeeper.dmg &&
-  open "$dmg"
-```
-
 ## Build from source
 
-Build on a Mac with Xcode 26 and the macOS 26 SDK; the compiled app targets macOS 14 or later.
+This release contains source code only. It does not include a downloadable DMG.
+
+Build on a Mac with Xcode 26 and the macOS 26 SDK. The app targets macOS 14 or later. You do not need a paid Apple Developer Program membership to build or run it locally.
 
 ```sh
-swift test
-swift build -c release
+git clone https://github.com/ivnad95/HK.git
+cd HK
+./scripts/bundle.sh
+open build/Housekeeper.app
 ```
 
-Several suites move disposable fixture files through the real Trash, so entries can appear there during a test run. `swift test --skip TrashServiceTests` skips only that dedicated suite; no single skip flag guarantees a run that never touches the Trash. Use a disposable macOS account or a virtual machine when the Trash must stay untouched.
+To run the test suite, use `swift test --no-parallel`. Several suites move disposable fixture files through the real Trash. Use a disposable macOS account or a virtual machine if you need to leave your Trash untouched.
 
-The package is a Swift Package, not an Xcode project. `scripts/bundle-dev.sh` produces a development app in `build/dev/`; `scripts/bundle.sh` produces the release app and runs the development-code exclusion checks. The release, signing and notarisation scripts in `scripts/` need an Apple developer identity and notarisation credentials. `swift build` does not run them, and they are not needed to build or use the app.
+`scripts/bundle.sh` builds a local release-flavour app and checks that development-only code is excluded. The separate signing and notarisation steps for distributing binaries outside this source release are not needed for a local build.
 
 ## Safety
 

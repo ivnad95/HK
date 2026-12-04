@@ -20,6 +20,8 @@ enum Motion {
     static let screen = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.24)
     /// Sidebar module switch (M26 D7): opacity and a light blur, over before the hand leaves the mouse.
     static let module = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.20)
+    /// Screen switch's exit: shorter than its entrance, so the old screen is gone before the new one settles.
+    static let switchOut = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.14)
     /// Hover, press and focus tints, thumbnails fading in: quick fades that never lag the pointer.
     static let quick = Animation.easeOut(duration: 0.14)
     /// Scan control feedback: one pass on hover and a short press.
@@ -40,6 +42,17 @@ enum Motion {
     /// A skeleton row's sweep while its content loads; gone with the row (M26 D4).
     static let shimmer = Animation.easeInOut(duration: 1.6).repeatForever(autoreverses: false)
 
+    // Premium tokens (M26 premium pass)
+    /// Magnetic hover for sidebar rows, dock items, interactive glass.
+    static let magneticSpring = Animation.spring(response: 0.28, dampingFraction: 0.72)
+    /// Elastic module entrance — overshoots slightly, settles with weight.
+    static let elasticEntrance = Animation.spring(response: 0.48, dampingFraction: 0.78)
+    /// Liquid glass morph timing — used for tab/sidebar selection morph.
+    static let glassMorph = Animation.timingCurve(0.16, 0.84, 0.24, 1.0, duration: 0.38)
+    /// Staggered entrance interval for lists (max 8 items).
+    static let staggeredEntranceInterval: Double = 0.032
+    static let staggeredEntranceMaxItems: Int = 8
+
     /// Runs `change` with `animation`, or without animation when motion is reduced.
     @MainActor
     static func perform(_ reduce: Bool, _ animation: Animation = spring, _ change: () -> Void) {
@@ -49,6 +62,7 @@ enum Motion {
 
 extension AnyTransition {
     /// Screen change: GPU-friendly fade, subtle scale, and light blur settling behind glass.
+    /// Only for small conditional content — a full screen under a gaussian blur is the switch's whole cost.
     static var blurFade: AnyTransition {
         .asymmetric(
             insertion: .modifier(active: BlurFadeModifier(progress: 0, scale: 0.985, blur: 1.5),
@@ -57,10 +71,28 @@ extension AnyTransition {
                                identity: BlurFadeModifier(progress: 1, scale: 1, blur: 1.5)))
     }
 
-    /// Workspace switch: crisp opacity and subtle light blur over `Motion.module`.
-    static var moduleFade: AnyTransition {
-        .modifier(active: BlurFadeModifier(progress: 0, scale: 0.992, blur: 1.5),
-                  identity: BlurFadeModifier(progress: 1, scale: 0.992, blur: 1.5))
+    /// Switching between top-level screens: no blur (a full-tree gaussian per frame is what made tab switching
+    /// stall), just a fade with a few points of rise and a hint of scale. Removal is a plain fade and finishes
+    /// first, so the arriving screen is not composited against a blurred, scaling sibling.
+    static var screenSwitch: AnyTransition {
+        .asymmetric(
+            insertion: .modifier(active: ScreenSwitchModifier(progress: 0, rise: 4, scale: 0.996),
+                                 identity: ScreenSwitchModifier(progress: 1, rise: 4, scale: 0.996))
+                .animation(Motion.screen),
+            removal: .opacity.animation(Motion.switchOut))
+    }
+}
+
+private struct ScreenSwitchModifier: ViewModifier {
+    let progress: Double
+    let rise: CGFloat
+    let scale: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(progress)
+            .offset(y: (1 - progress) * rise)
+            .scaleEffect(1 - (1 - progress) * (1 - scale))
     }
 }
 
@@ -103,7 +135,8 @@ private struct StaggeredAppear: ViewModifier {
             .offset(y: settled ? 0 : 6)
             .scaleEffect(settled ? 1 : 0.992)
             .onAppear {
-                Motion.perform(settled, Motion.snappy.delay(Double(min(index, 6)) * 0.024)) { shown = true }
+                let delay = Double(min(index, Motion.staggeredEntranceMaxItems)) * Motion.staggeredEntranceInterval
+                Motion.perform(settled, Motion.snappy.delay(delay)) { shown = true }
             }
     }
 }

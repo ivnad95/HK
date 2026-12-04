@@ -90,41 +90,13 @@ struct OpticalDock: View {
             }
 
             HStack(alignment: .bottom, spacing: 10) {
-                HStack(alignment: .bottom, spacing: Self.spacing) {
-                    ForEach(Array(items.enumerated()), id: \.element) { index, item in
-                        let scale = layout.scales[index]
-                        let lift = DockMath.lift(scale: scale, maxScale: Self.maxScale, maxLift: Self.maxLift)
-                        dockButton(
-                            item: item,
-                            index: index,
-                            scale: scale,
-                            lift: lift,
-                            isHovered: effectiveHoveredIndex == index
-                        )
-                    }
-                }
-                .padding(.vertical, 2)
-                .contentShape(Rectangle())
-                .onContinuousHover { phase in
-                    guard !reduceMotion, NSApp.isActive else { return }
-                    switch phase {
-                    case .active(let location):
-                        hoverExitTask?.cancel()
-                        let nextHover = nearestIndex(x: location.x, scales: layout.scales)
-                        if pointerX == nil {
-                            Motion.perform(reduceMotion, Motion.dockLens) {
-                                pointerX = location.x
-                                hoveredIndex = nextHover
-                                suppressTooltipDelay = true
-                            }
-                        } else {
-                            withAnimation(.interactiveSpring(response: 0.10, dampingFraction: 0.88)) {
-                                pointerX = location.x
-                                hoveredIndex = nextHover
-                            }
+                Group {
+                    if GlassSupport.isLiquid, #available(macOS 26.0, *) {
+                        GlassMorphContainer(spacing: 20, namespace: activeLens) {
+                            dockButtons(items: items, layout: layout, effectiveHoveredIndex: effectiveHoveredIndex)
                         }
-                    case .ended:
-                        schedulePointerReset()
+                    } else {
+                        dockButtons(items: items, layout: layout, effectiveHoveredIndex: effectiveHoveredIndex)
                     }
                 }
 
@@ -155,6 +127,46 @@ struct OpticalDock: View {
         .onDisappear(perform: stopWatchingForKeyboardNavigation)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Navigation Dock")
+    }
+
+    private func dockButtons(items: [NavItem], layout: (scales: [CGFloat], totalWidth: CGFloat), effectiveHoveredIndex: Int?) -> some View {
+        HStack(alignment: .bottom, spacing: Self.spacing) {
+            ForEach(Array(items.enumerated()), id: \.element) { index, item in
+                let scale = layout.scales[index]
+                let lift = DockMath.lift(scale: scale, maxScale: Self.maxScale, maxLift: Self.maxLift)
+                dockButton(
+                    item: item,
+                    index: index,
+                    scale: scale,
+                    lift: lift,
+                    isHovered: effectiveHoveredIndex == index
+                )
+            }
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+        .onContinuousHover { phase in
+            guard !reduceMotion, NSApp.isActive else { return }
+            switch phase {
+            case .active(let location):
+                hoverExitTask?.cancel()
+                let nextHover = nearestIndex(x: location.x, scales: layout.scales)
+                if pointerX == nil {
+                    Motion.perform(reduceMotion, Motion.dockLens) {
+                        pointerX = location.x
+                        hoveredIndex = nextHover
+                        suppressTooltipDelay = true
+                    }
+                } else {
+                    withAnimation(.interactiveSpring(response: 0.10, dampingFraction: 0.88)) {
+                        pointerX = location.x
+                        hoveredIndex = nextHover
+                    }
+                }
+            case .ended:
+                schedulePointerReset()
+            }
+        }
     }
 
     // MARK: Dock Plate Material
@@ -190,7 +202,7 @@ struct OpticalDock: View {
                 )
             }
         }
-        .shadow(color: .black.opacity(isOpaque ? 0.25 : 0.45), radius: 22, y: 10)
+        .elevated(.floating)
     }
 
     // MARK: Dock Items

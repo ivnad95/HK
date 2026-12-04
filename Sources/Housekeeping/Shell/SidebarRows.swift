@@ -11,6 +11,7 @@ struct SidebarRow: View {
     let onHover: (Bool) -> Void
     let action: () -> Void
     @State private var hovering = false
+    @FocusState private var isFocused: Bool
     @Environment(\.reduceMotionEffective) private var reduceMotion
 
     var body: some View {
@@ -70,7 +71,11 @@ struct SidebarRow: View {
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: selected)
             .pressable(lift: false, onHover: { inside in hovering = inside; onHover(inside) }) // M26 D3
+            .pressableScale(false)
+            .focusRing(style.accent, isFocused: isFocused)
+            .magneticHover(hovering, offset: CGSize(width: hovering ? 2 : 0, height: 0))
             .contentShape(.focusEffect, Capsule(style: .continuous)) // the keyboard focus ring follows the row
+            .focused($isFocused)
         }
         .buttonStyle(.plain)
         // No `.help`: the collapsed sidebar shows its own label at once, and the expanded one shows the name.

@@ -17,7 +17,7 @@ struct LensSizeBar: View {
             Capsule()
                 .fill(LinearGradient(colors: [color.opacity(0.55), color.opacity(0.95)], startPoint: .leading, endPoint: .trailing))
                 .frame(width: shown || reduceMotion ? width : 2)
-                .shadow(color: color.opacity(0.35), radius: 3)
+                .elevated(.rest, tint: color)
                 .animation(reduceMotion ? nil : Motion.spring, value: fraction)
         }
         .frame(height: height)
@@ -34,6 +34,7 @@ struct LensRowHighlight: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Metrics.rowRadius, style: .continuous)
         shape.fill(fill).overlay(shape.strokeBorder(fill, lineWidth: 0.5))
+            .elevated(.rest)
     }
 }
 

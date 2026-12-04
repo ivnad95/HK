@@ -191,34 +191,46 @@ struct RootView: View {
     }
 
     private var content: some View {
-        let module = model.selectedModule
+        let destination = currentDestination
+        let isModule = if case .module = destination { true } else { false }
         return ZStack {
-            if model.showingUtilities {
-                UtilitiesView().transition(.blurFade)
-            } else if model.showingHistory {
-                HistoryView().transition(.blurFade)
-            } else if model.showingSettings {
-                SettingsView(embedded: true).transition(.blurFade)
-            } else if model.showingHome {
-                HomeView().transition(.blurFade)
-            } else {
-                // Seen modules come back without their entrance springs; the tree is new (`.id`) so `onAppear`
-                // runs after this body read `seenModules`, and the environment holds for the tree's whole life.
+            ForEach(model.mountedModules, id: \.self) { module in
                 ModuleRouter(module: module)
                     .environment(\.animateEntrance, !model.seenModules.contains(module))
-                    .onAppear { model.seenModules.insert(module) }
-#if HOUSEKEEPER_DEV
-                    .onDisappear { ModuleSwitchBench.treeGone(module) } // inside `.id`, so it goes with the tree
-#endif
-                    .id(module)
-                    .transition(.moduleFade)
+                    .onAppear {
+                        model.seenModules.insert(module)
+                        model.touchMountedModule(module)
+                    }
+                    .opacity(destination == .module(module) ? 1 : 0)
+                    .allowsHitTesting(destination == .module(module))
+                    // A parked tree keeps its state, but nothing in it may take focus, press or key equivalents.
+                    .disabled(destination != .module(module))
+                    .accessibilityHidden(destination != .module(module))
+                    .zIndex(destination == .module(module) ? 1 : 0)
+            }
+            if !isModule {
+                Group {
+                    switch destination {
+                    case .utilities: UtilitiesView()
+                    case .history: HistoryView()
+                    case .settings: SettingsView(embedded: true)
+                    default: HomeView()
+                    }
+                }
+                .id(destination)
+                .transition(reduceMotion ? .opacity : .screenSwitch)
+                .zIndex(2)
             }
         }
-        .animation(reduceMotion ? nil : Motion.module, value: model.selectedModule)
-        .animation(reduceMotion ? nil : Motion.screen, value: model.showingHome)
-        .animation(reduceMotion ? nil : Motion.screen, value: model.showingUtilities)
-        .animation(reduceMotion ? nil : Motion.screen, value: model.showingHistory)
-        .animation(reduceMotion ? nil : Motion.screen, value: model.showingSettings)
+        .animation(reduceMotion ? nil : Motion.screen, value: destination)
+    }
+
+    private var currentDestination: ShellDestination {
+        if model.showingUtilities { return .utilities }
+        if model.showingHistory { return .history }
+        if model.showingSettings { return .settings }
+        if model.showingHome { return .home }
+        return .module(model.selectedModule)
     }
 }
 
