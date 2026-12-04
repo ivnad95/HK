@@ -16,6 +16,12 @@ HouseKeeper Free is a native macOS cleaner. It shows what it finds before you ch
 
 Full Disk Access is optional. Without it, protected locations can be skipped. Emptying the Trash is a separate, permanent action; check its contents first.
 
+## If installation or Full Disk Access is blocked
+
+- **The DMG won't open or macOS says the app is damaged:** Do not disable macOS protections. The universal DMG is an optional, non-notarised preview. Use the [build-from-source installation](../README.md#build-from-source) to create and install the Free app locally. You need Xcode 26 with the macOS 26 SDK to build it.
+- **HouseKeeper isn't in Applications after running the Terminal block:** The block stops at the first error. Check the first error above the final prompt. The app should be at `/Applications/Housekeeper.app` only after the build and signature check succeed.
+- **Full Disk Access is on but HouseKeeper still shows it as off:** Quit HouseKeeper with **⌘Q**. In **System Settings → Privacy & Security → Full Disk Access**, make sure the enabled entry is the copy in **Applications**, not a copy in Downloads, a mounted DMG or a development build. Reopen the app from **Applications**, then go to **HouseKeeper → Settings → General → Full Disk Access → Check Again**. If the status still disagrees, expand **What was checked** and note the results. You can keep using Free features that don't require access to protected locations. See [Apple's Full Disk Access guidance](https://support.apple.com/guide/mac-help/mchl211c911f/mac).
+
 ## Report a problem or contribute
 
 - [Open an issue](https://github.com/ivnad95/HK/issues/new) with your macOS version, Intel or Apple silicon, the app build or source commit, and the steps to reproduce. Remove private paths, account information, and licence keys from screenshots and logs.
