@@ -21,6 +21,8 @@ final class ReleaseUpdatesModel {
     let installed: InstalledVersion?
     let system: SystemVersion
     private(set) var status: Status
+    private(set) var autoCheck = false
+    private(set) var lastCheck: Date?
     /// True while the running check was started by the daily schedule rather than a click.
     private(set) var checkIsAutomatic = false
 
@@ -28,7 +30,11 @@ final class ReleaseUpdatesModel {
     @ObservationIgnored private let checker: ReleaseChecker
     @ObservationIgnored private let store: ReleaseCheckStore
     @ObservationIgnored private var notifyingBuild: Int?
-    @ObservationIgnored private let notifiedKey = "HouseKeeper.Free.lastNotifiedBuild.v1"
+    private enum Preference {
+        static let optIn = "HouseKeeper.Free.notifyAboutUpdates.v1"
+        static let lastCheck = "HouseKeeper.Free.lastUpdateCheck.v1"
+        static let lastNotified = "HouseKeeper.Free.lastNotifiedBuild.v1"
+    }
     @ObservationIgnored private var scheduleTask: Task<Void, Never>?
 #if HOUSEKEEPER_DEV
     /// Development builds only (HK_ROOT set): `HK_UPDATE_AUTOPILOT=check` runs one check at launch for screenshots.
@@ -54,6 +60,8 @@ final class ReleaseUpdatesModel {
         screenshotStep = roots.isOverridden ? ProcessInfo.processInfo.environment["HK_UPDATE_AUTOPILOT"] : nil
 #endif
         status = .notConfigured
+        autoCheck = UserDefaults.standard.bool(forKey: Preference.optIn)
+        lastCheck = UserDefaults.standard.object(forKey: Preference.lastCheck) as? Date
         status = initialStatus()
         if case .invalid(let reason) = location {
             Self.log.error("update feed address rejected: \(reason, privacy: .public)")
@@ -69,8 +77,6 @@ final class ReleaseUpdatesModel {
 
     var isChecking: Bool { status == .checking }
     var canCheckNow: Bool { isConfigured }
-    var lastCheck: Date? { host?.settings.lastUpdateCheck }
-    var autoCheck: Bool { host?.settings.autoCheckUpdates ?? false }
     var storageError: String? { store.lastError }
     var notificationPermissionDenied: Bool { host?.companion?.notifications.authorization == .denied }
     func openNotificationSettings() { host?.companion?.notifications.openSystemSettings() }
@@ -109,7 +115,8 @@ final class ReleaseUpdatesModel {
     }
 
     func setAutoCheck(_ on: Bool) {
-        host?.updateSettings { $0.autoCheckUpdates = on }
+        autoCheck = on
+        UserDefaults.standard.set(on, forKey: Preference.optIn)
         Self.log.notice("automatic update checks \(on ? "on" : "off", privacy: .public)")
         if on {
             Task {
@@ -134,7 +141,8 @@ final class ReleaseUpdatesModel {
         checkIsAutomatic = false
         let now = Date()
         // Every finished attempt counts, so automatic checks stay at most daily even while offline.
-        host?.updateSettings { $0.lastUpdateCheck = now }
+        lastCheck = now
+        UserDefaults.standard.set(now, forKey: Preference.lastCheck)
         switch result {
         case .notConfigured:
             status = .notConfigured
@@ -193,14 +201,14 @@ final class ReleaseUpdatesModel {
         guard location == .remote(FreeGitHubReleaseFeed.endpoint), autoCheck,
               FreeGitHubReleaseFeed.permitsDetailsURL(release.downloadURL),
               let build = FreeGitHubReleaseFeed.buildNumber(release.build),
-              build > UserDefaults.standard.integer(forKey: notifiedKey), notifyingBuild == nil,
+              build > UserDefaults.standard.integer(forKey: Preference.lastNotified), notifyingBuild == nil,
               let notifications = host?.companion?.notifications else { return }
         notifyingBuild = build
         defer { notifyingBuild = nil }
         await notifications.refreshAuthorization()
         guard autoCheck else { return }
         if await notifications.postFreeUpdateNotification(version: release.version, build: build) {
-            UserDefaults.standard.set(build, forKey: notifiedKey)
+            UserDefaults.standard.set(build, forKey: Preference.lastNotified)
         }
     }
 
