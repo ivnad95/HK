@@ -71,7 +71,7 @@ struct SettingsView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Metrics.pair) {
                 Text("Settings").font(TypeScale.display).accessibilityAddTraits(.isHeader)
-                Text("Manage your preferences, permissions and HouseKeeper licence.")
+                Text("Manage your preferences and permissions, and explore HouseKeeper Pro.")
                     .font(TypeScale.caption).foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -155,6 +155,7 @@ private struct GeneralSettings: View {
 
     var body: some View {
         VStack(spacing: Metrics.card) {
+            GetProSettingsCard()
             SettingsCard("General") {
                 SettingsToggle("Reduce motion",
                                detail: "Reduces interface transitions. Scanning and progress indicators remain animated.",
@@ -179,6 +180,30 @@ private struct GeneralSettings: View {
                 SettingsRow("Data folder") {
                     Text(Format.path(model.roots.appData.path, roots: model.roots))
                         .font(TypeScale.caption).foregroundStyle(Palette.secondary).textSelection(.enabled)
+                }
+            }
+        }
+    }
+}
+
+/// Free links to the public Pro page. It does not handle checkout or licence activation.
+private struct GetProSettingsCard: View {
+    private static let proURL = URL(string: "https://housekeeper-mac.pages.dev/#pro")
+
+    var body: some View {
+        if let destination = Self.proURL {
+            SettingsCard("HouseKeeper Pro") {
+                SettingsRow(
+                    "Optional upgrade",
+                    detail: "Your Free app stays free. See what’s included and check current purchase options on the HouseKeeper website."
+                ) {
+                    Link(destination: destination) {
+                        Label("Get HouseKeeper Pro", systemImage: "arrow.up.right")
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .accessibilityHint("Opens the HouseKeeper website in your browser")
+                    .accessibilityIdentifier("settings.getHouseKeeperPro")
                 }
             }
         }
