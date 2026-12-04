@@ -1,0 +1,27 @@
+name: Verify Free update settings and release notifications
+on:
+  push:
+    branches: [verify-free-release-notifications]
+    paths: ['.github/workflows/verify-free-release-notifications.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'ivnad95/HK'
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1b7cf9ee0a42bce846e73c8fef02e110b0d44931
+          persist-credentials: false
+      - name: Verify exact Free commit and build app
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '1b7cf9ee0a42bce846e73c8fef02e110b0d44931'
+          swift build
+      - name: Test the GitHub release protocol and existing updater
+        run: |
+          set -euo pipefail
+          swift test --no-parallel --filter 'FreeGitHubReleaseFeedTests|UpdatesCheckTests|UpdatesFetchTests'
+          swift test --no-parallel
