@@ -1,0 +1,31 @@
+name: Validate Free universal DMG (staging)
+on:
+  push:
+    branches: [verify-free-dmg]
+permissions:
+  contents: read
+concurrency:
+  group: staging-free-dmg-validation
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and test
+        run: |
+          xcodebuild -version
+          swift --version
+          xcrun --sdk macosx --show-sdk-version | grep -E '^26\.'
+          swift build
+          swift test --no-parallel --filter UpdatesFetchTests
+          swift test --no-parallel
+      - name: Build and inspect both architectures
+        run: |
+          scripts/dmg.sh
+          lipo -archs build/Housekeeper.app/Contents/MacOS/Housekeeper
+          lipo -archs build/Housekeeper.app/Contents/MacOS/HousekeepingHelper
+          shasum -a 256 build/Housekeeper.dmg
