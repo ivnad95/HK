@@ -30,6 +30,8 @@ final class ModuleFlow {
     /// Called whenever there's a new or changed result (a scan finished, or items moved to the Trash were
     /// dropped); not when Done clears it. AppModel uses it for the sidebar's badge.
     var onResultChange: (@MainActor (ModuleResult) -> Void)?
+    /// Called only for a current scanner's final result, never for progress, restored data or cancelled work.
+    var onScanCompleted: (@MainActor () -> Void)?
     var selection: Set<String> = [] {
         didSet {
             if let selectionConstraint {
@@ -117,6 +119,7 @@ final class ModuleFlow {
             } else {
                 self.show(result)
             }
+            if !result.isPartial { self.onScanCompleted?() }
         }
     }
 
