@@ -199,11 +199,18 @@ private struct LeftoversOfferSetting: View {
                 }))
             switch model.applications?.trashOffer.state {
             case .needsPermission?:
-                HStack {
-                    Text("Housekeeper can't see the Trash without Full Disk Access.")
+                VStack(alignment: .leading, spacing: Metrics.compact) {
+                    Text("This copy of Housekeeper can’t read the Trash. If Full Disk Access is already on, quit and reopen the same copy, then check again.")
                         .font(TypeScale.caption).foregroundStyle(Palette.warning)
-                    Button("Open System Settings") { model.openFullDiskAccessSettings() }
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Button("Open System Settings") { model.openFullDiskAccessSettings() }
+                            .buttonStyle(SecondaryButtonStyle())
+                        Button("Check Trash Access Again") {
+                            model.applications?.trashOffer.apply(enabled: model.settings.offerLeftoversOnTrash)
+                        }
                         .buttonStyle(SecondaryButtonStyle())
+                    }
                 }
             case .unavailable(let reason)?:
                 Text("The Trash can't be watched: \(reason)").font(TypeScale.caption).foregroundStyle(Palette.warning)
