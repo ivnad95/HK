@@ -1,0 +1,30 @@
+name: Verify portable Free installation and Pro discovery
+on:
+  push:
+    branches: [verify-free-permissions-pro-portable]
+    paths: ['.github/workflows/verify-free-permissions-pro-portable.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'ivnad95/HK'
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 76426e984a22110af3f5901e8a38a74d0edcd6bc
+          persist-credentials: false
+      - name: Test the exact Free candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '76426e984a22110af3f5901e8a38a74d0edcd6bc'
+          swift test --no-parallel --filter 'HelperRegistrationMessageTests|ApplicationsUninstallTests'
+          swift test --no-parallel
+      - name: Build and verify the universal Free package
+        run: |
+          set -euo pipefail
+          scripts/dmg.sh
+          codesign --verify --deep --strict --verbose=2 build/Housekeeper.app
+          lipo -archs build/Housekeeper.app/Contents/MacOS/Housekeeper
+          lipo -archs build/Housekeeper.app/Contents/MacOS/HousekeepingHelper
