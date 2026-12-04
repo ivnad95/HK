@@ -122,13 +122,24 @@ public struct ReleaseChecker: Sendable {
         }
         do {
             let data = try await fetcher.fetch(location)
-            let latest = try parse(data)
-            let verdict = ReleaseVerdict.judge(latest, installed: installed, system: system)
+            let latest: ReleaseInfo
+            let verdict: ReleaseVerdict
+            if location == .remote(FreeGitHubReleaseFeed.endpoint) {
+                latest = try FreeGitHubReleaseFeed.parse(data)
+                guard let compared = FreeGitHubReleaseFeed.judge(latest, installed: installed, system: system) else {
+                    return .failed("This copy has no valid Free build number, so releases can't be compared.")
+                }
+                verdict = compared
+            } else {
+                latest = try parse(data)
+                verdict = ReleaseVerdict.judge(latest, installed: installed, system: system)
+            }
             coreLog.notice("update check: feed offers \(latest.version, privacy: .public), running \(installed.display, privacy: .public)")
             return .verdict(verdict)
         } catch {
-            coreLog.error("update check failed: \(error.description, privacy: .public)")
-            return .failed(error.description)
+            let reason = String(describing: error)
+            coreLog.error("update check failed: \(reason, privacy: .public)")
+            return .failed(reason)
         }
     }
 

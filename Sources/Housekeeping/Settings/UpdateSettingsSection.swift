@@ -1,7 +1,7 @@
 import HousekeepingCore
 import SwiftUI
 
-/// Settings › General › Updates (M8). Checks for a newer version of Housekeeper on click, or at most daily when switched
+/// Settings › Updates (M8). Checks for a newer version of Housekeeper on click, or at most daily when switched
 /// on. Link out only: "Download" opens the release page in the browser; nothing is downloaded or installed.
 struct UpdateSettingsSection: View {
     @Environment(AppModel.self) private var model
@@ -13,7 +13,6 @@ struct UpdateSettingsSection: View {
 
 private struct UpdateSettingsContent: View {
     let updates: ReleaseUpdatesModel
-    @Environment(AppModel.self) private var model
     @Environment(\.reduceMotionEffective) private var reduceMotion
 
     var body: some View {
@@ -28,17 +27,19 @@ private struct UpdateSettingsContent: View {
             releaseCard
             SettingsHairline()
             VStack(alignment: .leading, spacing: Metrics.compact) {
-                SettingsToggle("Check for updates automatically",
-                               detail: updates.sparkle != nil
-                                   ? "Checks in the background. Sparkle verifies the signature and asks before downloading or installing."
-                                   : updates.isConfigured
-                                       ? "Once a day at most, while Housekeeper is running."
-                                       : "Available in builds that come with an update address.",
+                SettingsToggle("Notify me about Free updates",
+                               detail: updates.isConfigured
+                                   ? "Checks GitHub up to once a day while the app is open. You choose whether to download."
+                                   : "Available in a versioned HouseKeeper Free build.",
                                isOn: Binding(get: { updates.autoCheck }, set: { updates.setAutoCheck($0) }))
                     .disabled(!updates.isConfigured)
 #if HOUSEKEEPER_DEV
                     .background(ScreenshotReveal(isActive: updates.screenshotStep != nil))
 #endif
+                if updates.autoCheck && updates.notificationPermissionDenied {
+                    Button("Open macOS notification settings") { updates.openNotificationSettings() }
+                        .buttonStyle(SecondaryButtonStyle())
+                }
                 if let problem = updates.storageError {
                     Label(problem, systemImage: "exclamationmark.triangle")
                         .font(TypeScale.caption).foregroundStyle(Palette.warning)
@@ -67,10 +68,7 @@ private struct UpdateSettingsContent: View {
         guard let source = updates.feedSource else {
             return "Housekeeper never downloads or installs updates by itself."
         }
-        if updates.sparkle != nil {
-            return "Updates come from \(source) over HTTPS and are verified with Sparkle's Ed25519 signature. Installation always asks first."
-        }
-        return "A check reads one small file from \(source). Nothing about this Mac is sent, and Housekeeper never downloads or installs updates by itself: Download opens the page in your browser."
+        return "Checks use \(source) without an account. Release details open in your browser; HouseKeeper Free never downloads or installs an update automatically."
     }
 }
 
@@ -97,10 +95,14 @@ private struct UpdateStatusRow: View {
                 .accessibilityElement(children: .combine)
             Spacer(minLength: 12)
             if updates.isChecking {
-                WorkingSpinner().accessibilityHidden(true) // the label beside it already reads "Checking for updates…"
+                if reduceMotion {
+                    Image(systemName: "hourglass").accessibilityHidden(true)
+                } else {
+                    WorkingSpinner().accessibilityHidden(true)
+                }
             }
             if updates.isConfigured {
-                Button("Check Now") { updates.checkNow() }
+                Button("Check for Updates") { updates.checkNow() }
                     .buttonStyle(SecondaryButtonStyle())
                     .disabled(updates.isChecking || !updates.canCheckNow)
                     .accessibilityHint("Asks the update server for the newest version")
@@ -130,16 +132,16 @@ private struct UpdateStatusRow: View {
                 detail = reason
             case .idle:
                 (symbol, tint, title) = ("arrow.triangle.2.circlepath", Palette.secondary, "Not checked yet")
-                detail = checked ?? "Check Now asks for the newest version."
+                detail = checked ?? "Check for Updates looks for a newer Free preview."
             case .checking:
                 (symbol, tint, title) = ("arrow.triangle.2.circlepath", Palette.amber,
                                          updates.checkIsAutomatic ? "Checking for updates (daily check)…" : "Checking for updates…")
                 detail = updates.feedSource.map { "Asking \($0)." } ?? "Asking the update server."
             case .upToDate(let latest):
                 (symbol, tint, title) = ("checkmark.seal", Palette.mint, "Housekeeper is up to date")
-                detail = "\(latest) is the newest version." + (checked.map { " \($0)" } ?? "")
+                detail = "No newer Free build was found (latest version \(latest))." + (checked.map { " \($0)" } ?? "")
             case .available(let release):
-                (symbol, tint, title) = ("arrow.down.circle", Palette.amber, "Version \(release.version) is available")
+                (symbol, tint, title) = ("arrow.down.circle", Palette.amber, "Version \(release.version), build \(release.build ?? "—") is available")
                 detail = checked ?? "Found by the last check."
             case .needsNewerSystem(let release, let required):
                 (symbol, tint, title) = ("desktopcomputer.trianglebadge.exclamationmark", Palette.warning,

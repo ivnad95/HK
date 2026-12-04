@@ -2,9 +2,7 @@ import AppKit
 import HousekeepingCore
 import os
 
-/// Update checks for Housekeeper itself (SPEC §2.9 "auto-update", default #5). Link out only: a check reads
-/// the JSON feed named by `HKUpdateFeedURL`, and "Download" opens the release page in the browser. Nothing is
-/// ever downloaded or installed by the app.
+/// Manual updates for the public Free preview channel. No Sparkle install path is enabled in Free.
 @MainActor @Observable
 final class ReleaseUpdatesModel {
     enum Status: Equatable {
@@ -29,7 +27,8 @@ final class ReleaseUpdatesModel {
     @ObservationIgnored private weak var host: AppModel?
     @ObservationIgnored private let checker: ReleaseChecker
     @ObservationIgnored private let store: ReleaseCheckStore
-    let sparkle: SparkleUpdateController?
+    @ObservationIgnored private var notifyingBuild: Int?
+    @ObservationIgnored private let notifiedKey = "HouseKeeper.Free.lastNotifiedBuild.v1"
     @ObservationIgnored private var scheduleTask: Task<Void, Never>?
 #if HOUSEKEEPER_DEV
     /// Development builds only (HK_ROOT set): `HK_UPDATE_AUTOPILOT=check` runs one check at launch for screenshots.
@@ -39,21 +38,22 @@ final class ReleaseUpdatesModel {
 
     init(roots: Roots, host: AppModel, bundle: Bundle = .main) {
         self.host = host
-        location = ReleaseFeedLocation.resolve(infoValue: bundle.object(forInfoDictionaryKey: ReleaseFeedLocation.infoKey),
-                                               roots: roots)
-        installed = InstalledVersion.from(infoDictionary: bundle.infoDictionary)
+        let version = InstalledVersion.from(infoDictionary: bundle.infoDictionary)
+        installed = version
+        let publicLocation: ReleaseFeedLocation = version == nil ? .notConfigured : .remote(FreeGitHubReleaseFeed.endpoint)
+#if HOUSEKEEPER_DEV
+        let fixture = ReleaseFeedLocation.resolve(infoValue: nil, roots: roots)
+        if case .local = fixture { location = fixture } else { location = publicLocation }
+#else
+        location = publicLocation
+#endif
         system = .current
         checker = ReleaseChecker(fetcher: ReleaseFeedFetcher(roots: roots))
-        store = ReleaseCheckStore(roots: roots)
+        store = ReleaseCheckStore(fileURL: roots.appData.appendingPathComponent("free-update-check-v1.json"))
 #if HOUSEKEEPER_DEV
         screenshotStep = roots.isOverridden ? ProcessInfo.processInfo.environment["HK_UPDATE_AUTOPILOT"] : nil
 #endif
         status = .notConfigured
-        if let configuration = SparkleUpdateConfiguration(info: bundle.infoDictionary) {
-            sparkle = SparkleUpdateController(configuration: configuration, automatic: host.settings.autoCheckUpdates)
-        } else {
-            sparkle = nil
-        }
         status = initialStatus()
         if case .invalid(let reason) = location {
             Self.log.error("update feed address rejected: \(reason, privacy: .public)")
@@ -62,20 +62,21 @@ final class ReleaseUpdatesModel {
 
     var isConfigured: Bool {
         switch location {
-        case .notConfigured, .invalid: sparkle != nil
+        case .notConfigured, .invalid: false
         default: true // .remote (and .local in development builds)
         }
     }
 
     var isChecking: Bool { status == .checking }
-    var canCheckNow: Bool { sparkle?.canCheckForUpdates ?? isConfigured }
-    var lastCheck: Date? { sparkle?.lastUpdateCheck ?? host?.settings.lastUpdateCheck }
+    var canCheckNow: Bool { isConfigured }
+    var lastCheck: Date? { host?.settings.lastUpdateCheck }
     var autoCheck: Bool { host?.settings.autoCheckUpdates ?? false }
     var storageError: String? { store.lastError }
+    var notificationPermissionDenied: Bool { host?.companion?.notifications.authorization == .denied }
+    func openNotificationSettings() { host?.companion?.notifications.openSystemSettings() }
 
     /// What the Settings caption names as the source of the feed.
     var feedSource: String? {
-        if let sparkle { return sparkle.feedHost }
         switch location {
         case .remote(let url): return url.host
 #if HOUSEKEEPER_DEV
@@ -89,15 +90,11 @@ final class ReleaseUpdatesModel {
 
     /// "Check Now" (an explicit click): always runs when configured.
     func checkNow() {
-        if let sparkle { sparkle.checkNow() } else { Task { await check(automatic: false) } }
+        Task { await check(automatic: false) }
     }
 
     /// Starts the daily schedule: checks when switched on and due, re-evaluated every hour while running.
     func startSchedule() {
-        if let sparkle {
-            sparkle.start()
-            return
-        }
 #if HOUSEKEEPER_DEV
         if screenshotStep == "check" { checkNow() }
 #endif
@@ -114,29 +111,27 @@ final class ReleaseUpdatesModel {
     func setAutoCheck(_ on: Bool) {
         host?.updateSettings { $0.autoCheckUpdates = on }
         Self.log.notice("automatic update checks \(on ? "on" : "off", privacy: .public)")
-        if let sparkle {
-            sparkle.setAutomatic(on)
-        } else if on {
-            Task { await checkIfDue() }
+        if on {
+            Task {
+                await host?.companion?.notifications.requestIfNeeded()
+                if case .available(let release) = status { await notifyIfNeeded(release) }
+                await checkIfDue()
+            }
         }
     }
 
     func checkIfDue() async {
-        guard sparkle == nil else { return }
         guard isConfigured, ReleaseCheckSchedule.isDue(autoCheck: autoCheck, lastCheck: lastCheck) else { return }
         await check(automatic: true)
     }
 
     func check(automatic: Bool) async {
-        if let sparkle {
-            sparkle.checkNow()
-            return
-        }
         guard isConfigured, !isChecking else { return }
         Self.log.notice("\(automatic ? "automatic" : "manual", privacy: .public) update check started")
         checkIsAutomatic = automatic
         status = .checking
         let result = await checker.check(location, installed: installed, system: system)
+        checkIsAutomatic = false
         let now = Date()
         // Every finished attempt counts, so automatic checks stay at most daily even while offline.
         host?.updateSettings { $0.lastUpdateCheck = now }
@@ -149,18 +144,20 @@ final class ReleaseUpdatesModel {
             store.save(ReleaseCheckRecord(checkedAt: now, latest: verdict.release))
             status = Self.status(for: verdict)
             if case .available(let release) = verdict {
-                host?.handleUpdateAvailable(release)
+                host?.availableUpdate = release
+                await notifyIfNeeded(release)
+            } else {
+                host?.availableUpdate = nil
             }
         }
-        checkIsAutomatic = false
     }
 
     // MARK: Link out
 
     /// Opens the release's download page in the browser (an explicit click). HTTPS only, checked again here.
     func openDownload(_ release: ReleaseInfo) {
-        guard ReleaseFeedFetcher.allowsRedirect(to: release.downloadURL) else {
-            Self.log.error("download link refused: not https")
+        guard FreeGitHubReleaseFeed.permitsDetailsURL(release.downloadURL) else {
+            Self.log.error("download link refused: outside the public HouseKeeper Free preview channel")
             return
         }
         Self.log.notice("opening the download page for \(release.version, privacy: .public)")
@@ -170,7 +167,6 @@ final class ReleaseUpdatesModel {
     // MARK: Helpers
 
     private func initialStatus() -> Status {
-        if sparkle != nil { return .idle }
         switch location {
         case .notConfigured: return .notConfigured
         case .invalid(let reason): return .misconfigured(reason)
@@ -180,16 +176,31 @@ final class ReleaseUpdatesModel {
     }
 
     /// Reads the record of the last check off the main thread and shows its verdict, unless a check has run since
-    /// or the feed isn't configured. `update-check.json` is not decoded before the first window is on screen (M26).
+    /// or the feed isn't configured. `free-update-check-v1.json` is not decoded before the first window is on screen (M26).
     func adoptCachedRecord() async {
-        guard sparkle == nil, status == .idle, let installed else { return }
+        guard location == .remote(FreeGitHubReleaseFeed.endpoint), status == .idle, let installed else { return }
         let store = store
         let record = await Task.detached(priority: .utility) { store.preload(); return store.record }.value
-        guard status == .idle, let record else { return }
-        let verdict = ReleaseVerdict.judge(record.latest, installed: installed, system: system)
+        guard status == .idle, let record,
+              let verdict = FreeGitHubReleaseFeed.judge(record.latest, installed: installed, system: system) else { return }
         status = Self.status(for: verdict)
         if case .available(let release) = verdict {
-            host?.handleUpdateAvailable(release)
+            host?.availableUpdate = release
+        }
+    }
+
+    private func notifyIfNeeded(_ release: ReleaseInfo) async {
+        guard location == .remote(FreeGitHubReleaseFeed.endpoint), autoCheck,
+              FreeGitHubReleaseFeed.permitsDetailsURL(release.downloadURL),
+              let build = FreeGitHubReleaseFeed.buildNumber(release.build),
+              build > UserDefaults.standard.integer(forKey: notifiedKey), notifyingBuild == nil,
+              let notifications = host?.companion?.notifications else { return }
+        notifyingBuild = build
+        defer { notifyingBuild = nil }
+        await notifications.refreshAuthorization()
+        guard autoCheck else { return }
+        if await notifications.postFreeUpdateNotification(version: release.version, build: build) {
+            UserDefaults.standard.set(build, forKey: notifiedKey)
         }
     }
 
