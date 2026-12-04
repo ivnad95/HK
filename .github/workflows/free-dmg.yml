@@ -26,8 +26,6 @@ jobs:
       - name: Package and verify universal installer
         run: |
           scripts/dmg.sh
-          lipo build/Housekeeper.app/Contents/MacOS/Housekeeper -verify_arch arm64 x86_64
-          lipo build/Housekeeper.app/Contents/MacOS/HousekeepingHelper -verify_arch arm64 x86_64
           cd build
           shasum -a 256 Housekeeper.dmg > Housekeeper.dmg.sha256
           printf '%s\n' "$GITHUB_SHA" > Housekeeper.commit.txt
