@@ -139,7 +139,8 @@ This repository contains Housekeeper Free only. **Housekeeper Pro** is an option
 ## Support and contribute
 
 - [Report a bug](https://github.com/ivnad95/HK/issues/new) or [star the repository](https://github.com/ivnad95/HK) if it helped.
-- [Enquire about sponsorship](mailto:info@hubseo.dev?subject=Sponsor%20Housekeeper) or [request one-off donation details](mailto:info@hubseo.dev?subject=One-off%20Housekeeper%20donation). See also the [support section](https://housekeeper-mac.pages.dev/#support-project).
+- [Support HouseKeeper Free with a one-off contribution](https://buy.stripe.com/9B66oI3SZ2q1bAycOHa7C00). Choose your amount at checkout. This is voluntary, does not renew, and does not include a Pro licence.
+- [Ask about business sponsorship](mailto:info@hubseo.dev?subject=Sponsor%20Housekeeper). Business sponsorship is arranged separately.
 - Before submitting a fix, read [CONTRIBUTING.md](CONTRIBUTING.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Forks and pull requests must stay non-commercial; mark unofficial builds as unofficial.
 - For a security issue or exposed credential, email [info@hubseo.dev](mailto:info@hubseo.dev) privately instead of opening an issue.
 
