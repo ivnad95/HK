@@ -94,18 +94,28 @@ Open **Terminal**, paste this entire block, and press **Return**. The first buil
   codesign --verify --deep --strict build/Housekeeper.app
   ditto build/Housekeeper.app "$app"
   codesign --verify --deep --strict "$app"
-  open "$app"
+  printf 'Installed at %s\n' "$app"
 )
 ```
 
-When the command finishes, **HouseKeeper opens from Applications**. You can launch it from Applications next time. Full Disk Access is optional; if you enable it, choose the copy in Applications and reopen it.
+Once Terminal prints **Installed at /Applications/Housekeeper.app**, open HouseKeeper from Applications. **Installation and first launch are separate checks.** The local build has an ad-hoc signature, not an Apple Developer ID signature or notarisation. Passing `codesign --verify` checks the bundle's signature integrity; it does not mean macOS will allow the app to launch.
+
+If macOS says **“Apple could not verify ‘Housekeeper.app’ is free of malware”**, don’t rerun the installer over the existing copy. Leave macOS protections on. To diagnose the installed copy without changing it, run:
+
+```sh
+app=/Applications/Housekeeper.app
+codesign --verify --deep --strict --verbose=2 "$app"
+spctl --assess --type execute --verbose=4 "$app"
+```
+
+Include those results and your macOS version in a bug report. Full Disk Access does not resolve this first-launch warning.
 
 For setup and troubleshooting, see [Getting started](docs/Getting-Started.md). For running the test suite, see [Contributing](CONTRIBUTING.md).
 
 <details>
 <summary>Optional: universal DMG preview</summary>
 
-The [Free prerelease](https://github.com/ivnad95/HK/releases/tag/free-preview-0600598) includes a DMG for Intel and Apple silicon and its SHA-256 checksum. It is not notarised, so macOS may block it. If that happens, use the install steps above. Do not disable macOS protections.
+The [Free prerelease](https://github.com/ivnad95/HK/releases/tag/free-preview-0600598) includes a DMG for Intel and Apple silicon and its SHA-256 checksum. It is not notarised, so macOS may block it. Building from source creates a local copy; it is not a notarised installer either. Do not disable macOS protections.
 
 </details>
 
