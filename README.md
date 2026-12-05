@@ -7,7 +7,7 @@
 <p align="center"><strong>Reclaim space on your Mac. See what changes first.</strong></p>
 
 <p align="center">
-  A native macOS cleaner for storage, duplicate files and app leftovers.<br>
+  A free CleanMyMac alternative for macOS focused on storage cleanup, duplicate files and app leftovers.<br>
   Review what it finds, choose what to move to the Trash, and undo supported moves.
 </p>
 
@@ -53,6 +53,10 @@
 </p>
 
 </details>
+
+## Looking for a free CleanMyMac alternative?
+
+HouseKeeper Free is a native macOS disk space analyser and duplicate file finder. Use it to see which folders take up space, review large files, or inspect leftovers from apps you no longer use. It is an independent tool, not affiliated with MacPaw. The public source is available for non-commercial use under the [HouseKeeper Free licence](LICENSE).
 
 ## What you can do
 
