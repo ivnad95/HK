@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  "Get HouseKeeper Pro" in the Free app (merged into Info.plist by scripts/bundle.sh).
+  HKProPurchaseURL: the https page where Pro is sold. Empty on purpose: the Free app then shows only the
+  enquiry and licence-help links, as before. Set it once the Pro installer is signed and sales are open.
+  The app opens it in the browser with ?src=free&v=<version>; the app itself sends no request.
+-->
+<plist version="1.0">
+<dict>
+	<key>HKProPurchaseURL</key>
+	<string></string>
+</dict>
+</plist>

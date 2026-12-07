@@ -57,7 +57,9 @@ struct HomeProCard: View {
 
 struct ProComparisonView: View {
     @Environment(\.dismiss) private var dismiss
-    // The shipped Free app never routes to checkout until Pro has a verified installer.
+    // Checkout stays off until a release sets HKProPurchaseURL (Resources/Info.d/40-pro-link.plist), which happens
+    // only once Pro has a verified installer. Until then only the enquiry links show.
+    private let purchaseURL = ProPurchaseLink.from(infoDictionary: Bundle.main.infoDictionary)
     private static let proEnquiries = URL(string: "mailto:info@hubseo.dev?subject=HouseKeeper%20Pro%20availability")!
     private static let licenceHelp = URL(string: "mailto:info@hubseo.dev?subject=HouseKeeper%20Pro%20licence%20help")!
 
@@ -85,12 +87,21 @@ struct ProComparisonView: View {
                     feature("Watchdog", "bell.badge",
                             "Catch new background items, permission changes and unusual storage growth.")
                     Divider()
-                    section("Interested in Pro?", "Pro is a separate edition. New purchases from this app are not open while we finish verifying the Pro installer.")
-                    Link(destination: Self.proEnquiries) {
-                        Label("Ask about Pro availability", systemImage: "envelope")
+                    if let purchaseURL {
+                        section("Get Pro", "Pro is a separate app with its own licence. The page shows the price and takes you to checkout in your browser. Your licence key and the Pro download arrive by email.")
+                        Link(destination: purchaseURL) {
+                            Label("Get HouseKeeper Pro", systemImage: "arrow.up.forward.app")
+                        }
+                        .buttonStyle(PrimaryButtonStyle())
+                        .accessibilityHint("Opens the HouseKeeper website in your browser")
+                    } else {
+                        section("Interested in Pro?", "Pro is a separate edition. New purchases from this app are not open while we finish verifying the Pro installer.")
+                        Link(destination: Self.proEnquiries) {
+                            Label("Ask about Pro availability", systemImage: "envelope")
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .accessibilityHint("Opens your email app with an enquiry you can choose to send")
                     }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .accessibilityHint("Opens your email app with an enquiry you can choose to send")
                     Divider()
                     section("Already have a licence?", "Open the separate HouseKeeper Pro app and enter the licence from your receipt in Settings → Pro. If you need help finding the key or installing Pro, contact support.")
                     Link(destination: Self.licenceHelp) {
