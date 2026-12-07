@@ -9,7 +9,7 @@ struct HistoryHeader: View {
     var body: some View {
         let month = model.totals(.month)
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(subtitle: subline(month), accent: Palette.mint, eyebrow: ("clock.arrow.circlepath", "History")) {
+            PageHeader(subtitle: subline(month), accent: Palette.mint, eyebrow: ("clock.arrow.circlepath", "Recovery Centre")) {
                 hero(month)
             } actions: {
                 let week = model.totals(.week)

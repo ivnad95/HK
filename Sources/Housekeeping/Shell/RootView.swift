@@ -39,9 +39,10 @@ struct RootView: View {
                     }
                     GeometryReader { geometry in
                         content
-                            .safeAreaPadding(.bottom, model.sidebarCollapsedByUser ? 16 : 96)
+                            .safeAreaPadding(.bottom, Self.dockInset(collapsed: model.sidebarCollapsedByUser))
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
                             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+                            .mask { Self.dockEdgeMask(collapsed: model.sidebarCollapsedByUser) }
                             .clipped()
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { areaHeight = $0 }
                     }
@@ -166,6 +167,22 @@ struct RootView: View {
 #else
         return systemReduceMotion || model.settings.reduceMotion
 #endif
+    }
+
+    /// Room kept clear for the dock below every screen.
+    static func dockInset(collapsed: Bool) -> CGFloat { collapsed ? 16 : 96 }
+
+    /// Content that scrolls past the dock's top edge fades out over a few points and is hidden below it, so text
+    /// never shows through the dock's glass (most visible in the macOS 14–25 fallback). Screens lay out above the
+    /// inset, so nothing at rest is affected.
+    static func dockEdgeMask(collapsed: Bool) -> some View {
+        let inset = dockInset(collapsed: collapsed)
+        let fade: CGFloat = min(14, inset)
+        return VStack(spacing: 0) {
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: fade)
+            Color.clear.frame(height: inset - fade)
+        }
     }
 
     @State private var contentHeight: CGFloat = 0
