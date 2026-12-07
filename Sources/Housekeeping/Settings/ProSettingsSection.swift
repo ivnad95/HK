@@ -6,18 +6,12 @@ import SwiftUI
 /// the licence. This tab lets someone buy Pro, then hands a pasted key to the Pro app (or points to its download).
 struct ProSettingsSection: View {
     @State private var showingComparison = false
-    @State private var keyInput = ""
+    @State private var handoff = ProHandoffState()
     @State private var proApp: URL?
     @State private var recipient: ProHandoff.Recipient = .none
-    @State private var notice: Notice?
 
     private let purchaseURL = ProPurchaseLink.from(infoDictionary: Bundle.main.infoDictionary)
     private let downloadURL = ProDownloadLink.from(infoDictionary: Bundle.main.infoDictionary)
-
-    private struct Notice: Equatable {
-        let text: String
-        let isProblem: Bool
-    }
 
     var body: some View {
         VStack(spacing: Metrics.card) {
@@ -86,7 +80,7 @@ struct ProSettingsSection: View {
                     .font(TypeScale.caption).foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: Metrics.compact) {
-                    TextField("HK-PRO-PAID-…", text: $keyInput)
+                    TextField("HK-PRO-PAID-…", text: $handoff.keyInput)
                         .textFieldStyle(.roundedBorder)
                         .autocorrectionDisabled()
                         .font(.system(.body, design: .monospaced))
@@ -95,14 +89,14 @@ struct ProSettingsSection: View {
                         .accessibilityIdentifier("settings.pro.key")
                     Button(recipient == .trusted ? "Continue in Pro" : "Continue", action: continueToPro)
                         .buttonStyle(PrimaryButtonStyle())
-                        .disabled(!ProHandoff.isLicenceKey(keyInput))
+                        .disabled(!ProHandoff.isLicenceKey(handoff.keyInput))
                         .accessibilityIdentifier("settings.pro.continue")
                 }
-                if !keyInput.isEmpty && !ProHandoff.isLicenceKey(keyInput) {
+                if !handoff.keyInput.isEmpty && !ProHandoff.isLicenceKey(handoff.keyInput) {
                     Text("That doesn't look like a Pro licence key. It starts with HK-PRO-PAID- or HK-PRO-GIFT-.")
                         .font(TypeScale.caption).foregroundStyle(Palette.secondary)
                 }
-                if let notice {
+                if let notice = handoff.notice {
                     Label(notice.text, systemImage: notice.isProblem ? "exclamationmark.triangle" : "checkmark.circle")
                         .font(TypeScale.caption)
                         .foregroundStyle(notice.isProblem ? Palette.warning : Palette.secondary)
@@ -114,26 +108,27 @@ struct ProSettingsSection: View {
 
     private func continueToPro() {
         refreshProApp()
-        switch ProHandoff.plan(key: keyInput, recipient: recipient, downloadURL: downloadURL) {
+        switch ProHandoff.plan(key: handoff.keyInput, recipient: recipient, downloadURL: downloadURL) {
         case .invalidKey:
-            notice = Notice(text: "Enter a licence key that starts with HK-PRO-PAID- or HK-PRO-GIFT-.", isProblem: true)
+            handoff.notice = .init(text: "Enter a licence key that starts with HK-PRO-PAID- or HK-PRO-GIFT-.", isProblem: true)
         case .openPro(let link):
-            if NSWorkspace.shared.open(link) {
-                keyInput = ""
-                notice = Notice(text: "Opened HouseKeeper Pro. Press Unlock Pro there to finish. Nothing was activated from here.", isProblem: false)
-            } else {
-                notice = Notice(text: "HouseKeeper Pro couldn't be opened. Your key is still here. Try again, or open Pro and enter the key from your licence email.", isProblem: true)
+            guard let proApp else { return }
+            // Open the link with the app whose signature was just checked, so LaunchServices can't hand it to another.
+            let state = handoff
+            NSWorkspace.shared.open([link], withApplicationAt: proApp, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+                let opened = error == nil
+                Task { @MainActor in state.finishOpeningPro(opened: opened) }
             }
         case .untrustedRecipient:
-            notice = Notice(text: "Your key wasn't sent: the app that handles Pro links isn't signed by HouseKeeper's developer. Open HouseKeeper Pro yourself and enter the key in its Settings → Pro.", isProblem: true)
+            handoff.notice = .init(text: "Your key wasn't sent: the app that handles Pro links isn't signed by HouseKeeper's developer. Open HouseKeeper Pro yourself and enter the key in its Settings → Pro.", isProblem: true)
         case .download(let url):
             if NSWorkspace.shared.open(url) {
-                notice = Notice(text: "Pro isn't installed on this Mac. The download page opened in your browser. After installing, open HouseKeeper Pro and enter your licence in its Settings → Pro.", isProblem: false)
+                handoff.notice = .init(text: "Pro isn't installed on this Mac. The download page opened in your browser. After installing, open HouseKeeper Pro and enter your licence in its Settings → Pro.", isProblem: false)
             } else {
-                notice = Notice(text: "The download page couldn't be opened. Use the installer link in your licence email.", isProblem: true)
+                handoff.notice = .init(text: "The download page couldn't be opened. Use the installer link in your licence email.", isProblem: true)
             }
         case .unavailable:
-            notice = Notice(text: "Pro isn't installed and its download isn't published here yet. Use the installer link in your licence email, then open HouseKeeper Pro and enter your licence in its Settings → Pro.", isProblem: true)
+            handoff.notice = .init(text: "Pro isn't installed and its download isn't published here yet. Use the installer link in your licence email, then open HouseKeeper Pro and enter your licence in its Settings → Pro.", isProblem: true)
         }
     }
 
@@ -169,5 +164,26 @@ struct ProSettingsSection: View {
                              handlerURL: app,
                              own: HelperCodeRequirement.identityOfRunningCode(),
                              ownURL: Bundle.main.bundleURL)
+    }
+}
+
+/// The key being typed and the last hand-off result. A class, so the hand-off's completion can update it.
+@MainActor @Observable
+final class ProHandoffState {
+    struct Notice: Equatable {
+        let text: String
+        let isProblem: Bool
+    }
+
+    var keyInput = ""
+    var notice: Notice?
+
+    func finishOpeningPro(opened: Bool) {
+        if opened {
+            keyInput = ""
+            notice = Notice(text: "Opened HouseKeeper Pro. Press Unlock Pro there to finish. Nothing was activated from here.", isProblem: false)
+        } else {
+            notice = Notice(text: "HouseKeeper Pro couldn't be opened. Your key is still here. Try again, or open Pro and enter the key from your licence email.", isProblem: true)
+        }
     }
 }
