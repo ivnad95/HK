@@ -85,10 +85,10 @@ struct PathGuardTests {
         try fx.file("~/Library/Application Support/Housekeeping/trash-ledger.json")
         try fx.file("~/Library/Caches/app.housekeeping.mac/cache.db")
         try fx.file("~/Library/Preferences/app.housekeeping.mac.plist")
-        expectDenied(fx, "/Applications/Housekeeper.app", within: "/Applications", rule: "Housekeeper app")
+        expectDenied(fx, "/Applications/Housekeeper.app", within: "/Applications", rule: "HouseKeeper app")
         expectDenied(fx, "/Applications/Housekeeper.app/Contents/MacOS/Housekeeper", within: "/Applications")
-        expectDenied(fx, "~/Library/Application Support/Housekeeping/trash-ledger.json", within: "~/Library", rule: "Housekeeper data")
-        expectDenied(fx, "~/Library/Caches/app.housekeeping.mac", within: "~/Library/Caches", rule: "Housekeeper data")
+        expectDenied(fx, "~/Library/Application Support/Housekeeping/trash-ledger.json", within: "~/Library", rule: "HouseKeeper data")
+        expectDenied(fx, "~/Library/Caches/app.housekeeping.mac", within: "~/Library/Caches", rule: "HouseKeeper data")
         expectDenied(fx, "~/Library/Preferences/app.housekeeping.mac.plist", within: "~/Library/Preferences")
     }
 
@@ -97,7 +97,7 @@ struct PathGuardTests {
         try fx.file("~/Library/Keychains/k", bytes: 1)
         try fx.file("~/Library/Application Support/Housekeeping/settings.json", bytes: 1)
         expectDenied(fx, "~/Library", within: "~")
-        expectDenied(fx, "~/Library/Application Support", within: "~/Library", rule: "Housekeeper data")
+        expectDenied(fx, "~/Library/Application Support", within: "~/Library", rule: "HouseKeeper data")
     }
 
     @Test func symlinkEscapingTheRootIsDenied() throws {

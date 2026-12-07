@@ -97,7 +97,7 @@ public enum NotificationRules {
                 notices.append(CompanionNotice(
                     alert: .driveConnected, key: "\(CompanionAlert.driveConnected.rawValue):\(drive.id)",
                     title: "“\(drive.name)” is connected",
-                    body: free + "Eject it from the Housekeeper menu when you're done."))
+                    body: free + "Eject it from the HouseKeeper menu when you're done."))
             }
         }
 

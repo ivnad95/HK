@@ -57,7 +57,7 @@ public enum ClutterCatalog {
 
     public static let unchecked = CategoryInfo(
         id: "dupes.icloud", group: duplicates, title: "Not Downloaded", symbol: "icloud",
-        explanation: "These files are kept in iCloud and aren't downloaded to this Mac. They're the same size as other files here, so they might be copies, but Housekeeper never downloads a file to check it. They're listed for information only.",
+        explanation: "These files are kept in iCloud and aren't downloaded to this Mac. They're the same size as other files here, so they might be copies, but HouseKeeper never downloads a file to check it. They're listed for information only.",
         actionable: false)
 
     public static let similarImages = CategoryInfo(

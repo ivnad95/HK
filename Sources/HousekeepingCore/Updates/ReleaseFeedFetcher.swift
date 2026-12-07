@@ -30,7 +30,7 @@ public enum ReleaseFetchError: Error, Equatable, Sendable, CustomStringConvertib
 public struct ReleaseFeedFetcher: Sendable {
     public static let requestTimeout: TimeInterval = 10
     public static let resourceTimeout: TimeInterval = 15
-    public static let userAgent = "Housekeeper update check"
+    public static let userAgent = "HouseKeeper update check"
 
     public let roots: Roots
     /// Tests only: adjusts the session configuration (e.g. a stub `URLProtocol`).

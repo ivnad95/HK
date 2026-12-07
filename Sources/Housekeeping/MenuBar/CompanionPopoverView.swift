@@ -64,7 +64,7 @@ struct CompanionPopoverView: View {
                 // Header and tab bar are there at once (no entrance): the top of the window never looks empty.
                 CompanionHeader(companion: companion)
                 if model.windowWorkActive {
-                    Label("Housekeeper is working", systemImage: "circle.fill")
+                    Label("HouseKeeper is working", systemImage: "circle.fill")
                         .font(TypeScale.caption).foregroundStyle(Palette.mint)
                 }
                 // M20: three tabs instead of one long column. Live: the vitals grid and the selected detail.
@@ -157,7 +157,7 @@ private struct CompanionHeader: View {
         HStack(spacing: Metrics.control) {
             BrandMark(side: 28)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Housekeeper").font(TypeScale.headline).foregroundStyle(CompanionInk.primary)
+                Text("HouseKeeper").font(TypeScale.headline).foregroundStyle(CompanionInk.primary)
                     .accessibilityAddTraits(.isHeader)
                 Text(updated).font(TypeScale.caption).monospacedDigit().foregroundStyle(CompanionInk.secondary)
                     .contentTransition(.opacity)
@@ -210,16 +210,16 @@ private struct CompanionFooter: View {
                 }
             }
             .buttonStyle(CompanionPrimaryButtonStyle())
-            .help("Opens Housekeeper and starts a Smart Care scan. Nothing is removed without your review.")
+            .help("Opens HouseKeeper and starts a Smart Care scan. Nothing is removed without your review.")
             HStack(spacing: Metrics.inset) {
                 Text(lastRun).foregroundStyle(CompanionInk.secondary).lineLimit(1)
                 Spacer(minLength: 6)
-                Button("Open Housekeeper") { companion.showMainWindow() }
+                Button("Open HouseKeeper") { companion.showMainWindow() }
                     .buttonStyle(LinkButtonStyle())
                 Text("·").foregroundStyle(CompanionInk.muted).accessibilityHidden(true)
                 Button("Quit") { NSApp.terminate(nil) }
                     .buttonStyle(LinkButtonStyle())
-                    .help("Quit Housekeeper")
+                    .help("Quit HouseKeeper")
             }
             .font(TypeScale.caption.weight(.medium))
             .padding(.horizontal, Metrics.inset)

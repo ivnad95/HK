@@ -29,15 +29,15 @@ public enum HelperCallFailure: Error, Sendable, Equatable {
     public var message: String {
         switch self {
         case .timedOut(let seconds):
-            "Housekeeper's helper didn't answer within \(Int(seconds.rounded())) seconds."
+            "HouseKeeper's helper didn't answer within \(Int(seconds.rounded())) seconds."
         case .interrupted:
-            "Housekeeper's helper stopped while it was working."
+            "HouseKeeper's helper stopped while it was working."
         case .invalidated:
-            "Housekeeper's helper closed the connection: macOS couldn't start it, or it doesn't accept this copy of Housekeeper."
+            "HouseKeeper's helper closed the connection: macOS couldn't start it, or it doesn't accept this copy of HouseKeeper."
         case .notThisCopysHelper:
-            "The helper that answered isn't the one inside this copy of Housekeeper."
+            "The helper that answered isn't the one inside this copy of HouseKeeper."
         case .other(let detail):
-            "Couldn't reach Housekeeper's helper: \(detail)"
+            "Couldn't reach HouseKeeper's helper: \(detail)"
         }
     }
 

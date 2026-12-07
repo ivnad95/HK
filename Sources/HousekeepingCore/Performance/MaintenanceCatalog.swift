@@ -36,7 +36,7 @@ public enum MaintenanceCatalog {
                 summary: "Drop the copies of files macOS keeps in memory, so more memory shows as free.",
                 whatItDoes: "macOS keeps recently used files in memory as a cache (\"Cached\" in the menu bar). This runs macOS's own purge tool, which drops that cache at once. Memory that apps are using is not touched.",
                 whenItHelps: "Useful before a memory-heavy task, or to check app usage. It rarely speeds up a Mac; macOS frees cache when apps need it.",
-                risks: "None to your data. Files you open next load from disk again, so the Mac can feel slower for a minute, and macOS refills the cache as you work. Needs your administrator password unless Housekeeper's helper is on.",
+                risks: "None to your data. Files you open next load from disk again, so the Mac can feel slower for a minute, and macOS refills the cache as you work. Needs your administrator password unless HouseKeeper's helper is on.",
                 needsAdmin: true, warning: nil)
         case .freePurgeable:
             MaintenanceTaskInfo(

@@ -35,13 +35,13 @@ public enum ConsoleRequester {
 public enum HelperDaemon {
     public static func run() -> Never {
         guard geteuid() == 0, getppid() == 1 else {
-            helperLog.error("refusing to start: Housekeeper's helper only runs when launchd starts it as root")
+            helperLog.error("refusing to start: HouseKeeper's helper only runs when launchd starts it as root")
             exit(EX_NOPERM)
         }
         let executable = URL(fileURLWithPath: executablePath())
         // Its names come from the app it ships in (HelperIdentity), so each flavour listens on its own service.
         guard let app = HelperCodeRequirement.enclosingApp(of: executable), let identity = HelperIdentity.of(appBundle: app) else {
-            helperLog.error("refusing to start: not inside a Housekeeper app bundle with a known bundle ID")
+            helperLog.error("refusing to start: not inside a HouseKeeper app bundle with a known bundle ID")
             exit(EX_CONFIG)
         }
         guard let requirement = HelperCodeRequirement.clientRequirement(helperExecutable: executable, identity: identity) else {

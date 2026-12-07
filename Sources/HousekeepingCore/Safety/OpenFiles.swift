@@ -155,7 +155,7 @@ public enum OpenFiles {
 
     /// When `lsof` didn't answer: only the items whose category waits for an open owner (caches, logs) stay put.
     public static let uncheckedReason =
-        "Housekeeper couldn't check what's open right now, so this was left in place. Try again in a moment."
+        "HouseKeeper couldn't check what's open right now, so this was left in place. Try again in a moment."
 }
 
 /// Act time, in one order for Cleanup, Smart Care and the menu-bar clean: an open owner app first (M18), then a

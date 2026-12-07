@@ -76,10 +76,10 @@ extension TrashService {
                     case .blocked(let reason):
                         outcome = .skipped(reason)
                     case .needsHelper:
-                        outcome = .skipped("Needs Housekeeper's helper, which isn't connected.")
+                        outcome = .skipped("Needs HouseKeeper's helper, which isn't connected.")
                     case .helper where helper.current == nil:
                         // It stopped answering during this run (the app detaches it then): not retried as this account.
-                        outcome = .skipped("Needs Housekeeper's helper, which stopped answering during the uninstall.")
+                        outcome = .skipped("Needs HouseKeeper's helper, which stopped answering during the uninstall.")
                     case .direct, .helper:
                         onEvent?(.starting(index: index, total: total, path: item.request.url.path, appName: name))
                         do {

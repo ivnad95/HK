@@ -10,13 +10,13 @@ struct FinderIntegrationSection: View {
         SettingsCard("Finder and Shortcuts") {
             VStack(alignment: .leading, spacing: Metrics.compact) {
                 SettingsToggle("Finder integration",
-                               detail: "Adds “Show in Space Lens” and “Find Duplicates in Housekeeper” for folders, and “Uninstall with Housekeeper” for apps, to Finder’s right-click menu under Services. They only open Housekeeper there; nothing is removed until you confirm.",
+                               detail: "Adds “Show in Space Lens” and “Find Duplicates in HouseKeeper” for folders, and “Uninstall with HouseKeeper” for apps, to Finder’s right-click menu under Services. They only open HouseKeeper there; nothing is removed until you confirm.",
                                isOn: Binding(
                                    get: { model.settings.finderIntegration },
                                    set: { value in model.updateSettings { $0.finderIntegration = value } }))
                 if !model.settings.finderIntegration {
                     VStack(alignment: .leading, spacing: Metrics.inset) {
-                        Label("Off: Housekeeper ignores these requests. Finder keeps listing them until you hide them in System Settings › Keyboard › Keyboard Shortcuts… › Services, under Files and Folders.",
+                        Label("Off: HouseKeeper ignores these requests. Finder keeps listing them until you hide them in System Settings › Keyboard › Keyboard Shortcuts… › Services, under Files and Folders.",
                               systemImage: "eye.slash")
                             .font(TypeScale.caption).foregroundStyle(Palette.warning)
                             .fixedSize(horizontal: false, vertical: true)
@@ -45,12 +45,12 @@ private struct ShortcutsStatus: View {
         if available {
             Button("Open Shortcuts") { NSWorkspace.shared.open(URL(string: "shortcuts://")!) }
                 .buttonStyle(SecondaryButtonStyle())
-                .accessibilityHint("Opens the Shortcuts app, where Housekeeper's actions are listed")
+                .accessibilityHint("Opens the Shortcuts app, where HouseKeeper's actions are listed")
         } else {
             Label("Not in this build", systemImage: "exclamationmark.circle")
                 .font(TypeScale.caption)
                 .foregroundStyle(Palette.tertiary)
-                .help("This copy of Housekeeper was built without the App Intents metadata Shortcuts needs.")
+                .help("This copy of HouseKeeper was built without the App Intents metadata Shortcuts needs.")
         }
     }
 }

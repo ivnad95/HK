@@ -70,12 +70,12 @@ public struct PathGuard: Sendable {
         }
         // Housekeeper's own bundle and data. The rule names are shown to the user; the paths keep the internal
         // names (bundle ID app.housekeeping.mac, data folder "Housekeeping"), see Roots.appData and AppIdentity.
-        if let appBundle { add("Housekeeper app", appBundle) }
-        add("Housekeeper data", roots.appData)
-        add("Housekeeper data", roots.home("Library/Caches/\(bundleID)"))
-        add("Housekeeper data", roots.home("Library/Preferences/\(bundleID).plist"))
-        add("Housekeeper data", roots.home("Library/HTTPStorages/\(bundleID)"))
-        add("Housekeeper data", roots.home("Library/Saved Application State/\(bundleID).savedState"))
+        if let appBundle { add("HouseKeeper app", appBundle) }
+        add("HouseKeeper data", roots.appData)
+        add("HouseKeeper data", roots.home("Library/Caches/\(bundleID)"))
+        add("HouseKeeper data", roots.home("Library/Preferences/\(bundleID).plist"))
+        add("HouseKeeper data", roots.home("Library/HTTPStorages/\(bundleID)"))
+        add("HouseKeeper data", roots.home("Library/Saved Application State/\(bundleID).savedState"))
         self.rules = rules
     }
 

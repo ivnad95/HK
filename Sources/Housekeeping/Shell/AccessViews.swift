@@ -16,7 +16,7 @@ struct OnboardingAccessCard: View {
                     .font(TypeScale.subtitle.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 Text(access.stillOffAfterCheck
-                     ? "Still off. If you just turned it on, quit and reopen Housekeeper."
+                     ? "Still off. If you just turned it on, quit and reopen HouseKeeper."
                      : "macOS keeps Mail, Safari, the Trash and some app data private until you allow it. Scans still run, and places they can't read are marked.")
                     .font(TypeScale.body)
                     .foregroundStyle(access.stillOffAfterCheck ? Palette.warning : Palette.secondary)
@@ -29,8 +29,8 @@ struct OnboardingAccessCard: View {
             HStack(spacing: Metrics.compact) {
                 Button("Open System Settings") { model.openFullDiskAccessSettings() }
                     .buttonStyle(SecondaryButtonStyle())
-                    .help("Privacy & Security › Full Disk Access: turn on Housekeeper, or add it with +")
-                    .accessibilityHint("Turn on Housekeeper in the list, or add it with the plus button")
+                    .help("Privacy & Security › Full Disk Access: turn on HouseKeeper, or add it with +")
+                    .accessibilityHint("Turn on HouseKeeper in the list, or add it with the plus button")
                 CheckAgainButton(access: access).buttonStyle(SecondaryButtonStyle())
             }
             .fixedSize()
@@ -58,7 +58,7 @@ struct OnboardingAccessBanner: View {
         HStack(spacing: Metrics.compact) {
             Image(systemName: "lock.shield").accessibilityHidden(true)
             Text(access.stillOffAfterCheck
-                 ? "Full Disk Access is still off. Reopen Housekeeper if you just allowed it."
+                 ? "Full Disk Access is still off. Reopen HouseKeeper if you just allowed it."
                  : "Full Disk Access is off, so some places can't be scanned.")
                 .foregroundStyle(Palette.cream) // cream passes on the tinted glass; the icons keep the tint (M22 CT-5)
                 .lineLimit(1)

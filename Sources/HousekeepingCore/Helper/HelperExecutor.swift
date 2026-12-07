@@ -131,7 +131,7 @@ public struct HelperExecutor: HelperExecuting {
 
     func restore(_ plan: HelperRestorePlan, requester: HelperRequester) -> HelperReply {
         guard let record = moves.find(uid: requester.uid, trashed: plan.trashed, original: plan.destination) else {
-            return .refused("Housekeeper's helper didn't move this item there, so it won't put it back.")
+            return .refused("HouseKeeper's helper didn't move this item there, so it won't put it back.")
         }
         switch HelperTrashMover.restore(plan, record: record, requester: requester) {
         case .failure(let failure):
@@ -184,7 +184,7 @@ public struct HelperService: Sendable {
             return .refused(Self.consoleOnly)
         }
         guard request.version == HelperConstants.protocolVersion else {
-            return .refused("This copy of Housekeeper doesn't match its helper. Reinstall the helper in Settings.")
+            return .refused("This copy of HouseKeeper doesn't match its helper. Reinstall the helper in Settings.")
         }
         let name = request.operation.name
         switch validator.validate(request.operation, for: requester) {
@@ -198,7 +198,7 @@ public struct HelperService: Sendable {
         }
     }
 
-    static let consoleOnly = "Housekeeper's helper only takes requests from the person using this Mac at its screen."
+    static let consoleOnly = "HouseKeeper's helper only takes requests from the person using this Mac at its screen."
 
     /// No side effects: who the helper is and whether it takes this connection's requests.
     func status(for requester: HelperRequester?) -> HelperReply {

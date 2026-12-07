@@ -96,11 +96,11 @@ struct ActionPanel: View {
             let minutes = Int(IdleApps.threshold / 60)
             guard actions.idleLoaded else { return "Looking for apps you haven't used in \(minutes) minutes…" }
             if !actions.idleApps.isEmpty {
-                return "You haven't switched to these in \(minutes) minutes or more, and they still hold memory. Each is asked to quit, like choosing Quit in its menu, and can ask to save first. Housekeeper never force-quits."
+                return "You haven't switched to these in \(minutes) minutes or more, and they still hold memory. Each is asked to quit, like choosing Quit in its menu, and can ask to save first. HouseKeeper never force-quits."
             }
             return actions.watchedLongEnough
                 ? "You've used every open app in the last \(minutes) minutes."
-                : "Housekeeper notes which apps you switch to while it runs (kept in memory only). Apps you leave alone for \(minutes) minutes will show up here."
+                : "HouseKeeper notes which apps you switch to while it runs (kept in memory only). Apps you leave alone for \(minutes) minutes will show up here."
         case .flushDNS:
             return "Your Mac forgets the website addresses it remembered and looks them up fresh. Helps when a site won't load after a network or VPN change. Nothing else changes."
         case .freeUp:
@@ -140,7 +140,7 @@ private struct RouteNote: View {
     var body: some View {
         Label {
             Text(asksForPassword ? "macOS asks for your administrator password."
-                                 : "Runs through Housekeeper's helper, so no password is needed.")
+                                 : "Runs through HouseKeeper's helper, so no password is needed.")
         } icon: {
             Image(systemName: asksForPassword ? "key.fill" : "checkmark.shield.fill")
                 .foregroundStyle(asksForPassword ? Palette.amber : Palette.mint)

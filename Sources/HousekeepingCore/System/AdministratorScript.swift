@@ -45,7 +45,7 @@ public enum AdministratorScript {
 
     /// An AppleScript that only raises an error (no shell, no prompt), so the click reports a failure.
     public static let refusal = SystemCommand(osascript, ["-e",
-        #"error "Housekeeper didn't run this command: one of its arguments can't be passed safely.""#])
+        #"error "HouseKeeper didn't run this command: one of its arguments can't be passed safely.""#])
 
     /// `text` as an AppleScript string literal, quotes included. Escapes per Unicode scalar: Foundation's
     /// `replacingOccurrences` compares grapheme clusters, so it skips a `"` or `\` that a combining mark follows.

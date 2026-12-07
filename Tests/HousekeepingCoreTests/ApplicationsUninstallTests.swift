@@ -66,7 +66,7 @@ struct ApplicationsUninstallTests {
     @Test func lockedAppsHaveNoPlan() {
         let app = AppRecord(url: URL(fileURLWithPath: "/Applications/Housekeeper.app"),
                             allowedRoot: URL(fileURLWithPath: "/Applications"), name: "Housekeeper",
-                            bundleID: "app.housekeeping.mac", lockReason: "This is Housekeeper")
+                            bundleID: "app.housekeeping.mac", lockReason: "This is HouseKeeper")
         #expect(UninstallPlan(app: app, components: [], selected: []) == nil)
     }
 

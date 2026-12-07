@@ -67,7 +67,7 @@ struct SystemStepConfirmSheet: View {
                         Label("macOS will ask for an administrator password.", systemImage: "person.badge.key")
                     }
                     if usesHelper {
-                        Label("Housekeeper's helper runs \(steps.allSatisfy(throughHelper) ? "this" : "part of this") as administrator, without a password prompt.",
+                        Label("HouseKeeper's helper runs \(steps.allSatisfy(throughHelper) ? "this" : "part of this") as administrator, without a password prompt.",
                               systemImage: "checkmark.shield")
                     }
                 }

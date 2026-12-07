@@ -373,7 +373,7 @@ struct PermissionBanner: View {
             IconTile(symbol: "lock.shield", accent: Palette.warning, size: 36)
             VStack(alignment: .leading, spacing: Metrics.pair) {
                 Text("Some places need Full Disk Access").font(TypeScale.headline).accessibilityAddTraits(.isHeader)
-                Text("macOS protects Mail, the Trash and some app data. Allow Housekeeper in System Settings, then scan again.")
+                Text("macOS protects Mail, the Trash and some app data. Allow HouseKeeper in System Settings, then scan again.")
                     .font(TypeScale.body)
                     .foregroundStyle(Palette.secondary)
             }

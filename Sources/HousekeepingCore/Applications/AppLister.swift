@@ -119,8 +119,8 @@ public struct AppLister: Sendable {
 
     func lockReason(_ url: URL, bundleID: String?) -> String? {
         let real = PathUtils.realPath(url.path) ?? url.path
-        if let bundleID, bundleID.caseInsensitiveCompare(ownBundleID) == .orderedSame { return "This is Housekeeper" }
-        if let own = ownBundleURL, PathUtils.realPath(own.path) == real { return "This is Housekeeper" }
+        if let bundleID, bundleID.caseInsensitiveCompare(ownBundleID) == .orderedSame { return "This is HouseKeeper" }
+        if let own = ownBundleURL, PathUtils.realPath(own.path) == real { return "This is HouseKeeper" }
         if PathUtils.isInside(real, "/System") { return "Part of macOS" }
         var info = statfs()
         if statfs(real, &info) == 0, info.f_flags & UInt32(MNT_RDONLY) != 0 { return "On a read-only disk" }

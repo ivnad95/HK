@@ -57,7 +57,7 @@ extension TrashService {
         let location: URL
         do { location = try pathGuard.validate(plist, within: allowedRoot) } catch { throw .guarded(error) }
         guard let route = helper.current, HelperAllowList.root(for: allowedRoot.path, roots: pathGuard.roots) != nil else {
-            throw .fileSystem("This needs Housekeeper's helper. Turn it on in Settings › General.")
+            throw .fileSystem("This needs HouseKeeper's helper. Turn it on in Settings › General.")
         }
         if let problem = ledger.prepareForMove() {
             throw .fileSystem(problem)
@@ -81,7 +81,7 @@ extension TrashService {
     /// Nil when the helper put the entry back; otherwise the reason it didn't.
     func restoreWithHelper(_ entry: LedgerEntry) -> String? {
         guard let route = helper.current else {
-            return "Housekeeper's helper moved this. Turn the helper on in Settings › General to put it back."
+            return "HouseKeeper's helper moved this. Turn the helper on in Settings › General to put it back."
         }
         let reply = route.perform(HelperRequest(.restore(trashed: entry.trashed, original: entry.original,
                                                          allowedRoot: entry.allowedRoot)))

@@ -133,7 +133,7 @@ struct PermissionsCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if report.apps.isEmpty && report.needsFullDiskAccess {
-                M5FullDiskAccessState(message: "macOS keeps the permission lists private. Allow Housekeeper under Full Disk Access, then check again.")
+                M5FullDiskAccessState(message: "macOS keeps the permission lists private. Allow HouseKeeper under Full Disk Access, then check again.")
             } else if report.apps.isEmpty {
                 M5EmptyState(symbol: "checkmark.seal", tint: Palette.mint, title: "No sensitive permissions", count: "0 apps",
                              message: "No app holds a privacy permission right now.")

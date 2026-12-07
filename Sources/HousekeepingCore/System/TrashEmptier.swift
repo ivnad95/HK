@@ -44,7 +44,7 @@ public enum TrashEmptier {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let lower = trimmed.lowercased()
         if lower.contains("-1743") || lower.contains("not authorized") {
-            return "macOS didn't let Housekeeper ask Finder. Allow it under Privacy & Security › Automation, or \(inFinder)."
+            return "macOS didn't let HouseKeeper ask Finder. Allow it under Privacy & Security › Automation, or \(inFinder)."
         }
         if lower.contains("-1712") || lower.contains("timed out") {
             return "Finder is still emptying the Trash. The sidebar follows when it's done."

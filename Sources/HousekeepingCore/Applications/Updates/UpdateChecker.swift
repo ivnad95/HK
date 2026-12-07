@@ -164,7 +164,7 @@ public struct UpdateChecker: Sendable {
             guard scheme == "https" || scheme == "http" else { throw FetchError.refused("Unsupported feed address.") }
             var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             request.httpMethod = "GET"
-            request.setValue("Housekeeper update check", forHTTPHeaderField: "User-Agent")
+            request.setValue("HouseKeeper update check", forHTTPHeaderField: "User-Agent")
             let (data, response) = try await URLSession(configuration: .ephemeral).data(for: request)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { throw FetchError.http(http.statusCode) }
             guard data.count < 8_000_000 else { throw FetchError.tooLarge }

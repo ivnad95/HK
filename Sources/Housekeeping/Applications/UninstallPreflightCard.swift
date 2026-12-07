@@ -31,7 +31,7 @@ struct UninstallPreflightCard: View {
                          symbol: "nosign", tint: Palette.warning)
                 }
                 if check.helper == .ready {
-                    note("Items owned by the system go through Housekeeper's helper. Undo puts them back too.",
+                    note("Items owned by the system go through HouseKeeper's helper. Undo puts them back too.",
                          symbol: "checkmark.shield", tint: Palette.mint)
                 }
             } else {
@@ -59,7 +59,7 @@ struct UninstallPreflightCard: View {
             Button("Repair") { helper?.repair() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Housekeeper removes the helper, registers it again and checks that it answers. macOS may ask you to allow it again in Login Items.")
+            Text("HouseKeeper removes the helper, registers it again and checks that it answers. macOS may ask you to allow it again in Login Items.")
         }
     }
 
@@ -96,7 +96,7 @@ struct UninstallPreflightCard: View {
         var text = ""
         if !apps.isEmpty {
             let one = apps.count == 1
-            text = "\(names(apps)) \(one ? "is" : "are") owned by the system, so your account can't move \(one ? "it" : "them"). Housekeeper's helper can, but it isn't connected, so \(one ? "it stays" : "they stay") installed"
+            text = "\(names(apps)) \(one ? "is" : "are") owned by the system, so your account can't move \(one ? "it" : "them"). HouseKeeper's helper can, but it isn't connected, so \(one ? "it stays" : "they stay") installed"
             text += check.startable.isEmpty ? "." : "; the other apps aren't affected."
         }
         if files > 0 {
@@ -110,7 +110,7 @@ struct UninstallPreflightCard: View {
         if let helper, !helper.isDevelopmentRoot {
             helperActions(helper)
         } else {
-            Text("Development copy: the helper is never used while Housekeeper works on a test folder.")
+            Text("Development copy: the helper is never used while HouseKeeper works on a test folder.")
                 .font(TypeScale.caption).foregroundStyle(Palette.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -137,7 +137,7 @@ struct UninstallPreflightCard: View {
                 case .connected:
                     checkAgain
                 case .unverified, .notInBuild, .unavailable, .checking:
-                    Text("This copy of Housekeeper can't use the helper; see Settings › General.")
+                    Text("This copy of HouseKeeper can't use the helper; see Settings › General.")
                         .font(TypeScale.caption).foregroundStyle(Palette.tertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

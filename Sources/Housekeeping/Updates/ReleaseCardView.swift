@@ -25,14 +25,14 @@ struct ReleaseCardView: View {
         .padding(.vertical, Metrics.tight)
         .staggeredAppear(0) // M24
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Housekeeper \(release.version)")
+        .accessibilityLabel("HouseKeeper \(release.version)")
     }
 
     private var tint: Color { requiredSystem == nil ? Palette.amber : Palette.warning }
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: Metrics.compact) {
-            Text("Housekeeper")
+            Text("HouseKeeper")
                 .font(TypeScale.headline)
                 .fontDesign(.rounded)
                 .foregroundStyle(Palette.secondary)
@@ -86,7 +86,7 @@ struct ReleaseCardView: View {
 
     @ViewBuilder private var footer: some View {
         if let requiredSystem {
-            Label("This version needs macOS \(requiredSystem) or later; this Mac runs \(system.description). Housekeeper keeps working as it is.",
+            Label("This version needs macOS \(requiredSystem) or later; this Mac runs \(system.description). HouseKeeper keeps working as it is.",
                   systemImage: "exclamationmark.triangle")
                 .font(TypeScale.caption)
                 .foregroundStyle(Palette.warning)
@@ -100,7 +100,7 @@ struct ReleaseCardView: View {
                 .accessibilityLabel("View HouseKeeper Free \(release.version) release on GitHub")
                 .accessibilityHint("Opens \(release.downloadURL.host ?? "the download page") in your browser")
                 .help(release.downloadURL.absoluteString)
-                Text("Opens \(release.downloadURL.host ?? "the download page") in your browser. Housekeeper never downloads or installs updates itself.")
+                Text("Opens \(release.downloadURL.host ?? "the download page") in your browser. HouseKeeper never downloads or installs updates itself.")
                     .font(TypeScale.caption)
                     .foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)

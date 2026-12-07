@@ -16,7 +16,7 @@ struct NotificationSettingsView: View {
                 }
             }
             SettingsCard("Alerts",
-                         footer: "Housekeeper checks about once a minute while it's running, in the menu bar or with a window open. Each alert waits before repeating, so the same news never arrives every minute.") {
+                         footer: "HouseKeeper checks about once a minute while it's running, in the menu bar or with a window open. Each alert waits before repeating, so the same news never arrives every minute.") {
                 AlertRow(symbol: "sparkles", tint: Palette.amber, title: "Smart Care reminder",
                          detail: "When Smart Care hasn't run for a while.", isOn: binding(\.smartCareReminder)) {
                     ThresholdPicker(label: "Every", value: n.smartCareReminderDays, options: [3, 7, 14, 30],
@@ -70,12 +70,12 @@ private struct PermissionRow: View {
         case .denied:
             HStack(spacing: 10) {
                 Image(systemName: "bell.slash").foregroundStyle(Palette.warning).accessibilityHidden(true)
-                Text("macOS has notifications turned off for Housekeeper.").font(TypeScale.body)
+                Text("macOS has notifications turned off for HouseKeeper.").font(TypeScale.body)
                 Spacer()
                 Button("Open System Settings") { poster.openSystemSettings() }.buttonStyle(SecondaryButtonStyle())
             }
         case .unavailable:
-            Label("Notifications need the Housekeeper app bundle (not available in a development build).",
+            Label("Notifications need the HouseKeeper app bundle (not available in a development build).",
                   systemImage: "bell.slash")
                 .font(TypeScale.body).foregroundStyle(Palette.secondary)
         case .allowed:
@@ -84,7 +84,7 @@ private struct PermissionRow: View {
         case .notDetermined where anyOn:
             HStack(spacing: 10) {
                 Image(systemName: "bell.badge").foregroundStyle(Palette.amber).accessibilityHidden(true)
-                Text("macOS hasn't been asked to show Housekeeper's notifications yet.").font(TypeScale.body)
+                Text("macOS hasn't been asked to show HouseKeeper's notifications yet.").font(TypeScale.body)
                 Spacer()
                 Button("Allow…") { Task { await poster.requestIfNeeded() } }.buttonStyle(SecondaryButtonStyle())
             }
@@ -146,7 +146,7 @@ struct MenuSettingsView: View {
         let menu = model.settings.menuBar
         VStack(spacing: Metrics.card) {
             SettingsCard("Menu bar") {
-                MenuRow(symbol: "house.and.flag", tint: Palette.amber, title: "Show Housekeeper in the menu bar",
+                MenuRow(symbol: "house.and.flag", tint: Palette.amber, title: "Show HouseKeeper in the menu bar",
                         detail: "Disk, memory, quick actions, network, the Trash, drives and Smart Care, one click away. Live figures update only while its window is open.",
                         isOn: binding(\.showMenuBarExtra))
             }
@@ -186,7 +186,7 @@ struct MenuSettingsView: View {
             }
             .disabled(!menu.showMenuBarExtra)
             SettingsCard("Dock") {
-                MenuRow(symbol: "dock.rectangle", tint: Palette.secondary, title: "Show Housekeeper in the Dock",
+                MenuRow(symbol: "dock.rectangle", tint: Palette.secondary, title: "Show HouseKeeper in the Dock",
                         detail: dockDetail(menu), isOn: Binding(
                             get: { model.settings.showDockIcon },
                             set: { value in model.updateSettings { $0.showDockIcon = value } }))
@@ -196,9 +196,9 @@ struct MenuSettingsView: View {
 
     private func dockDetail(_ menu: MenuBarSettings) -> String {
         if !model.settings.showDockIcon && !menu.showMenuBarExtra {
-            return "The Dock icon stays while the menu-bar icon is off, so Housekeeper is always reachable."
+            return "The Dock icon stays while the menu-bar icon is off, so HouseKeeper is always reachable."
         }
-        return "Hidden only while the menu-bar icon is shown, so Housekeeper is always reachable."
+        return "Hidden only while the menu-bar icon is shown, so HouseKeeper is always reachable."
     }
 
     private func binding(_ keyPath: WritableKeyPath<MenuBarSettings, Bool>) -> Binding<Bool> {

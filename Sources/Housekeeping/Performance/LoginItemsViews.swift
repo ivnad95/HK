@@ -17,7 +17,7 @@ struct LoginItemsCard: View {
             content.animation(reduceMotion ? nil : Motion.screen, value: model.loadingLoginItems)
             // One quiet line; the full explanation (how it's read, why it can't be switched here) is behind ⓘ.
             HStack(spacing: 4) {
-                Text("Housekeeper only reads this list. Switch items on or off in System Settings.")
+                Text("HouseKeeper only reads this list. Switch items on or off in System Settings.")
                     .lineLimit(1)
                 InfoPopoverButton(text: LoginItemsReader.limits)
             }

@@ -61,7 +61,7 @@ public struct HelperValidator: Sendable {
     func validateMove(_ path: String, allowedRoot: String, requester: HelperRequester) -> Result<HelperMovePlan, HelperRefusal> {
         guard path.hasPrefix("/") else { return .failure(HelperRefusal("Paths must be absolute.")) }
         guard let root = HelperAllowList.root(for: allowedRoot, roots: roots) else {
-            return .failure(HelperRefusal("\(allowedRoot) isn't a folder Housekeeper's helper may touch."))
+            return .failure(HelperRefusal("\(allowedRoot) isn't a folder HouseKeeper's helper may touch."))
         }
         let location: String
         do {
@@ -98,7 +98,7 @@ public struct HelperValidator: Sendable {
         }
         if PathGuard.isPhotosLibrary(name) { return "Photos libraries are never touched." }
         if let appBundle, PathUtils.join(parent, name) == PathUtils.resolvePartially(appBundle.path) {
-            return "Housekeeper never moves itself."
+            return "HouseKeeper never moves itself."
         }
         return nil
     }
@@ -109,7 +109,7 @@ public struct HelperValidator: Sendable {
                          requester: HelperRequester) -> Result<HelperRestorePlan, HelperRefusal> {
         guard trashed.hasPrefix("/"), original.hasPrefix("/") else { return .failure(HelperRefusal("Paths must be absolute.")) }
         guard let root = HelperAllowList.root(for: allowedRoot, roots: roots) else {
-            return .failure(HelperRefusal("\(allowedRoot) isn't a folder Housekeeper's helper may touch."))
+            return .failure(HelperRefusal("\(allowedRoot) isn't a folder HouseKeeper's helper may touch."))
         }
         let trashPath = PathUtils.normalize(requester.trash.path)
         guard PathUtils.realPath(trashPath) == trashPath else { return .failure(HelperRefusal("Your Trash folder can't be found.")) }

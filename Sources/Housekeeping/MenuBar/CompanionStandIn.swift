@@ -49,7 +49,7 @@ enum CompanionStandIn {
         window.becomesKeyOnlyIfNeeded = false
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        window.title = "Housekeeper menu-bar stand-in"
+        window.title = "HouseKeeper menu-bar stand-in"
         window.contentViewController = hosting
 
         closeMainWindows()

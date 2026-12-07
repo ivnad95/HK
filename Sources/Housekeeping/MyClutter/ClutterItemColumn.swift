@@ -148,7 +148,7 @@ struct ClutterItemColumn: View {
                               count: "0 of \(Format.items(category.items.count))",
                               message: "Nothing here matches the search or filters. Clear the search or turn a filter off.")
         } else if category.needsPermission == .fullDiskAccess {
-            ClutterAccessState(message: "macOS hasn't let Housekeeper read this folder yet. Allow it under Full Disk Access, then scan again.")
+            ClutterAccessState(message: "macOS hasn't let HouseKeeper read this folder yet. Allow it under Full Disk Access, then scan again.")
         } else {
             ClutterEmptyState(symbol: "checkmark.circle", tint: Palette.mint, title: "Nothing to tidy", count: "0 items",
                               message: "Nothing of this kind turned up in \(model.targetDisplay).")

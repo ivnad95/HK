@@ -53,7 +53,7 @@ struct ShortcutAppQuery: EntityStringQuery {
 struct UninstallAppIntent: AppIntent {
     static let title: LocalizedStringResource = "Uninstall App"
     static let description = IntentDescription(
-        "Opens Housekeeper's uninstaller with the app selected and its files listed. Nothing is removed until you click Uninstall and confirm in Housekeeper.")
+        "Opens HouseKeeper's uninstaller with the app selected and its files listed. Nothing is removed until you click Uninstall and confirm in HouseKeeper.")
     static let openAppWhenRun = true
 
     @Parameter(title: "App", requestValueDialog: "Which app do you want to uninstall?")
@@ -66,7 +66,7 @@ struct UninstallAppIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let router = await IntegrationRouter.ready() else {
-            return .result(dialog: "Housekeeper isn't ready yet. Try again in a moment.")
+            return .result(dialog: "HouseKeeper isn't ready yet. Try again in a moment.")
         }
         let outcome = await router.uninstall(appAt: app.id)
         return .result(dialog: "\(outcome.message)")
@@ -77,13 +77,13 @@ struct UninstallAppIntent: AppIntent {
 struct RunSmartCareIntent: AppIntent {
     static let title: LocalizedStringResource = "System Overview"
     static let description = IntentDescription(
-        "Opens Housekeeper and starts a Smart Care scan. Scanning only reads; you review the results and choose what to clean.")
+        "Opens HouseKeeper and starts a Smart Care scan. Scanning only reads; you review the results and choose what to clean.")
     static let openAppWhenRun = true
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let router = await IntegrationRouter.ready() else {
-            return .result(dialog: "Housekeeper isn't ready yet. Try again in a moment.")
+            return .result(dialog: "HouseKeeper isn't ready yet. Try again in a moment.")
         }
         return .result(dialog: "\(router.runSmartCare().message)")
     }

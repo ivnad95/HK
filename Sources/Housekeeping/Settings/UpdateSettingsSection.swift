@@ -66,7 +66,7 @@ private struct UpdateSettingsContent: View {
 
     private var footer: String {
         guard let source = updates.feedSource else {
-            return "Housekeeper never downloads or installs updates by itself."
+            return "HouseKeeper never downloads or installs updates by itself."
         }
         return "Checks use \(source) without an account. Release details open in your browser; HouseKeeper Free never downloads or installs an update automatically."
     }
@@ -126,7 +126,7 @@ private struct UpdateStatusRow: View {
             switch updates.status {
             case .notConfigured:
                 (symbol, tint, title) = ("antenna.radiowaves.left.and.right.slash", Palette.tertiary, "Not configured for this build")
-                detail = "This copy has no update address, so it never checks. Look for newer versions where you got Housekeeper."
+                detail = "This copy has no update address, so it never checks. Look for newer versions where you got HouseKeeper."
             case .misconfigured(let reason):
                 (symbol, tint, title) = ("exclamationmark.triangle", Palette.warning, "Update checks are off")
                 detail = reason
@@ -138,7 +138,7 @@ private struct UpdateStatusRow: View {
                                          updates.checkIsAutomatic ? "Checking for updates (daily check)…" : "Checking for updates…")
                 detail = updates.feedSource.map { "Asking \($0)." } ?? "Asking the update server."
             case .upToDate(let latest):
-                (symbol, tint, title) = ("checkmark.seal", Palette.mint, "Housekeeper is up to date")
+                (symbol, tint, title) = ("checkmark.seal", Palette.mint, "HouseKeeper is up to date")
                 detail = "No newer Free build was found (latest version \(latest))." + (checked.map { " \($0)" } ?? "")
             case .available(let release):
                 (symbol, tint, title) = ("arrow.down.circle", Palette.amber, "Version \(release.version), build \(release.build ?? "—") is available")

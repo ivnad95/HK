@@ -18,7 +18,7 @@ final class FinderServiceProvider: NSObject {
                              error: AutoreleasingUnsafeMutablePointer<NSString?>) {
         let urls = Self.fileURLs(on: pasteboard)
         guard let router else {
-            error.pointee = "Housekeeper isn't ready yet." as NSString
+            error.pointee = "HouseKeeper isn't ready yet." as NSString
             return
         }
         if let problem = router.handleFinderService(userData: userData, urls: urls) {
@@ -43,12 +43,12 @@ extension IntegrationRouter {
         Self.log.notice("finder service \(userData ?? "-", privacy: .public) with \(urls.count) items: \(String(describing: decision), privacy: .public)")
         switch decision {
         case .ignored:
-            return "Finder integration is turned off in Housekeeper › Settings › General."
+            return "Finder integration is turned off in HouseKeeper › Settings › General."
         case .unknownService(let name):
-            return "Housekeeper doesn't offer a service called \(name)."
+            return "HouseKeeper doesn't offer a service called \(name)."
         case .refused(let service, let errors):
             let message = errors.map(\.description).joined(separator: "\n")
-            Task { await IntegrationPrompt.inform(title: "Housekeeper can't open this for “\(service.menuTitle)”", message: message) }
+            Task { await IntegrationPrompt.inform(title: "HouseKeeper can't open this for “\(service.menuTitle)”", message: message) }
             return message
         case .openFolder(.spaceLens, let folder):
             Task { report(await showInSpaceLens(folder), for: .spaceLens) }
@@ -69,7 +69,7 @@ extension IntegrationRouter {
     private func report(_ outcome: Outcome, for service: FinderService, always: Bool = false) {
         guard outcome.kind != .declined, always || !outcome.opened else { return }
         Task {
-            await IntegrationPrompt.inform(title: outcome.opened ? service.menuTitle : "Housekeeper didn't open “\(service.menuTitle)”",
+            await IntegrationPrompt.inform(title: outcome.opened ? service.menuTitle : "HouseKeeper didn't open “\(service.menuTitle)”",
                                            message: outcome.message)
         }
     }

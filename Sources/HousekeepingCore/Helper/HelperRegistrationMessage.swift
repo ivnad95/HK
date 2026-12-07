@@ -11,7 +11,7 @@ public enum HelperRegistrationMessage {
             let matchesWrappedFailure = description.localizedCaseInsensitiveContains("codesigning failure loading plist")
                 && description.range(of: #"(?<!\d)-67056(?!\d)"#, options: .regularExpression) != nil
             if matchesResourceFailure || matchesWrappedFailure {
-                return "macOS could not verify this copy’s helper signature (-67056). You can keep using Housekeeper without the helper. Full Disk Access does not fix code signing."
+                return "macOS could not verify this copy’s helper signature (-67056). You can keep using HouseKeeper without the helper. Full Disk Access does not fix code signing."
             }
             current = item.userInfo[NSUnderlyingErrorKey] as? NSError
         }

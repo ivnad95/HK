@@ -118,7 +118,7 @@ public struct ReleaseChecker: Sendable {
                       system: SystemVersion = .current) async -> ReleaseCheckResult {
         if case .notConfigured = location { return .notConfigured }
         guard let installed else {
-            return .failed("This copy of Housekeeper has no version number, so it can't be compared.")
+            return .failed("This copy of HouseKeeper has no version number, so it can't be compared.")
         }
         do {
             let data = try await fetcher.fetch(location)

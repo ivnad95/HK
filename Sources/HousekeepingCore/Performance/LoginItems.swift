@@ -30,8 +30,8 @@ public enum LoginItemsResult: Sendable {
 /// So it runs only when the user clicks "Show Login Items". Changes happen in System Settings.
 public enum LoginItemsReader {
     public static let limits = """
-        macOS keeps login items in a protected list. Housekeeper reads it with the system's sfltool, \
-        which asks for your administrator password and only reads. Housekeeper can't switch these on \
+        macOS keeps login items in a protected list. HouseKeeper reads it with the system's sfltool, \
+        which asks for your administrator password and only reads. HouseKeeper can't switch these on \
         or off: macOS allows that only in System Settings › General › Login Items & Extensions. \
         Apple's own items aren't shown.
         """

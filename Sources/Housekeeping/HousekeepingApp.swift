@@ -24,7 +24,7 @@ struct HousekeepingApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Housekeeper", id: "main") {
+        WindowGroup("HouseKeeper", id: "main") {
             RootView()
                 .environment(model)
                 .frame(minWidth: 980, minHeight: 640)

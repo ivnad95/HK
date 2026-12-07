@@ -129,7 +129,7 @@ final class HelperModel {
     @ObservationIgnored private var layoutProblem: String??
 
     nonisolated private static func layoutProblem(identity: HelperIdentity) -> String? {
-        guard let app = AppIdentity.bundleURL else { return "Run Housekeeper from its app bundle to use the helper." }
+        guard let app = AppIdentity.bundleURL else { return "Run HouseKeeper from its app bundle to use the helper." }
         return HelperBundleLayout.problems(in: app, identity: identity).first
     }
 
@@ -170,7 +170,7 @@ final class HelperModel {
     private func registeredStatus(_ registration: HelperRegistration?) -> Status? {
         switch registrationState(registration) {
         case .missing(let reason): .notInBuild(reason)
-        case .unknown: .unavailable("macOS reported a state Housekeeper doesn't know.")
+        case .unknown: .unavailable("macOS reported a state HouseKeeper doesn't know.")
         case .registered(.notRegistered): .notInstalled
         case .registered(.requiresApproval): .needsApproval
         case .registered(.enabled): nil
@@ -398,7 +398,7 @@ final class HelperModel {
         case "connected": return .connected
         case "checking": return .checking
         case "notResponding": return .notResponding(HelperCallFailure.timedOut(5).message)
-        case "needsReinstall": return .needsReinstall("The installed helper comes from build 95 of Housekeeper; this copy is build 97. It runs from /Applications/Housekeeper.app.")
+        case "needsReinstall": return .needsReinstall("The installed helper comes from build 95 of HouseKeeper; this copy is build 97. It runs from /Applications/Housekeeper.app.")
         case "installFailed": return .installFailed(HelperCallFailure.timedOut(2).message)
         case "needsApproval": return .needsApproval
         default: return nil

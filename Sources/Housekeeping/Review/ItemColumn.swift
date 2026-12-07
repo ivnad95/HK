@@ -113,7 +113,7 @@ struct ItemColumn: View {
                            message: "This one holds many files. It fills in by itself in a moment.", working: true)
         } else if category.needsPermission == .fullDiskAccess {
             EmptyStateView(symbol: "lock.shield", tint: Palette.warning, title: "Needs Full Disk Access",
-                           message: "macOS hasn't let Housekeeper read this location yet.")
+                           message: "macOS hasn't let HouseKeeper read this location yet.")
         } else {
             EmptyStateView(symbol: "checkmark.circle", tint: Palette.mint, title: "0 items",
                            message: "Nothing was found here on this Mac.")

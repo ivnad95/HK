@@ -9,7 +9,7 @@ struct FullDiskAccessSetting: View {
         let access = model.access
         VStack(alignment: .leading, spacing: Metrics.control) {
             SettingsRow("Full Disk Access",
-                        detail: "Lets scans read Mail, Safari, the Trash and app data that macOS keeps private. Housekeeper checks quietly and never asks for anything else on its own.") {
+                        detail: "Lets scans read Mail, Safari, the Trash and app data that macOS keeps private. HouseKeeper checks quietly and never asks for anything else on its own.") {
                 AccessStatusLabel(status: access.status)
             }
             HStack(spacing: Metrics.compact) {
@@ -22,7 +22,7 @@ struct FullDiskAccessSetting: View {
             }
             .buttonStyle(SecondaryButtonStyle())
             if access.stillOffAfterCheck {
-                Text("Still off. If you just turned it on, quit and reopen Housekeeper.")
+                Text("Still off. If you just turned it on, quit and reopen HouseKeeper.")
                     .font(TypeScale.caption).foregroundStyle(Palette.warning)
             }
             if let report = access.report {

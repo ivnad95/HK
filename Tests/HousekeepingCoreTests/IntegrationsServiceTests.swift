@@ -138,7 +138,7 @@ struct IntegrationsServiceTests {
         #expect(apps.map(\.name) == ["Housekeeper", "Inkwell", "NoPlist", "Sketchpad", "Tunebox"])
         #expect(apps.first { $0.name == "Inkwell" }?.bundleID == "com.inkwell.editor")
         #expect(apps.first { $0.name == "NoPlist" }?.bundleID == nil)
-        #expect(apps.first { $0.name == "Housekeeper" }?.lockReason == "This is Housekeeper")
+        #expect(apps.first { $0.name == "Housekeeper" }?.lockReason == "This is HouseKeeper")
         #expect(apps.filter { $0.lockReason != nil }.count == 1)
         // Every listed app is one the uninstaller (and the target parser) accepts.
         let accepted = IntegrationTargets(roots: fx.roots).apps(from: apps.map(\.url))

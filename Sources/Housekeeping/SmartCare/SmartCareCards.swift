@@ -179,7 +179,7 @@ struct AccessCard: View {
             IconTile(symbol: "lock.shield", accent: Palette.warning, size: 36)
             VStack(alignment: .leading, spacing: Metrics.pair) {
                 Text("Grant access to check everything").font(TypeScale.headline).accessibilityAddTraits(.isHeader)
-                Text("macOS kept some places private, so \(names) couldn't look everywhere. Allow Housekeeper under Full Disk Access in System Settings, then scan again.")
+                Text("macOS kept some places private, so \(names) couldn't look everywhere. Allow HouseKeeper under Full Disk Access in System Settings, then scan again.")
                     .font(TypeScale.body)
                     .foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)

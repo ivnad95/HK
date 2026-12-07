@@ -70,7 +70,7 @@ struct ModuleEmptyState: View {
 /// Full Disk Access (`AppModel.openFullDiskAccessSettings`). Opening the pane is the only action.
 struct FullDiskAccessState: View {
     @Environment(AppModel.self) private var app
-    var message = "macOS keeps this place private. Allow Housekeeper under Full Disk Access in System Settings, then scan again."
+    var message = "macOS keeps this place private. Allow HouseKeeper under Full Disk Access in System Settings, then scan again."
     var surface: ModuleEmptyState.Surface = .panel
 
     var body: some View {
