@@ -33,11 +33,31 @@ struct ProHandoffTests {
 
     @Test func plansFollowWhatIsInstalledAndPublished() throws {
         let download = try #require(URL(string: "https://example.com/pro"))
-        #expect(ProHandoff.plan(key: "nope", proInstalled: true, downloadURL: download) == .invalidKey)
-        #expect(ProHandoff.plan(key: paid, proInstalled: true, downloadURL: nil)
+        #expect(ProHandoff.plan(key: "nope", recipient: .trusted, downloadURL: download) == .invalidKey)
+        #expect(ProHandoff.plan(key: paid, recipient: .trusted, downloadURL: nil)
                 == .openPro(try #require(ProHandoff.activationURL(forKey: paid))))
-        #expect(ProHandoff.plan(key: paid, proInstalled: false, downloadURL: download) == .download(download))
-        #expect(ProHandoff.plan(key: paid, proInstalled: false, downloadURL: nil) == .unavailable)
+        #expect(ProHandoff.plan(key: paid, recipient: .untrusted, downloadURL: download) == .untrustedRecipient)
+        #expect(ProHandoff.plan(key: paid, recipient: .none, downloadURL: download) == .download(download))
+        #expect(ProHandoff.plan(key: paid, recipient: .none, downloadURL: nil) == .unavailable)
+    }
+
+    @Test func keyGoesOnlyToTheSameDeveloperIDTeam() {
+        let pro = URL(fileURLWithPath: "/Applications/HouseKeeper Pro.app")
+        let free = URL(fileURLWithPath: "/Applications/Housekeeper.app")
+        let team = SigningIdentity(identifier: "app.housekeeping.mac", teamID: "ABCDE12345", cdhash: nil, isAdHoc: false)
+        let other = SigningIdentity(identifier: "app.housekeeping.mac", teamID: "ZZZZZ99999", cdhash: nil, isAdHoc: false)
+        let adHoc = SigningIdentity(identifier: "app.housekeeping.mac", teamID: nil, cdhash: Data(count: 20), isAdHoc: true)
+        func recipient(_ handler: SigningIdentity?, _ url: URL?, own: SigningIdentity?) -> ProHandoff.Recipient {
+            ProHandoff.recipient(handler: handler, handlerURL: url, own: own, ownURL: free)
+        }
+        #expect(recipient(nil, nil, own: team) == .none)
+        #expect(recipient(team, pro, own: team) == .trusted)
+        #expect(recipient(other, pro, own: team) == .untrusted)
+        #expect(recipient(adHoc, pro, own: team) == .untrusted)
+        #expect(recipient(nil, pro, own: team) == .untrusted)
+        #expect(recipient(team, pro, own: adHoc) == .untrusted)
+        #expect(recipient(team, pro, own: nil) == .untrusted)
+        #expect(recipient(team, free, own: team) == .untrusted)
     }
 }
 

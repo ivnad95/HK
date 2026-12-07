@@ -7,7 +7,8 @@ import SwiftUI
 struct ProSettingsSection: View {
     @State private var showingComparison = false
     @State private var keyInput = ""
-    @State private var proApp: URL? = ProSettingsSection.installedProApp()
+    @State private var proApp: URL?
+    @State private var recipient: ProHandoff.Recipient = .none
     @State private var notice: Notice?
 
     private let purchaseURL = ProPurchaseLink.from(infoDictionary: Bundle.main.infoDictionary)
@@ -25,9 +26,15 @@ struct ProSettingsSection: View {
             manageCard
         }
         .sheet(isPresented: $showingComparison) { ProComparisonView() }
+        .onAppear(perform: refreshProApp)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            proApp = Self.installedProApp()
+            refreshProApp()
         }
+    }
+
+    private func refreshProApp() {
+        proApp = Self.installedProApp()
+        recipient = Self.recipient(for: proApp)
     }
 
     // MARK: Status and purchase
@@ -38,9 +45,7 @@ struct ProSettingsSection: View {
                 Text("Free").font(TypeScale.bodyStrong).foregroundStyle(Palette.secondary)
             }
             SettingsHairline()
-            SettingsRow("Pro app on this Mac", detail: proApp == nil
-                        ? "Not found. Install it after buying, then enter your licence below."
-                        : "Found. Enter your licence below to continue there.") {
+            SettingsRow("Pro app on this Mac", detail: proAppDetail) {
                 Text(proApp.map { FileManager.default.displayName(atPath: $0.path) } ?? "Not installed")
                     .font(TypeScale.body).foregroundStyle(Palette.secondary)
             }
@@ -63,6 +68,14 @@ struct ProSettingsSection: View {
         }
     }
 
+    private var proAppDetail: String {
+        switch recipient {
+        case .none: "Not found. After buying, install Pro and enter your licence there."
+        case .trusted: "Found and signed by the same developer. Enter your licence below to continue there."
+        case .untrusted: "An app claims Pro's links, but its signature couldn't be matched to this app's developer. Your key won't be sent to it."
+        }
+    }
+
     // MARK: Licence hand-off
 
     private var licenceCard: some View {
@@ -80,7 +93,7 @@ struct ProSettingsSection: View {
                         .onSubmit(continueToPro)
                         .accessibilityLabel("Licence key")
                         .accessibilityIdentifier("settings.pro.key")
-                    Button(proApp == nil ? "Continue" : "Continue in Pro", action: continueToPro)
+                    Button(recipient == .trusted ? "Continue in Pro" : "Continue", action: continueToPro)
                         .buttonStyle(PrimaryButtonStyle())
                         .disabled(!ProHandoff.isLicenceKey(keyInput))
                         .accessibilityIdentifier("settings.pro.continue")
@@ -100,19 +113,27 @@ struct ProSettingsSection: View {
     }
 
     private func continueToPro() {
-        proApp = Self.installedProApp()
-        switch ProHandoff.plan(key: keyInput, proInstalled: proApp != nil, downloadURL: downloadURL) {
+        refreshProApp()
+        switch ProHandoff.plan(key: keyInput, recipient: recipient, downloadURL: downloadURL) {
         case .invalidKey:
             notice = Notice(text: "Enter a licence key that starts with HK-PRO-PAID- or HK-PRO-GIFT-.", isProblem: true)
         case .openPro(let link):
-            NSWorkspace.shared.open(link)
-            keyInput = ""
-            notice = Notice(text: "Opened HouseKeeper Pro. Press Unlock Pro there to finish. Nothing was activated from here.", isProblem: false)
+            if NSWorkspace.shared.open(link) {
+                keyInput = ""
+                notice = Notice(text: "Opened HouseKeeper Pro. Press Unlock Pro there to finish. Nothing was activated from here.", isProblem: false)
+            } else {
+                notice = Notice(text: "HouseKeeper Pro couldn't be opened. Your key is still here. Try again, or open Pro and enter the key from your licence email.", isProblem: true)
+            }
+        case .untrustedRecipient:
+            notice = Notice(text: "Your key wasn't sent: the app that handles Pro links isn't signed by HouseKeeper's developer. Open HouseKeeper Pro yourself and enter the key in its Settings → Pro.", isProblem: true)
         case .download(let url):
-            NSWorkspace.shared.open(url)
-            notice = Notice(text: "Pro isn't installed on this Mac. The download page opened in your browser. After installing, come back and press Continue in Pro.", isProblem: false)
+            if NSWorkspace.shared.open(url) {
+                notice = Notice(text: "Pro isn't installed on this Mac. The download page opened in your browser. After installing, open HouseKeeper Pro and enter your licence in its Settings → Pro.", isProblem: false)
+            } else {
+                notice = Notice(text: "The download page couldn't be opened. Use the installer link in your licence email.", isProblem: true)
+            }
         case .unavailable:
-            notice = Notice(text: "Pro isn't installed and its download isn't published here yet. Use the installer link in your licence email, then come back and press Continue.", isProblem: true)
+            notice = Notice(text: "Pro isn't installed and its download isn't published here yet. Use the installer link in your licence email, then open HouseKeeper Pro and enter your licence in its Settings → Pro.", isProblem: true)
         }
     }
 
@@ -122,11 +143,11 @@ struct ProSettingsSection: View {
         SettingsCard("Manage", footer: "Deactivating a Mac, invoices and billing live in the Pro app, where the licence is stored, so they always match what Pro sees.") {
             SettingsRow("Open HouseKeeper Pro", detail: "Activate, deactivate or review your licence and billing in Pro → Settings.") {
                 Button("Open Pro") {
-                    guard let proApp else { return }
+                    guard recipient == .trusted, let proApp else { return }
                     NSWorkspace.shared.openApplication(at: proApp, configuration: NSWorkspace.OpenConfiguration())
                 }
                 .buttonStyle(SecondaryButtonStyle())
-                .disabled(proApp == nil)
+                .disabled(recipient != .trusted)
                 .accessibilityIdentifier("settings.pro.open")
             }
             SettingsHairline()
@@ -137,9 +158,16 @@ struct ProSettingsSection: View {
         }
     }
 
-    /// The app macOS would open for `housekeeper-pro://`. Free does not declare the scheme, so any result is the Pro
-    /// app. A link carries no key here.
+    /// The app macOS would open for `housekeeper-pro://`. Any app can claim the scheme, so this alone proves nothing;
+    /// `recipient(for:)` checks its signature before a key is sent. The probe link carries no key.
     private static func installedProApp() -> URL? {
         NSWorkspace.shared.urlForApplication(toOpen: ProHandoff.probeURL)
+    }
+
+    private static func recipient(for app: URL?) -> ProHandoff.Recipient {
+        ProHandoff.recipient(handler: app.flatMap { HelperCodeRequirement.identity(ofCodeAt: $0, validate: true) },
+                             handlerURL: app,
+                             own: HelperCodeRequirement.identityOfRunningCode(),
+                             ownURL: Bundle.main.bundleURL)
     }
 }
