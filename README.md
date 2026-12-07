@@ -113,9 +113,9 @@ Include those results and your macOS version in a bug report. Full Disk Access d
 For setup and troubleshooting, see [Getting started](docs/Getting-Started.md). For running the test suite, see [Contributing](CONTRIBUTING.md).
 
 <details>
-<summary>Optional: universal DMG preview</summary>
+<summary>Download the notarized universal DMG</summary>
 
-The [Free prerelease](https://github.com/ivnad95/HK/releases/tag/free-preview-0600598) includes a DMG for Intel and Apple silicon and its SHA-256 checksum. It is not notarised, so macOS may block it. Building from source creates a local copy; it is not a notarised installer either. Do not disable macOS protections.
+Get [Housekeeper.dmg (build 96)](https://github.com/ivnad95/HK/releases/download/free-0.1.0-build-96/Housekeeper.dmg) for Intel and Apple silicon. It is signed with Developer ID and notarized by Apple. Open the DMG, drag Housekeeper to Applications, and launch it normally. macOS may ask you to confirm the first launch. See the [release notes and SHA-256 checksum](https://github.com/ivnad95/HK/releases/tag/free-0.1.0-build-96).
 
 </details>
 
