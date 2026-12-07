@@ -83,22 +83,12 @@ struct HomeView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.68)
                     .accessibilityAddTraits(.isHeader)
-                Text("Your Mac. Cleaner, Faster, More in Control.")
+                Text("See what’s taking up space, and review everything before it moves.")
                     .foregroundStyle(Palette.secondary)
                     .font(TypeScale.lead)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            GlassGroup(spacing: Metrics.compact) {
-                HStack(spacing: Metrics.compact) {
-                    Button {
-                        Motion.perform(reduceMotion) { model.showUtilities() }
-                    } label: {
-                        Label("Utilities", systemImage: "wrench.and.screwdriver")
-                    }
-                    .buttonStyle(SecondaryButtonStyle())
-                }
-            }
         }
     }
 
@@ -266,21 +256,22 @@ struct HomeView: View {
             }
             if let disk = model.diskSpace.disk, disk.total > 0 {
                 HStack(spacing: Metrics.inner) {
-                    capacityBar(disk: disk, trash: model.diskSpace.trash, reveal: reveal, height: 16)
+                    capacityBar(disk: disk, trash: model.diskSpace.trash, reveal: reveal, height: 16, low: model.diskSpace.isLow)
                     VStack(alignment: .trailing, spacing: 0) {
                         AnimatedPercentText(fraction: disk.usedFraction * reveal)
                             .font(TypeScale.statValue)
-                            .foregroundStyle(Palette.cream)
+                            .foregroundStyle(model.diskSpace.isLow ? Palette.warning : Palette.cream)
                         Text("Used")
                             .font(TypeScale.caption)
                             .foregroundStyle(Palette.secondary)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("Storage used")
-                    .accessibilityValue(disk.usedFraction.formatted(.percent.precision(.fractionLength(0))))
+                    .accessibilityValue(disk.usedFraction.formatted(.percent.precision(.fractionLength(0)))
+                                        + (model.diskSpace.isLow ? ", nearly full" : ""))
                 }
                 HStack(spacing: Metrics.section) {
-                    storageLegend("Used", value: disk.used, color: Palette.freeAction)
+                    storageLegend("Used", value: disk.used, color: model.diskSpace.isLow ? Palette.warning : Palette.freeAction)
                     storageLegend("Available", value: disk.available, color: Palette.mint)
                     if let trash = model.diskSpace.trash, trash.state == .measured, trash.bytes > 0 {
                         storageLegend("Trash", value: trash.bytes, color: Palette.peach)
@@ -500,7 +491,9 @@ struct HomeView: View {
         .accessibilityHidden(true)
     }
 
-    private func capacityBar(disk: DiskStatus, trash: TrashStatus?, reveal: Double, height: CGFloat) -> some View {
+    /// `low`: under a tenth free, so the used fill turns to the caution colour instead of the calm teal.
+    private func capacityBar(disk: DiskStatus, trash: TrashStatus?, reveal: Double, height: CGFloat,
+                             low: Bool = false) -> some View {
         let total = max(1.0, Double(disk.total))
         let trashBytes: Double = (trash?.state == .measured && (trash?.bytes ?? 0) > 0)
             ? Double(min(trash!.bytes, disk.used))
@@ -519,7 +512,9 @@ struct HomeView: View {
                 HStack(spacing: 1) {
                     if usedW > 0 {
                         Rectangle()
-                            .fill(LinearGradient(colors: [Palette.freeAction, Palette.pool], startPoint: .leading, endPoint: .trailing))
+                            .fill(LinearGradient(colors: low ? [Palette.warning.opacity(0.85), Palette.warning]
+                                                     : [Palette.freeAction, Palette.pool],
+                                                 startPoint: .leading, endPoint: .trailing))
                             .frame(width: usedW)
                     }
                     if trashW > 0 {
