@@ -16,6 +16,7 @@ struct SettingsView: View {
         ("general", "General", "gearshape"), ("scanning", "Scanning", "sparkles"),
         ("notifications", "Notifications", "bell.badge"), ("menu", "Menu", "menubar.rectangle"),
         ("ignore", "Ignore List", "eye.slash"), ("updates", "Updates", "arrow.triangle.2.circlepath"),
+        ("pro", "Pro", "sparkle"),
     ]
 
     private var actionTint: Color { Palette.freeAction }
@@ -54,7 +55,7 @@ struct SettingsView: View {
                 ScrollView(.vertical) { content.padding(.horizontal, Metrics.block).padding(.vertical, Metrics.gap) }
                     .scrollBounceBehavior(.basedOnSize)
             }
-            .frame(width: 700, height: 500)
+            .frame(width: 780, height: 500)
             .background(GlassBackdrop(accent: selectionTint))
             .tint(actionTint)
             .hideWindowToolbarBackground()
@@ -129,7 +130,7 @@ struct SettingsView: View {
 
             if tab == "notifications" { NotificationSettingsView().transition(.blurFade) } // M6 companion
             if tab == "menu" { MenuSettingsView().transition(.blurFade) } // M6 companion
-            if tab == "pro" { GeneralSettings().onAppear { tab = "general" } }
+            if tab == "pro" { ProSettingsSection().transition(.blurFade) }
 
             if tab == "ignore" { IgnoreListSettings().transition(.blurFade) }
             if tab == "updates" { UpdateSettingsSection().transition(.blurFade) }
@@ -156,7 +157,6 @@ private struct GeneralSettings: View {
 
     var body: some View {
         VStack(spacing: Metrics.card) {
-            GetProSettingsCard()
             SettingsCard("General") {
                 SettingsToggle("Reduce motion",
                                detail: "Reduces interface transitions. Scanning and progress indicators remain animated.",
@@ -183,25 +183,6 @@ private struct GeneralSettings: View {
                 }
             }
         }
-    }
-}
-
-/// The Free app shows the Pro comparison locally. It never collects payments or licences.
-private struct GetProSettingsCard: View {
-    @State private var showingComparison = false
-
-    var body: some View {
-        SettingsCard("HouseKeeper Pro") {
-            SettingsRow(
-                "Optional upgrade",
-                detail: "Your Free app stays free. Explore storage history, automation and alerts in Pro."
-            ) {
-                Button("Explore HouseKeeper Pro") { showingComparison = true }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .accessibilityIdentifier("settings.getHouseKeeperPro")
-            }
-        }
-        .sheet(isPresented: $showingComparison) { ProComparisonView() }
     }
 }
 
