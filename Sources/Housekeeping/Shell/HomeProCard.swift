@@ -60,8 +60,8 @@ struct ProComparisonView: View {
     // Checkout stays off until a release sets HKProPurchaseURL (Resources/Info.d/40-pro-link.plist), which happens
     // only once Pro has a verified installer. Until then only the enquiry links show.
     private let purchaseURL = ProPurchaseLink.from(infoDictionary: Bundle.main.infoDictionary)
-    private static let proEnquiries = URL(string: "mailto:info@hubseo.dev?subject=HouseKeeper%20Pro%20availability")!
-    private static let licenceHelp = URL(string: "mailto:info@hubseo.dev?subject=HouseKeeper%20Pro%20licence%20help")!
+    static let proEnquiries = URL(string: "mailto:info@hubseo.dev?subject=HouseKeeper%20Pro%20availability")!
+    static let licenceHelp = URL(string: "mailto:info@hubseo.dev?subject=HouseKeeper%20Pro%20licence%20help")!
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.gap) {
@@ -103,7 +103,7 @@ struct ProComparisonView: View {
                         .accessibilityHint("Opens your email app with an enquiry you can choose to send")
                     }
                     Divider()
-                    section("Already have a licence?", "Open the separate HouseKeeper Pro app and enter the licence from your receipt in Settings → Pro. If you need help finding the key or installing Pro, contact support.")
+                    section("Already have a licence?", "Enter the licence from your receipt in Settings → Pro in this app. Housekeeper Free passes it to the HouseKeeper Pro app, where you finish unlocking. If you need help finding the key or installing Pro, contact support.")
                     Link(destination: Self.licenceHelp) {
                         Label("Contact licence support", systemImage: "envelope")
                     }
