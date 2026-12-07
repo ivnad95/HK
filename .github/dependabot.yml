@@ -1,0 +1,10 @@
+# Sparkle is pinned exactly in Package.swift and updated by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
