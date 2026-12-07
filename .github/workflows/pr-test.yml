@@ -1,0 +1,31 @@
+name: Test pull requests
+on:
+  pull_request:
+    paths:
+      - 'Sources/**'
+      - 'Tests/**'
+      - 'Resources/**'
+      - 'scripts/**'
+      - 'Package.swift'
+      - 'Package.resolved'
+      - '.github/workflows/pr-test.yml'
+permissions:
+  contents: read
+concurrency:
+  group: housekeeper-free-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  test:
+    if: github.repository == 'ivnad95/HK'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and test the Free app
+        run: |
+          set -euo pipefail
+          xcrun --sdk macosx --show-sdk-version | grep -E '^26\.'
+          swift build
+          swift test --no-parallel
