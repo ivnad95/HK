@@ -207,7 +207,7 @@ private struct GroupCard: View {
                     Button {
                         onToggleExpand()
                     } label: {
-                        Label(isExpanded ? "Hide categories" : "\(visibleCategories.count) categories",
+                        Label(isExpanded ? "Hide categories" : visibleCategories.count == 1 ? "1 category" : "\(visibleCategories.count) categories",
                               systemImage: isExpanded ? "chevron.up" : "chevron.down")
                             .font(TypeScale.caption.weight(.medium))
                             .foregroundStyle(isExpanded ? Palette.cream : Palette.secondary)

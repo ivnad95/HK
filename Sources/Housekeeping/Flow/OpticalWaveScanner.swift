@@ -226,6 +226,41 @@ struct SegmentedResultBar: View {
     @State private var hoveredID: String?
     @Environment(\.reduceMotionEffective) private var reduceMotion
 
+    private func legendRow(_ items: [Segment]) -> some View {
+        HStack(spacing: Metrics.inner) {
+            ForEach(items) { seg in legendItem(seg) }
+            Spacer(minLength: 0)
+        }
+    }
+
+    @ViewBuilder private func legendItem(_ seg: Segment) -> some View {
+        let isFocused = selectedID == seg.id
+        Button {
+            onSelect?(seg.id)
+        } label: {
+            HStack(spacing: 5) {
+                Circle().fill(seg.tint).frame(width: 7, height: 7)
+                Text(seg.title).font(TypeScale.caption)
+                    .foregroundStyle(isFocused ? Palette.cream : Palette.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+                Text(Format.bytes(seg.bytes)).font(TypeScale.captionStrong).foregroundStyle(Palette.cream).monospacedDigit()
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(isFocused ? seg.tint.opacity(0.18) : .clear)
+            )
+            .overlay(
+                Capsule(style: .continuous)
+                    .strokeBorder(isFocused ? seg.tint.opacity(0.45) : .clear, lineWidth: 0.75)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isFocused ? [.isButton, .isSelected] : .isButton)
+    }
+
     var body: some View {
         let nonZero = segments.filter { $0.bytes > 0 }
         if totalBytes > 0, !nonZero.isEmpty {
@@ -242,34 +277,13 @@ struct SegmentedResultBar: View {
                 }
                 .frame(height: 14)
 
-                HStack(spacing: Metrics.inner) {
-                    ForEach(nonZero.prefix(4)) { seg in
-                        let isFocused = selectedID == seg.id
-                        Button {
-                            onSelect?(seg.id)
-                        } label: {
-                            HStack(spacing: 5) {
-                                Circle().fill(seg.tint).frame(width: 7, height: 7)
-                                Text(seg.title).font(TypeScale.caption)
-                                    .foregroundStyle(isFocused ? Palette.cream : Palette.secondary)
-                                    .lineLimit(1)
-                                Text(Format.bytes(seg.bytes)).font(TypeScale.captionStrong).foregroundStyle(Palette.cream).monospacedDigit()
-                            }
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(
-                                Capsule(style: .continuous)
-                                    .fill(isFocused ? seg.tint.opacity(0.18) : .clear)
-                            )
-                            .overlay(
-                                Capsule(style: .continuous)
-                                    .strokeBorder(isFocused ? seg.tint.opacity(0.45) : .clear, lineWidth: 0.75)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(isFocused ? [.isButton, .isSelected] : .isButton)
+                // Full names, never "Mail Attachme…": one row when it fits, otherwise two rows of two.
+                ViewThatFits(in: .horizontal) {
+                    legendRow(Array(nonZero.prefix(4)))
+                    VStack(alignment: .leading, spacing: Metrics.tight) {
+                        legendRow(Array(nonZero.prefix(2)))
+                        legendRow(Array(nonZero.dropFirst(2).prefix(2)))
                     }
-                    Spacer(minLength: 0)
                 }
             }
             .padding(Metrics.inner)
