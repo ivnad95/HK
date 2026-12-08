@@ -107,8 +107,8 @@ struct ClutterItemRow: View {
                     .fixedSize()
             }
         }
-        .help(kind == .duplicates ? "The oldest copy. Housekeeper recommends keeping it."
-                                      : "The version with the most pixels. Housekeeper recommends keeping it.")
+        .help(kind == .duplicates ? "The oldest copy. HouseKeeper recommends keeping it."
+                                      : "The version with the most pixels. HouseKeeper recommends keeping it.")
             .accessibilityLabel("Recommended to keep")
     }
 

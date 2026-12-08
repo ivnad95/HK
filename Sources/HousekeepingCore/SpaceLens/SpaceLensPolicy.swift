@@ -25,7 +25,7 @@ public struct SpaceLensPolicy: Sendable {
             switch self {
             case .scanRoot: "This is the folder you scanned."
             case .groupedFiles: "Small files are grouped to keep the map fast. Reveal the folder in Finder to pick them one by one."
-            case .unreadable: "Housekeeper couldn't read this folder."
+            case .unreadable: "HouseKeeper couldn't read this folder."
             case .notScanned: "The scan was stopped before this folder was read."
             case .incomplete: "Some folders inside couldn't be read, so it can't be checked as a whole. Open it to choose what's inside."
             case .photosLibrary: "Contains a Photos library. Manage it in Photos."
@@ -88,7 +88,7 @@ public struct SpaceLensPolicy: Sendable {
             try pathGuard.validate(url, within: tree.rootURL, checkDescendants: false)
             return nil
         } catch {
-            if case .denied(_, let rule) = error { return .guarded("Protected location: \(rule). Housekeeper never moves it.") }
+            if case .denied(_, let rule) = error { return .guarded("Protected location: \(rule). HouseKeeper never moves it.") }
             return .guarded(error.description)
         }
     }

@@ -84,11 +84,11 @@ final class NotificationPoster {
             return
         }
         let content = UNMutableNotificationContent()
-        content.title = "Housekeeper Update Available (v\(version))"
+        content.title = "HouseKeeper Update Available (v\(version))"
         let firstLine = notes.components(separatedBy: "\n")
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .first { !$0.isEmpty }
-        content.body = firstLine ?? "A new update of Housekeeper is ready to download."
+        content.body = firstLine ?? "A new update of HouseKeeper is ready to download."
         content.sound = .default
         content.userInfo = ["action": "show_update", "version": version]
         let request = UNNotificationRequest(identifier: "hk-update-\(version)", content: content, trigger: nil)

@@ -163,7 +163,7 @@ struct CompanionMemoryApps: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.inset) {
-            Text("Quitting an app gives its memory back to macOS. The app can ask to save first; Housekeeper never force-quits.")
+            Text("Quitting an app gives its memory back to macOS. The app can ask to save first; HouseKeeper never force-quits.")
                 .font(TypeScale.caption).foregroundStyle(CompanionInk.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if !live.appsLoaded {

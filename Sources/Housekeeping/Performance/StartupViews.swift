@@ -33,7 +33,7 @@ struct BackgroundItemsCard: View {
             }
             if model.launchItems.isEmpty && denied {
                 M5FullDiskAccessState(message: "macOS kept some launch folders private, so background items may be missing here. "
-                                          + "Allow Housekeeper under Full Disk Access, then check again.")
+                                          + "Allow HouseKeeper under Full Disk Access, then check again.")
             } else if model.launchItems.isEmpty {
                 M5EmptyState(symbol: "checkmark.seal", tint: Palette.mint, title: "No background items", count: "0 items",
                              message: "Nothing from other apps starts in the background on this Mac. Apple's own items are never listed.")

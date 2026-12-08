@@ -46,7 +46,7 @@ struct ApplicationsListTests {
         let tool = try #require(listing.apps.first { $0.name == "Tool" })
         #expect(tool.allowedRoot.path == fx.resolve("/Applications").path) // nested folder, same allowed root
         #expect(listing.apps.first { $0.name == "Home" }?.allowedRoot.path == fx.resolve("~/Applications").path)
-        #expect(listing.apps.first { $0.name == "Housekeeper" }?.lockReason == "This is Housekeeper")
+        #expect(listing.apps.first { $0.name == "Housekeeper" }?.lockReason == "This is HouseKeeper")
         #expect(listing.apps.first { $0.name == "Broken" }?.bundleID == nil)
     }
 

@@ -163,7 +163,7 @@ struct RecentItemsCard: View {
         } content: {
             if lists.isEmpty {
                 if report?.needsFullDiskAccess == true {
-                    M5FullDiskAccessState(message: "macOS keeps the recent-items lists private. Allow Housekeeper under Full Disk Access, then check again.")
+                    M5FullDiskAccessState(message: "macOS keeps the recent-items lists private. Allow HouseKeeper under Full Disk Access, then check again.")
                 } else {
                     M5EmptyState(symbol: "clock.arrow.circlepath", tint: Palette.mint, title: "No recent-items lists",
                                  count: "0 items", message: "macOS hasn't stored any recent apps, documents or servers yet.")

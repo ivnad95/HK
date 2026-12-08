@@ -45,7 +45,7 @@ struct HelperHealthCheckTests {
         }
     }
 
-    static let silent = HelperHealth.notResponding("Housekeeper's helper didn't answer within 2 seconds.")
+    static let silent = HelperHealth.notResponding("HouseKeeper's helper didn't answer within 2 seconds.")
     static let info = HelperStatusInfo(protocolVersion: HelperConstants.protocolVersion, build: "97", appPath: nil,
                                        accepted: true, uid: 501)
 

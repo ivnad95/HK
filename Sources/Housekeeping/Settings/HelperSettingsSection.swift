@@ -32,7 +32,7 @@ private struct HelperSettingsContent: View {
                 }
 #if HOUSEKEEPER_DEV
                 if helper.isDevelopmentRoot {
-                    Label("Development copy: the helper is never installed or used while Housekeeper works on a test folder.",
+                    Label("Development copy: the helper is never installed or used while HouseKeeper works on a test folder.",
                           systemImage: "hammer")
                         .font(TypeScale.caption).foregroundStyle(Palette.tertiary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -60,7 +60,7 @@ private struct HelperSettingsContent: View {
             Button("Repair") { helper.repair() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Housekeeper removes the helper and registers it again, then checks that it answers. macOS may ask you to allow it again in Login Items. If it still doesn't answer within 10 seconds, it's removed so macOS stops trying to start it.")
+            Text("HouseKeeper removes the helper and registers it again, then checks that it answers. macOS may ask you to allow it again in Login Items. If it still doesn't answer within 10 seconds, it's removed so macOS stops trying to start it.")
         }
         .confirmationDialog("Uninstall the administrator helper?", isPresented: $helper.confirmingUninstall) {
             Button("Uninstall") { helper.uninstall() }
@@ -143,7 +143,7 @@ private struct HelperStatusRow: View {
                 detail = "Install it to clean system caches and logs, uninstall apps your account can't move, and run admin tasks without a password prompt each time."
             case .needsApproval:
                 (symbol, tint, title) = ("hand.raised", Palette.warning, "Waiting for your approval")
-                detail = "Allow Housekeeper in System Settings › General › Login Items & Extensions, then come back here. Housekeeper then checks that the helper answers."
+                detail = "Allow HouseKeeper in System Settings › General › Login Items & Extensions, then come back here. HouseKeeper then checks that the helper answers."
             case .checking:
                 (symbol, tint, title) = ("antenna.radiowaves.left.and.right", Palette.secondary, "Checking…")
                 detail = "Asking the helper whether it answers. This takes at most a few seconds."
@@ -159,10 +159,10 @@ private struct HelperStatusRow: View {
                 detail = "\(reason) Repair installs the helper from this copy."
             case .installFailed(let reason):
                 (symbol, tint, title) = ("xmark.shield", Palette.warning, "Didn't start")
-                detail = "\(reason) Housekeeper removed it again, so macOS doesn't keep trying to start it. This can happen when an older copy of Housekeeper is still on this Mac: remove other copies, then Repair."
+                detail = "\(reason) HouseKeeper removed it again, so macOS doesn't keep trying to start it. This can happen when an older copy of HouseKeeper is still on this Mac: remove other copies, then Repair."
             case .unverified:
                 (symbol, tint, title) = ("exclamationmark.shield", Palette.warning, "Installed, but not trusted")
-                detail = "The helper in this copy can't be verified, so Housekeeper doesn't use it. Uninstall it, then install it again."
+                detail = "The helper in this copy can't be verified, so HouseKeeper doesn't use it. Uninstall it, then install it again."
             case .notInBuild(let reason):
                 (symbol, tint, title) = ("shippingbox", Palette.tertiary, "Not in this copy")
                 detail = reason
@@ -196,7 +196,7 @@ private struct HelperAbilities: View {
         "Delete anything: everything goes to your Trash",
         "Touch /System, /usr, your Keychains, Mail, Messages, iCloud Drive or Photos libraries",
         "Run any other command, or act without your click",
-        "Answer any app other than this copy of Housekeeper",
+        "Answer any app other than this copy of HouseKeeper",
     ]
 
     var body: some View {

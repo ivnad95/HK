@@ -272,8 +272,9 @@ extension View {
     }
 }
 
-/// Primary action: the one coral control. Dark ink on coral passes AA at this size; cream on coral does not, which
-/// is why the label stays dark even though the reference artwork uses white.
+/// Primary action: the one teal control. Dark ink on teal passes AA at this size; cream on teal does not, which
+/// is why the label stays dark. Disabled, it drops the accent and matches a disabled secondary button, so the
+/// accent fill only ever marks something you can press.
 struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @State private var hovering = false
@@ -284,8 +285,8 @@ struct PrimaryButtonStyle: ButtonStyle {
             .font(TypeScale.bodyStrong)
             .padding(.horizontal, Metrics.header)
             .padding(.vertical, 10)
-            .foregroundStyle(isEnabled ? Palette.onAccent : Palette.cream.opacity(0.45))
-            .glassCapsule(tint: accent.opacity(isEnabled ? 0.96 : 0.18), interactive: isEnabled)
+            .foregroundStyle(isEnabled ? Palette.onAccent : Palette.cream.opacity(0.4))
+            .glassCapsule(tint: isEnabled ? accent.opacity(0.96) : nil, interactive: isEnabled)
             .pressable(pressed: configuration.isPressed, onHover: { hovering = $0 })
     }
 }

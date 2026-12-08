@@ -55,7 +55,7 @@ public enum CleanupCatalog {
         actionable: false)
     public static let mailAttachments = CategoryInfo(
         id: "mailAttachments", group: mail, title: "Account Attachments", symbol: "envelope",
-        explanation: "Attachments Mail has stored for each account. They live inside Mail's own data, which Housekeeper never edits. To remove them, use Mail's own Remove Attachments command.",
+        explanation: "Attachments Mail has stored for each account. They live inside Mail's own data, which HouseKeeper never edits. To remove them, use Mail's own Remove Attachments command.",
         actionable: false)
     public static let mailDownloads = CategoryInfo(
         id: "mailDownloads", group: mail, title: "Mail Downloads", symbol: "arrow.down.doc",
@@ -63,7 +63,7 @@ public enum CleanupCatalog {
         actionable: true)
     public static let trashBins = CategoryInfo(
         id: "trashBins", group: trash, title: "Trash", symbol: "trash",
-        explanation: "Items already in the Trash on each disk. Housekeeper itself never deletes anything. When you're sure, empty the Trash from the sidebar or in Finder.",
+        explanation: "Items already in the Trash on each disk. HouseKeeper itself never deletes anything. When you're sure, empty the Trash from the sidebar or in Finder.",
         actionable: false)
     public static let iosBackups = CategoryInfo(
         id: "iosBackups", group: devices, title: "iPhone & iPad Backups", symbol: "iphone.gen3",
@@ -85,7 +85,7 @@ public enum CleanupCatalog {
         actionable: true)
     public static let containerCaches = CategoryInfo(
         id: "containerCaches", group: systemJunk, title: "Sandboxed App Caches", symbol: "square.stack.3d.up",
-        explanation: "App Store apps and other sandboxed apps keep their caches inside their own container, and rebuild them when needed. Reading other apps' containers needs Full Disk Access; without it Housekeeper doesn't look, so macOS doesn't ask you about each app.",
+        explanation: "App Store apps and other sandboxed apps keep their caches inside their own container, and rebuild them when needed. Reading other apps' containers needs Full Disk Access; without it HouseKeeper doesn't look, so macOS doesn't ask you about each app.",
         actionable: true)
     public static let xcodeBuildData = CategoryInfo(
         id: "xcodeBuildData", group: developer, title: "Xcode Build Data", symbol: "hammer",

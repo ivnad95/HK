@@ -29,7 +29,7 @@ struct UninstallSummaryView: View {
             Button("Forget Receipts") { model.forgetReceipts() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("macOS keeps a record of each installer package. Forgetting it removes only that record (no files), can't be undone from Housekeeper, and asks for your administrator password.")
+            Text("macOS keeps a record of each installer package. Forgetting it removes only that record (no files), can't be undone from HouseKeeper, and asks for your administrator password.")
         }
     }
 
@@ -104,8 +104,8 @@ struct UninstallSummaryView: View {
             Text(!outcome.trash.moved.isEmpty
                  ? "Moved \(Format.items(outcome.trash.moved.count)) (\(Format.bytes(outcome.trash.bytesFreed))) to the Trash. Empty the Trash in Finder to get the space back, or put everything back with Undo."
                  : waitedForHelper
-                    ? "Apps owned by the system need Housekeeper's helper. Install or repair it in Settings › General, then try again."
-                    : stopped ? "You stopped before anything was moved." : "The apps couldn't be moved. Apps owned by another account need Housekeeper's helper, or Finder.")
+                    ? "Apps owned by the system need HouseKeeper's helper. Install or repair it in Settings › General, then try again."
+                    : stopped ? "You stopped before anything was moved." : "The apps couldn't be moved. Apps owned by another account need HouseKeeper's helper, or Finder.")
                 .font(TypeScale.subtitle)
                 .foregroundStyle(Palette.secondary)
                 .multilineTextAlignment(.center)

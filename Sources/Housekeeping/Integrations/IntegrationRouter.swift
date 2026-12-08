@@ -193,7 +193,7 @@ final class IntegrationRouter {
         guard let host, let applications = host.applications else { return Self.notReady }
         present(.applications)
         guard let selected = await applications.prepareUninstall(paths: apps.map(\.path)) else {
-            return Outcome(opened: false, message: "The uninstaller is busy with another uninstall. Finish it in Housekeeper, then try again.")
+            return Outcome(opened: false, message: "The uninstaller is busy with another uninstall. Finish it in HouseKeeper, then try again.")
         }
         let chosen = Set(selected.map { PathUtils.realPath($0.url.path) ?? $0.url.path })
         var notes = refused.map(\.description)
@@ -232,7 +232,7 @@ final class IntegrationRouter {
         }
         return Outcome(opened: wasIdle, message: wasIdle
             ? "Smart Care is scanning. Nothing is cleaned until you review and confirm."
-            : "Smart Care already has a scan open in Housekeeper.")
+            : "Smart Care already has a scan open in HouseKeeper.")
     }
 
     // MARK: Window and helpers
@@ -253,7 +253,7 @@ final class IntegrationRouter {
         }
     }
 
-    private static let notReady = Outcome(opened: false, message: "Housekeeper isn't ready yet. Try again in a moment.")
+    private static let notReady = Outcome(opened: false, message: "HouseKeeper isn't ready yet. Try again in a moment.")
 
     private static func busy(_ module: String) -> Outcome {
         Outcome(opened: false, message: "\(module) is moving items to the Trash. Try again when it's done.")

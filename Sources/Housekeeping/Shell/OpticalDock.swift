@@ -432,7 +432,7 @@ struct OpticalDock: View {
         case .home: "Home"
         case .module(.smartCare): "Overview"
         case .module(.spaceLens): "Atlas"
-        case .module(.myClutter): "Clutter"
+        case .module(.myClutter): "Files"
         case .module(.applications): "Apps"
         case .module(.performance): "Monitor"
         case .module(.protection): "Privacy"

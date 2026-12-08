@@ -23,7 +23,7 @@ struct PathGuardDenyTableTests {
         ("~/Pictures/Old.photoslibraryz/x", "~/Pictures", nil),
         ("/private/var/db/dslocal/x", "/private/var", "/private/var/db"),
         ("/private/var/dbx/x", "/private/var", nil),
-        ("~/Library/Caches/app.housekeeping.mac/c", "~/Library/Caches", "Housekeeper data"),
+        ("~/Library/Caches/app.housekeeping.mac/c", "~/Library/Caches", "HouseKeeper data"),
         ("~/Library/Caches/app.housekeeping.mac2/c", "~/Library/Caches", nil),
         ("~/Desktop/Résumé/notes.txt", "~/Desktop", nil),
         ("~/Desktop/photos.PHOTOSLIBRARY.bak/x", "~/Desktop", nil),

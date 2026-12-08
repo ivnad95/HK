@@ -93,7 +93,7 @@ private struct ProjectFolderSettings: View {
     var body: some View {
         let folders = model.settings.cleanup.projectFolders
         SettingsCard("Where to look for projects",
-                     footer: "Housekeeper looks up to three folders down for projects. Add folders to look only in them; with none, it looks in your home folder. Without Full Disk Access it skips Desktop, Documents and Downloads.") {
+                     footer: "HouseKeeper looks up to three folders down for projects. Add folders to look only in them; with none, it looks in your home folder. Without Full Disk Access it skips Desktop, Documents and Downloads.") {
             if folders.isEmpty {
                 Label("Your home folder", systemImage: "house").font(TypeScale.body).foregroundStyle(Palette.secondary)
             }

@@ -19,9 +19,9 @@ public enum TrashBlock: Sendable, Equatable {
         case .locked: "It's locked. Unlock it in Finder's Get Info window, then try again."
         case .protectedByMacOS: "macOS protects it, so it can't be moved."
         case .needsAdministrator(let helperCanHelp):
-            helperCanHelp ? "It belongs to the system. Turn on Housekeeper's helper in Settings to move it."
+            helperCanHelp ? "It belongs to the system. Turn on HouseKeeper's helper in Settings to move it."
                           : "It belongs to the system or another account, so this account can't move it."
-        case .needsFullDiskAccess: "macOS blocked access. Allow Housekeeper in Full Disk Access, then try again."
+        case .needsFullDiskAccess: "macOS blocked access. Allow HouseKeeper in Full Disk Access, then try again."
         case .guarded(let message), .failed(let message): message
         }
     }

@@ -157,7 +157,7 @@ public enum TCCReader {
     /// Why a grant can't be revoked from Housekeeper (nil = it can).
     public static func revokeBlocker(_ grant: PermissionGrant, ownBundleID: String = AppIdentity.bundleID) -> String? {
         if grant.clientIsPath { return "Granted to a program by path; change it in System Settings." }
-        if grant.client.caseInsensitiveCompare(ownBundleID) == .orderedSame { return "Housekeeper needs this to scan." }
+        if grant.client.caseInsensitiveCompare(ownBundleID) == .orderedSame { return "HouseKeeper needs this to scan." }
         return nil
     }
 

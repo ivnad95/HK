@@ -70,7 +70,7 @@ enum HelperTrashMover {
         }
         guard PathUtils.matchesTrashedIdentity(trashedPath: PathUtils.join(trash.path, trashedName), info: item,
                                                device: record.device, inode: record.inode, volumeUUID: record.volumeUUID) else {
-            return .failure(Failure("The item in the Trash isn't the one Housekeeper moved, so it stays there."))
+            return .failure(Failure("The item in the Trash isn't the one HouseKeeper moved, so it stays there."))
         }
         let destinationParent = (plan.destination as NSString).deletingLastPathComponent
         guard let parent = Directory.open(destinationParent) else {

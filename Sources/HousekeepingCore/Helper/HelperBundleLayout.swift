@@ -13,10 +13,10 @@ public enum HelperBundleLayout {
     public static func problems(in app: URL, identity: HelperIdentity = .current) -> [String] {
         var problems: [String] = []
         if !FileManager.default.isExecutableFile(atPath: helperBinary(in: app).path) {
-            problems.append("The helper program isn't in this copy of Housekeeper.")
+            problems.append("The helper program isn't in this copy of HouseKeeper.")
         }
         guard let data = try? Data(contentsOf: plist(in: app, identity: identity)) else {
-            return problems + ["The helper's launchd file isn't in this copy of Housekeeper."]
+            return problems + ["The helper's launchd file isn't in this copy of HouseKeeper."]
         }
         return problems + plistProblems(data, identity: identity)
     }

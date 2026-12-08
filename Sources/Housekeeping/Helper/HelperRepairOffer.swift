@@ -7,7 +7,7 @@ enum HelperRepairOffer {
     static func present(reason: String, on window: NSWindow, repair: @escaping @MainActor () -> Void) {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Housekeeper's helper isn't working"
+        alert.messageText = "HouseKeeper's helper isn't working"
         alert.informativeText = """
             \(reason)
 

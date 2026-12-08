@@ -73,10 +73,10 @@ struct ProSettingsSection: View {
     // MARK: Licence hand-off
 
     private var licenceCard: some View {
-        SettingsCard("Licence", footer: "Housekeeper Free only checks that the key looks right. It is not sent anywhere or saved. The Pro app activates it and keeps it in your Keychain.") {
+        SettingsCard("Licence", footer: "HouseKeeper Free only checks that the key looks right. It is not sent anywhere or saved. The Pro app activates it and keeps it in your Keychain.") {
             VStack(alignment: .leading, spacing: Metrics.compact) {
                 Text("Already bought Pro?").font(TypeScale.bodyStrong)
-                Text("Paste the licence key from your receipt or email. Housekeeper Free passes it to the Pro app; you press Unlock Pro there to finish.")
+                Text("Paste the licence key from your receipt or email. HouseKeeper Free passes it to the Pro app; you press Unlock Pro there to finish.")
                     .font(TypeScale.caption).foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: Metrics.compact) {

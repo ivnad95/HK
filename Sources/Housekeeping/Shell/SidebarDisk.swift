@@ -125,7 +125,7 @@ struct SidebarDiskIndicator: View {
                             }
                         }
                         .buttonStyle(SidebarTrashLinkStyle(ink: trash.locked ? Palette.warning : Palette.secondary))
-                        .help(trash.locked ? "Allow Housekeeper in Full Disk Access to measure the Trash"
+                        .help(trash.locked ? "Allow HouseKeeper in Full Disk Access to measure the Trash"
                                            : "Empty the Trash on every disk (asks first)")
                         .accessibilityLabel(trash.locked ? "Trash needs access" : "Empty the Trash, " + trash.text)
                         .accessibilityHint(trash.locked ? "Opens System Settings" : "Asks before Finder empties it")

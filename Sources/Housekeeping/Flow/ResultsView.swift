@@ -207,7 +207,7 @@ private struct GroupCard: View {
                     Button {
                         onToggleExpand()
                     } label: {
-                        Label(isExpanded ? "Hide categories" : "\(visibleCategories.count) categories",
+                        Label(isExpanded ? "Hide categories" : visibleCategories.count == 1 ? "1 category" : "\(visibleCategories.count) categories",
                               systemImage: isExpanded ? "chevron.up" : "chevron.down")
                             .font(TypeScale.caption.weight(.medium))
                             .foregroundStyle(isExpanded ? Palette.cream : Palette.secondary)
@@ -373,7 +373,7 @@ struct PermissionBanner: View {
             IconTile(symbol: "lock.shield", accent: Palette.warning, size: 36)
             VStack(alignment: .leading, spacing: Metrics.pair) {
                 Text("Some places need Full Disk Access").font(TypeScale.headline).accessibilityAddTraits(.isHeader)
-                Text("macOS protects Mail, the Trash and some app data. Allow Housekeeper in System Settings, then scan again.")
+                Text("macOS protects Mail, the Trash and some app data. Allow HouseKeeper in System Settings, then scan again.")
                     .font(TypeScale.body)
                     .foregroundStyle(Palette.secondary)
             }

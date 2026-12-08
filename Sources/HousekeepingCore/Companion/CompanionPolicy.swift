@@ -33,9 +33,9 @@ extension CompanionPolicy {
 
         public var label: String {
             switch self {
-            case .idle: "Housekeeper"
-            case .busy: "Housekeeper, working"
-            case .attention: "Housekeeper, needs a look"
+            case .idle: "HouseKeeper"
+            case .busy: "HouseKeeper, working"
+            case .attention: "HouseKeeper, needs a look"
             }
         }
     }

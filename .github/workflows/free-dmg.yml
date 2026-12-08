@@ -57,7 +57,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   publish:
-    if: github.repository == 'ivnad95/HK' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_preview)
+    if: github.repository == 'ivnad95/HK' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_preview
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

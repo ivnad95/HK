@@ -23,8 +23,8 @@ public enum FinderService: String, CaseIterable, Sendable {
     public var menuTitle: String {
         switch self {
         case .spaceLens: "Show in Space Lens"
-        case .duplicates: "Find Duplicates in Housekeeper"
-        case .uninstall: "Uninstall with Housekeeper"
+        case .duplicates: "Find Duplicates in HouseKeeper"
+        case .uninstall: "Uninstall with HouseKeeper"
         }
     }
 
@@ -54,7 +54,7 @@ public enum IntegrationTargetError: Error, Equatable, Sendable, CustomStringConv
         case .nothingReceived: return "Nothing was received. Select a folder or an app in Finder first."
         case .tooMany(let count): return "\(count) folders were selected. Choose one folder at a time."
         case .missing(let path): return "\(Self.name(path)) can't be found. It may have been moved or renamed."
-        case .permissionDenied(let path): return "macOS didn't allow Housekeeper to look at \(Self.name(path))."
+        case .permissionDenied(let path): return "macOS didn't allow HouseKeeper to look at \(Self.name(path))."
         case .notAFolder(let path): return "\(Self.name(path)) isn't a folder."
         case .notAnApp(let path): return "\(Self.name(path)) isn't an app."
 #if HOUSEKEEPER_DEV
@@ -62,9 +62,9 @@ public enum IntegrationTargetError: Error, Equatable, Sendable, CustomStringConv
             return "A development root is active, so only items inside it can be opened: \(path)"
 #endif
         case .notInApplications(let path):
-            return "\(Self.name(path)) isn't in an Applications folder. Housekeeper uninstalls apps from /Applications and ~/Applications only."
+            return "\(Self.name(path)) isn't in an Applications folder. HouseKeeper uninstalls apps from /Applications and ~/Applications only."
         case .linkedApp(let path):
-            return "\(Self.name(path)) is a link to an app kept elsewhere, such as an app that is part of macOS. Housekeeper doesn't uninstall linked apps."
+            return "\(Self.name(path)) is a link to an app kept elsewhere, such as an app that is part of macOS. HouseKeeper doesn't uninstall linked apps."
         }
     }
 

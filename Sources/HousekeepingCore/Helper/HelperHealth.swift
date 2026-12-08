@@ -38,7 +38,7 @@ public enum HelperHealth: Sendable, Equatable {
 
     public var message: String {
         switch self {
-        case .connected: "Housekeeper's helper is connected."
+        case .connected: "HouseKeeper's helper is connected."
         case .notResponding(let reason), .needsReinstall(let reason): reason
         }
     }
@@ -66,14 +66,14 @@ public struct HelperExpectation: Sendable, Equatable {
     /// reports them as `notResponding`.
     public func evaluate(_ reply: HelperReply) -> HelperHealth {
         guard reply.succeeded, let info = reply.info else {
-            return .needsReinstall("The installed helper is from an older Housekeeper: it doesn't answer status checks.")
+            return .needsReinstall("The installed helper is from an older HouseKeeper: it doesn't answer status checks.")
         }
         let copy = info.appPath.map { " It runs from \($0)." } ?? ""
         guard info.protocolVersion == protocolVersion else {
-            return .needsReinstall("The installed helper speaks version \(info.protocolVersion); this copy of Housekeeper needs version \(protocolVersion).\(copy)")
+            return .needsReinstall("The installed helper speaks version \(info.protocolVersion); this copy of HouseKeeper needs version \(protocolVersion).\(copy)")
         }
         if let build, let theirs = info.build, theirs != build {
-            return .needsReinstall("The installed helper comes from build \(theirs) of Housekeeper; this copy is build \(build).\(copy)")
+            return .needsReinstall("The installed helper comes from build \(theirs) of HouseKeeper; this copy is build \(build).\(copy)")
         }
         guard info.accepted else {
             return .notResponding(info.note ?? "The helper answered, but doesn't take requests from this account.")

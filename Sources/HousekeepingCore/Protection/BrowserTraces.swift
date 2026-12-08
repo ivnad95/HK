@@ -79,7 +79,7 @@ struct BrowserTraceBuilder {
                   count: PrivacyCounters.safariSessionTabs(session), unit: ("tab", nil),
                   note: "Safari can't reopen the windows from your last session afterwards."),
             passwords(.safari, "passwords", files: [], count: nil, text: "Kept in the Passwords app",
-                      note: "Safari's passwords live in your keychain. Housekeeper never reads or removes them; manage them in the Passwords app."),
+                      note: "Safari's passwords live in your keychain. HouseKeeper never reads or removes them; manage them in the Passwords app."),
         ]
         return BrowserReport(browser: .safari, profile: nil, traces: traces)
     }
@@ -123,7 +123,7 @@ struct BrowserTraceBuilder {
                   note: "Chrome can't restore your last session's tabs afterwards."),
             passwords(.chrome, "\(key)/passwords", files: logins.filter(exists),
                       count: loginCounts.isEmpty ? nil : loginCounts.reduce(0, +), text: nil,
-                      note: "Listed only. Housekeeper never removes saved passwords; manage them in Chrome's Password Manager."),
+                      note: "Listed only. HouseKeeper never removes saved passwords; manage them in Chrome's Password Manager."),
         ]
         return BrowserReport(browser: .chrome, profile: profile, traces: traces)
     }
@@ -158,7 +158,7 @@ struct BrowserTraceBuilder {
             PrivacyTrace(id: "\(key)/history", browser: .firefox, kinds: [.history, .downloads],
                          title: "History & downloads list", files: placesFiles, bytes: size(placesFiles),
                          itemCount: placesCount.count, countText: placesCount.text,
-                         note: "Firefox keeps history, the downloads list and your bookmarks in one database. Removing it would take your bookmarks too, so Housekeeper lists it only. Use Clear Recent History in Firefox instead.",
+                         note: "Firefox keeps history, the downloads list and your bookmarks in one database. Removing it would take your bookmarks too, so HouseKeeper lists it only. Use Clear Recent History in Firefox instead.",
                          removable: false),
             trace(.firefox, "\(key)/cookies", [.cookies], "Cookies", sqliteFamily(cookies, root: base),
                   count: SQLiteReader.count(cookies, "SELECT COUNT(*) FROM moz_cookies"), unit: ("cookie", nil),
@@ -173,7 +173,7 @@ struct BrowserTraceBuilder {
                   note: "Firefox can't restore your last session's tabs afterwards."),
             passwords(.firefox, "\(key)/passwords", files: [logins].filter(exists),
                       count: PrivacyCounters.firefoxLogins(logins), text: nil,
-                      note: "Listed only. Housekeeper never removes saved passwords; manage them in Firefox › Settings › Passwords."),
+                      note: "Listed only. HouseKeeper never removes saved passwords; manage them in Firefox › Settings › Passwords."),
         ]
         return BrowserReport(browser: .firefox, profile: profile, traces: traces)
     }

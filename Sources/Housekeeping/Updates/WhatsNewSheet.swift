@@ -24,7 +24,7 @@ struct WhatsNewSheet: View {
                 .padding(.top, Metrics.block)
 
                 HStack(spacing: 8) {
-                    Text("What's New in Housekeeper")
+                    Text("What's New in HouseKeeper")
                         .font(TypeScale.title)
                         .foregroundStyle(Palette.cream)
                     Text("v\(release.version)")

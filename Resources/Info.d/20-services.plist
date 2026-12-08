@@ -19,7 +19,7 @@
 		</dict>
 		<dict>
 			<key>NSMenuItem</key>
-			<dict><key>default</key><string>Find Duplicates in Housekeeper</string></dict>
+			<dict><key>default</key><string>Find Duplicates in HouseKeeper</string></dict>
 			<key>NSMessage</key><string>handleFinderService</string>
 			<key>NSPortName</key><string>Housekeeper</string>
 			<key>NSUserData</key><string>duplicates</string>
@@ -29,7 +29,7 @@
 		</dict>
 		<dict>
 			<key>NSMenuItem</key>
-			<dict><key>default</key><string>Uninstall with Housekeeper</string></dict>
+			<dict><key>default</key><string>Uninstall with HouseKeeper</string></dict>
 			<key>NSMessage</key><string>handleFinderService</string>
 			<key>NSPortName</key><string>Housekeeper</string>
 			<key>NSUserData</key><string>uninstall</string>

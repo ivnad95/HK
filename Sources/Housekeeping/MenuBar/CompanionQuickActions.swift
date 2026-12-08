@@ -320,7 +320,7 @@ final class CompanionQuickActions {
     // MARK: Text
 
     private static let notReady = Result(succeeded: false, title: "Not ready",
-                                         detail: "Housekeeper is still starting up. Try again in a moment.")
+                                         detail: "HouseKeeper is still starting up. Try again in a moment.")
 
     /// Nil when the step succeeded for real; otherwise the result to show (cancelled, refused, failed, simulated).
     private static func unfinished(_ outcome: StepOutcome) -> Result? {

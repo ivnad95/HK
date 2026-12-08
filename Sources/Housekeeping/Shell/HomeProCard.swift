@@ -103,7 +103,7 @@ struct ProComparisonView: View {
                         .accessibilityHint("Opens your email app with an enquiry you can choose to send")
                     }
                     Divider()
-                    section("Already have a licence?", "Enter the licence from your receipt in Settings → Pro in this app. Housekeeper Free passes it to the HouseKeeper Pro app, where you finish unlocking. If you need help finding the key or installing Pro, contact support.")
+                    section("Already have a licence?", "Enter the licence from your receipt in Settings → Pro in this app. HouseKeeper Free passes it to the HouseKeeper Pro app, where you finish unlocking. If you need help finding the key or installing Pro, contact support.")
                     Link(destination: Self.licenceHelp) {
                         Label("Contact licence support", systemImage: "envelope")
                     }

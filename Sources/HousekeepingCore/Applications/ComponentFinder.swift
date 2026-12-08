@@ -40,7 +40,7 @@ public final class ComponentFinder: Sendable {
         if isInDock(app) {
             components.append(AppComponent(
                 kind: .dockIcon, url: nil, allowedRoot: nil, title: "Kept in the Dock",
-                detail: "Housekeeper never edits the Dock. Drag the icon out of the Dock after uninstalling.",
+                detail: "HouseKeeper never edits the Dock. Drag the icon out of the Dock after uninstalling.",
                 match: .dock, canTrash: false, risk: .review))
         }
         var seen = Set<String>()

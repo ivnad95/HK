@@ -201,7 +201,7 @@ private struct LeftoversOfferSetting: View {
             switch model.applications?.trashOffer.state {
             case .needsPermission?:
                 VStack(alignment: .leading, spacing: Metrics.compact) {
-                    Text("This copy of Housekeeper can’t read the Trash. If Full Disk Access is already on, quit and reopen the same copy, then check again.")
+                    Text("This copy of HouseKeeper can’t read the Trash. If Full Disk Access is already on, quit and reopen the same copy, then check again.")
                         .font(TypeScale.caption).foregroundStyle(Palette.warning)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack {
@@ -224,7 +224,7 @@ private struct LeftoversOfferSetting: View {
     private var detail: String? {
         switch model.applications?.trashOffer.state {
         case .needsPermission?, .unavailable?: nil
-        default: "While Housekeeper is open, it notices apps you drag to the Trash and asks whether to review the files they left behind. Nothing is removed without your confirmation."
+        default: "While HouseKeeper is open, it notices apps you drag to the Trash and asks whether to review the files they left behind. Nothing is removed without your confirmation."
         }
     }
 }
@@ -240,7 +240,7 @@ struct IgnoreListSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.compact) {
             SectionCaption("Exclusions").padding(.leading, Metrics.inset)
-            Text("Housekeeper skips these folders and apps when it scans. Click one to select it.")
+            Text("HouseKeeper skips these folders and apps when it scans. Click one to select it.")
                 .font(TypeScale.caption).foregroundStyle(Palette.secondary).padding(.leading, Metrics.inset)
             VStack(spacing: 2) {
                 if model.settings.ignoreRules.isEmpty {

@@ -81,7 +81,7 @@ public struct UninstallPreflight: Sendable {
         }
     }
 
-    public static let helperOff = "Housekeeper's helper is off. Install it in Settings › General to move items your account can't."
+    public static let helperOff = "HouseKeeper's helper is off. Install it in Settings › General to move items your account can't."
 
     /// Classifies every item; asks the helper for its status (bounded, cached briefly) only if something needs it.
     public static func check(_ plans: [UninstallPlan], trash: TrashService) -> UninstallPreflight {

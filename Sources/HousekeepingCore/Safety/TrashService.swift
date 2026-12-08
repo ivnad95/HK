@@ -160,7 +160,7 @@ public final class TrashService: Sendable {
             throw .blocked(block)
         }
         guard let trashed = resulting as URL? else {
-            throw .fileSystem("Moved to the Trash, but macOS didn't report where; it can't be undone from Housekeeper.")
+            throw .fileSystem("Moved to the Trash, but macOS didn't report where; it can't be undone from HouseKeeper.")
         }
         var trashedInfo = stat()
         let hasIdentity = lstat(trashed.path, &trashedInfo) == 0
@@ -274,7 +274,7 @@ public final class TrashService: Sendable {
                 }
                 if !PathUtils.matchesTrashedIdentity(trashedPath: entry.trashed, info: item,
                                                      device: entry.device, inode: entry.inode, volumeUUID: entry.volumeUUID) {
-                    return "The item in the Trash isn't the one Housekeeper moved, so it stays there."
+                    return "The item in the Trash isn't the one HouseKeeper moved, so it stays there."
                 }
                 if trashDir.device == destDir.device {
                     if renameatx_np(trashDir.fd, trashedName, destDir.fd, origName, UInt32(RENAME_EXCL)) == 0 {
@@ -304,7 +304,7 @@ public final class TrashService: Sendable {
         }
         if !PathUtils.matchesTrashedIdentity(trashedPath: entry.trashed, info: trashedInfo,
                                              device: entry.device, inode: entry.inode, volumeUUID: entry.volumeUUID) {
-            return "The item in the Trash isn't the one Housekeeper moved, so it stays there."
+            return "The item in the Trash isn't the one HouseKeeper moved, so it stays there."
         }
         let origErr = PathUtils.lstatError(entry.original)
         if origErr == 0 { return "Something else is already at the original location." }
