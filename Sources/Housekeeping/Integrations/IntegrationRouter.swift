@@ -126,7 +126,7 @@ final class IntegrationRouter {
         case .map, .summary:
             guard await IntegrationPrompt.confirm(
                 title: "Replace the current map with \(name)?",
-                message: "Space Lens closes its current results. Anything already moved to the Trash can still be put back from History.",
+                message: "Space Lens closes its current results. Anything already moved to the \(TrashWording.name) can still be put back from History.",
                 action: "Map \(name)") else { return Self.kept("Space Lens") }
         case .landing:
             break
@@ -158,7 +158,7 @@ final class IntegrationRouter {
         case .results, .review, .summary:
             guard await IntegrationPrompt.confirm(
                 title: "Replace the current results with \(name)?",
-                message: "Clutter closes its current results. Anything already moved to the Trash can still be put back from History.",
+                message: "Clutter closes its current results. Anything already moved to the \(TrashWording.name) can still be put back from History.",
                 action: "Look in \(name)") else { return Self.kept("Clutter") }
         case .landing:
             break
@@ -256,7 +256,7 @@ final class IntegrationRouter {
     private static let notReady = Outcome(opened: false, message: "HouseKeeper isn't ready yet. Try again in a moment.")
 
     private static func busy(_ module: String) -> Outcome {
-        Outcome(opened: false, message: "\(module) is moving items to the Trash. Try again when it's done.")
+        Outcome(opened: false, message: "\(module) is moving items to the \(TrashWording.name). Try again when it's done.")
     }
 
     private static func kept(_ module: String) -> Outcome {

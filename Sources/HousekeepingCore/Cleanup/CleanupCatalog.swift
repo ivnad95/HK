@@ -9,8 +9,8 @@ public enum CleanupCatalog {
         id: "mail", title: "Mail Attachments", symbol: "paperclip",
         summary: "Copies of attachments Mail has downloaded.")
     public static let trash = CategoryGroup(
-        id: "trash", title: "Trash Bins", symbol: "trash",
-        summary: "What's already waiting in the Trash on each disk.")
+        id: "trash", title: TrashWording.name == "Bin" ? "Bins" : "Trash Bins", symbol: "trash",
+        summary: "What's already waiting in the \(TrashWording.name) on each disk.")
     public static let devices = CategoryGroup(
         id: "devices", title: "Device Backups", symbol: "iphone",
         summary: "Local iPhone and iPad backups.")
@@ -62,8 +62,8 @@ public enum CleanupCatalog {
         explanation: "Copies Mail made when you opened or previewed an attachment. The originals stay in your messages. Check before removing in case you edited one of these copies.",
         actionable: true)
     public static let trashBins = CategoryInfo(
-        id: "trashBins", group: trash, title: "Trash", symbol: "trash",
-        explanation: "Items already in the Trash on each disk. HouseKeeper itself never deletes anything. When you're sure, empty the Trash from the sidebar or in Finder.",
+        id: "trashBins", group: trash, title: TrashWording.name, symbol: "trash",
+        explanation: "Items already in the \(TrashWording.name) on each disk. HouseKeeper itself never deletes anything. When you're sure, empty the \(TrashWording.name) from the sidebar or in Finder.",
         actionable: false)
     public static let iosBackups = CategoryInfo(
         id: "iosBackups", group: devices, title: "iPhone & iPad Backups", symbol: "iphone.gen3",
@@ -81,7 +81,7 @@ public enum CleanupCatalog {
     // M18
     public static let appWebCaches = CategoryInfo(
         id: "appWebCaches", group: systemJunk, title: "App Web Caches", symbol: "globe",
-        explanation: "Apps built on Chrome's engine, such as code editors and chat apps, keep their web caches next to their data instead of in the usual Caches folder. Each app rebuilds them as you use it. Caches of apps that are open now aren't ticked: quit the app first, or it keeps writing into the copy in the Trash.",
+        explanation: "Apps built on Chrome's engine, such as code editors and chat apps, keep their web caches next to their data instead of in the usual Caches folder. Each app rebuilds them as you use it. Caches of apps that are open now aren't ticked: quit the app first, or it keeps writing into the copy in the \(TrashWording.name).",
         actionable: true)
     public static let containerCaches = CategoryInfo(
         id: "containerCaches", group: systemJunk, title: "Sandboxed App Caches", symbol: "square.stack.3d.up",

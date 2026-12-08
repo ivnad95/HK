@@ -25,7 +25,7 @@ struct PaneResultBanner: View {
             Text(text).font(TypeScale.body).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             if let openTrash {
-                Button("Open Trash", action: openTrash)
+                Button("Open \(TrashWording.name)", action: openTrash)
                     .buttonStyle(LinkButtonStyle())
                     .font(TypeScale.caption.weight(.medium))
             }

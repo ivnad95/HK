@@ -6,7 +6,7 @@ public enum TrashedAppLeftovers {
     public static func result(appName: String, bundleID: String?, components: [AppComponent],
                               startedAt: Date = Date()) -> ModuleResult {
         let group = CategoryGroup(id: "trashed:\(bundleID ?? appName)", title: "Left by \(appName)", symbol: "trash",
-                                  summary: "\(appName) is in the Trash, but these files it kept are still in your Library.")
+                                  summary: "\(appName) is in the \(TrashWording.name), but these files it kept are still in your Library.")
         let files = components.filter { $0.url != nil && $0.allowedRoot != nil && $0.match != .bundle }
         var categories: [CategoryResult] = []
         for kind in ComponentKind.allCases {
@@ -14,7 +14,7 @@ public enum TrashedAppLeftovers {
             guard !matching.isEmpty else { continue }
             let info = CategoryInfo(
                 id: "trashed-\(kind.rawValue)", group: group, title: kind.title, symbol: kind.symbol,
-                explanation: "\(kind.title) that \(appName) kept outside its app bundle. The app is already in the Trash, so it no longer uses them. Items matched only by name, shared with other apps, or owned by the system aren't preselected.",
+                explanation: "\(kind.title) that \(appName) kept outside its app bundle. The app is already in the \(TrashWording.name), so it no longer uses them. Items matched only by name, shared with other apps, or owned by the system aren't preselected.",
                 actionable: true)
             let items = matching.map { component in
                 ScanItem(url: component.url!, allowedRoot: component.allowedRoot!, title: component.title,

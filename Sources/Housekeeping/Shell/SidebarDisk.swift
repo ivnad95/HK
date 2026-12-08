@@ -42,7 +42,7 @@ struct SidebarDiskIndicator: View {
                 .accessibilityActions {
                     // Collapsed, there's no Trash button to reach: the action lives on the ring (M24).
                     if collapsed, let trash = trashLine(space) {
-                        Button(trash.locked ? "Allow Full Disk Access" : "Empty the Trash…") {
+                        Button(trash.locked ? "Allow Full Disk Access" : "Empty the \(TrashWording.name)…") {
                             if trash.locked { model.openFullDiskAccessSettings() } else { model.showingEmptyTrash = true }
                         }
                     }
@@ -111,9 +111,9 @@ struct SidebarDiskIndicator: View {
                         .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
                         .accessibilityHidden(true)
                     if space.emptying {
-                        Text("Finder is emptying the Trash…").workingText()
+                        Text("Finder is emptying the \(TrashWording.name)…").workingText()
                             .foregroundStyle(Palette.secondary)
-                            .accessibilityLabel("Finder is emptying the Trash")
+                            .accessibilityLabel("Finder is emptying the \(TrashWording.name)")
                     } else {
                         Button {
                             if trash.locked { model.openFullDiskAccessSettings() } else { model.showingEmptyTrash = true }
@@ -121,13 +121,13 @@ struct SidebarDiskIndicator: View {
                             if trash.locked {
                                 Text(trash.text)
                             } else {
-                                RollingDiskBytes(bytes: trash.bytes, suffix: " in the Trash")
+                                RollingDiskBytes(bytes: trash.bytes, suffix: " in the \(TrashWording.name)")
                             }
                         }
                         .buttonStyle(SidebarTrashLinkStyle(ink: trash.locked ? Palette.warning : Palette.secondary))
-                        .help(trash.locked ? "Allow HouseKeeper in Full Disk Access to measure the Trash"
-                                           : "Empty the Trash on every disk (asks first)")
-                        .accessibilityLabel(trash.locked ? "Trash needs access" : "Empty the Trash, " + trash.text)
+                        .help(trash.locked ? "Allow HouseKeeper in Full Disk Access to measure the \(TrashWording.name)"
+                                           : "Empty the \(TrashWording.name) on every disk (asks first)")
+                        .accessibilityLabel(trash.locked ? "\(TrashWording.name) needs access" : "Empty the \(TrashWording.name), " + trash.text)
                         .accessibilityHint(trash.locked ? "Opens System Settings" : "Asks before Finder empties it")
                     }
                 }
@@ -147,9 +147,9 @@ struct SidebarDiskIndicator: View {
         switch trash.state {
         case .measured:
             guard trash.items > 0, trash.bytes > 0 else { return nil }
-            return (DiskSpaceFormat.bytes(trash.bytes) + " in the Trash", "trash.fill", trash.bytes, false)
+            return (DiskSpaceFormat.bytes(trash.bytes) + " in the \(TrashWording.name)", "trash.fill", trash.bytes, false)
         case .needsFullDiskAccess:
-            return ("Trash needs access", "lock", 0, true)
+            return ("\(TrashWording.name) needs access", "lock", 0, true)
         case .unavailable:
             return nil
         }

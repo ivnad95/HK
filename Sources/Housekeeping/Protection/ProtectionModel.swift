@@ -180,7 +180,7 @@ final class ProtectionModel {
             }.value
             history.append(HistoryEntry(module: .protection, action: "Moved privacy traces to Trash",
                                         count: outcome.moved.count, bytes: outcome.bytesFreed, batch: outcome.batch))
-            var text = "Moved \(Format.items(outcome.moved.count)) (\(Format.bytes(outcome.bytesFreed))) to the Trash."
+            var text = "Moved \(Format.items(outcome.moved.count)) (\(Format.bytes(outcome.bytesFreed))) to the \(TrashWording.name)."
             if !blocked.isEmpty { text += " Skipped open browsers: " + blocked.keys.map { BrowserCatalog.info($0).name }.joined(separator: ", ") + "." }
             if let failure = outcome.failures.first { text += " \(outcome.failures.count) couldn't be moved: \(failure.reason)" }
             message = Message(text: text, isError: outcome.moved.isEmpty)
@@ -202,9 +202,13 @@ final class ProtectionModel {
             history.append(HistoryEntry(module: .protection, action: "Put back from Trash",
                                         count: undo.restored.count, bytes: undo.restored.reduce(0) { $0 + $1.bytes },
                                         restoredBatch: batch.batch))
-            message = Message(text: undo.failures.isEmpty ? "Put back \(Format.items(undo.restored.count))."
-                              : "Put back \(undo.restored.count); \(undo.failures.count) couldn't be: \(undo.failures[0].reason)",
-                              isError: !undo.failures.isEmpty)
+            let title = ResultWording.putBackTitle(restored: undo.restored.count)
+            let reason = undo.failures.first.map { $0.reason.hasSuffix(".") ? $0.reason : $0.reason + "." } ?? ""
+            message = Message(text: undo.failures.isEmpty
+                              ? (undo.restored.isEmpty ? ResultWording.putBackDetail(restored: 0, failed: 0) : title + ".")
+                              : "\(title); \(Format.items(undo.failures.count)) couldn't be: \(reason) "
+                                + "Anything still in the \(TrashWording.name) stays there, so you can drag it back yourself.",
+                              isError: !undo.failures.isEmpty || undo.restored.isEmpty)
             working.remove(.undo)
             await rescan()
         }

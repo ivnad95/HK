@@ -160,7 +160,7 @@ public final class TrashService: Sendable {
             throw .blocked(block)
         }
         guard let trashed = resulting as URL? else {
-            throw .fileSystem("Moved to the Trash, but macOS didn't report where; it can't be undone from HouseKeeper.")
+            throw .fileSystem("Moved to the \(TrashWording.name), but macOS didn't report where; it can't be undone from HouseKeeper.")
         }
         var trashedInfo = stat()
         let hasIdentity = lstat(trashed.path, &trashedInfo) == 0
@@ -270,11 +270,11 @@ public final class TrashService: Sendable {
                 let origName = (entry.original as NSString).lastPathComponent
                 var item = stat()
                 guard fstatat(trashDir.fd, trashedName, &item, AT_SYMLINK_NOFOLLOW) == 0 else {
-                    return errno == ENOENT || errno == ENOTDIR ? "It's no longer in the Trash." : String(cString: strerror(errno))
+                    return errno == ENOENT || errno == ENOTDIR ? "It's no longer in the \(TrashWording.name)." : String(cString: strerror(errno))
                 }
                 if !PathUtils.matchesTrashedIdentity(trashedPath: entry.trashed, info: item,
                                                      device: entry.device, inode: entry.inode, volumeUUID: entry.volumeUUID) {
-                    return "The item in the Trash isn't the one HouseKeeper moved, so it stays there."
+                    return "The item in the \(TrashWording.name) isn't the one HouseKeeper moved, so it stays there."
                 }
                 if trashDir.device == destDir.device {
                     if renameatx_np(trashDir.fd, trashedName, destDir.fd, origName, UInt32(RENAME_EXCL)) == 0 {
@@ -300,11 +300,11 @@ public final class TrashService: Sendable {
     private func restoreProblem(_ entry: LedgerEntry) -> String? {
         var trashedInfo = stat()
         if lstat(entry.trashed, &trashedInfo) != 0 {
-            return errno == ENOENT || errno == ENOTDIR ? "It's no longer in the Trash." : String(cString: strerror(errno))
+            return errno == ENOENT || errno == ENOTDIR ? "It's no longer in the \(TrashWording.name)." : String(cString: strerror(errno))
         }
         if !PathUtils.matchesTrashedIdentity(trashedPath: entry.trashed, info: trashedInfo,
                                              device: entry.device, inode: entry.inode, volumeUUID: entry.volumeUUID) {
-            return "The item in the Trash isn't the one HouseKeeper moved, so it stays there."
+            return "The item in the \(TrashWording.name) isn't the one HouseKeeper moved, so it stays there."
         }
         let origErr = PathUtils.lstatError(entry.original)
         if origErr == 0 { return "Something else is already at the original location." }

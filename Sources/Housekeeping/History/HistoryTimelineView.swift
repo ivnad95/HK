@@ -40,12 +40,12 @@ struct HistoryTimelineView: View {
             HStack(spacing: Metrics.block) {
                 summaryMetric("Actions", value: String(count), symbol: "clock.arrow.circlepath")
                 summaryMetric("Days shown", value: String(days), symbol: "calendar")
-                summaryMetric("Moved to Trash", value: Format.bytes(bytes), symbol: "trash")
+                summaryMetric("Moved to \(TrashWording.name)", value: Format.bytes(bytes), symbol: "trash")
             }
             VStack(alignment: .leading, spacing: Metrics.control) {
                 summaryMetric("Actions", value: String(count), symbol: "clock.arrow.circlepath")
                 summaryMetric("Days shown", value: String(days), symbol: "calendar")
-                summaryMetric("Moved to Trash", value: Format.bytes(bytes), symbol: "trash")
+                summaryMetric("Moved to \(TrashWording.name)", value: Format.bytes(bytes), symbol: "trash")
             }
         }
         .padding(Metrics.inner)
@@ -87,7 +87,7 @@ struct HistoryTimelineView: View {
     private var title: String {
         switch model.filter {
         case .all: "All actions"
-        case .inTrash: "In the Trash"
+        case .inTrash: "In the \(TrashWording.name)"
         case .module(let module): ModuleStyle.of(module).title
         }
     }
@@ -146,7 +146,7 @@ struct HistoryTimelineView: View {
         let trashOnly = model.filter == .inTrash && model.search.isEmpty
         return ModuleEmptyState(symbol: trashOnly ? "arrow.uturn.backward.circle" : "magnifyingglass", tint: Palette.tertiary,
                                 title: trashOnly ? "Nothing to put back" : "No matching actions", // the list header counts (M22 P2-18)
-                                message: trashOnly ? "Nothing from this history is still in the Trash."
+                                message: trashOnly ? "Nothing from this history is still in the \(TrashWording.name)."
                                                    : "Try another search, or choose All actions on the left.")
     }
 }
@@ -197,7 +197,7 @@ private struct PutBackBanner: View {
                 Text(headline).font(TypeScale.bodyEmphasis)
                 if let failure = report.failures.first {
                     let more = report.failures.count > 1 ? " (and \(report.failures.count - 1) more)" : ""
-                    Text("\(Format.items(report.failures.count)) stayed in the Trash: \(failure.reason)\(more)")
+                    Text("\(Format.items(report.failures.count)) stayed in the \(TrashWording.name): \(failure.reason)\(more)")
                         .font(TypeScale.caption)
                         .foregroundStyle(Palette.secondary)
                 } else {

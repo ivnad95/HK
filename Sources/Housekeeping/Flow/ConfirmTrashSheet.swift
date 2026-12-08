@@ -14,7 +14,7 @@ struct ConfirmTrashSheet: View {
             HStack(spacing: Metrics.gap) {
                 IconTile(symbol: "trash", accent: Palette.amber, size: 48, prominent: true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Move \(Format.items(items.count)) to the Trash?")
+                    Text("Move \(Format.items(items.count)) to the \(TrashWording.name)?")
                         .font(TypeScale.title)
                         .accessibilityAddTraits(.isHeader)
                     Text(Format.bytes(total))
@@ -31,7 +31,7 @@ struct ConfirmTrashSheet: View {
                 if !check.working.isEmpty { WorkingNote(working: check.working) }
                 if !check.blocked.isEmpty { SkippedList(blocked: check.blocked) }
                 if check.sharedBytes > 0 {
-                    Label("Up to \(Format.bytes(check.sharedBytes)) is shared with copies elsewhere, so emptying the Trash frees less.",
+                    Label("Up to \(Format.bytes(check.sharedBytes)) is shared with copies elsewhere, so emptying the \(TrashWording.name) frees less.",
                           systemImage: "link")
                         .font(TypeScale.caption)
                         .foregroundStyle(Palette.secondary)
@@ -43,7 +43,7 @@ struct ConfirmTrashSheet: View {
                     Text("Checking what can move…").font(TypeScale.caption).foregroundStyle(Palette.secondary).workingText()
                 }
             }
-            Label("Nothing is deleted. You can put everything back with Undo until you empty the Trash.",
+            Label("Nothing is deleted. You can put everything back with Undo until you empty the \(TrashWording.name).",
                   systemImage: "arrow.uturn.backward.circle")
                 .font(TypeScale.body)
                 .foregroundStyle(Palette.mint)
@@ -58,7 +58,7 @@ struct ConfirmTrashSheet: View {
                 Button("Cancel") { flow.cancelTrash(); dismiss() }
                     .buttonStyle(SecondaryButtonStyle())
                     .keyboardShortcut(.cancelAction)
-                Button("Move to Trash") { Haptic.beat(); flow.confirmTrash() } // M26 D3
+                Button("Move to \(TrashWording.name)") { Haptic.beat(); flow.confirmTrash() } // M26 D3
                     .buttonStyle(PrimaryButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     // Cancel stays live while apps quit (M22 D14) and while the pre-check runs (M24: it brings
@@ -69,7 +69,7 @@ struct ConfirmTrashSheet: View {
         }
         .sheetChrome() // M26 D1
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Confirm Move to Trash")
+        .accessibilityLabel("Confirm Move to \(TrashWording.name)")
     }
 }
 
@@ -181,7 +181,7 @@ private struct OpenAppsNote: View {
             Button(apps.count == 1 ? "Quit and Move" : "Quit All and Move") { Haptic.beat(); flow.quitOwnersThenConfirm() }
                 .buttonStyle(SecondaryButtonStyle())
                 .disabled(flow.quittingOwners)
-                .accessibilityHint("Asks \(names) to quit, then moves everything to the Trash")
+                .accessibilityHint("Asks \(names) to quit, then moves everything to the \(TrashWording.name)")
         }
         .padding(Metrics.inner)
         .background(RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous).fill(Palette.warning.opacity(0.1)))

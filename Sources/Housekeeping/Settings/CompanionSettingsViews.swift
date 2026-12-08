@@ -25,8 +25,8 @@ struct NotificationSettingsView: View {
                     }
                 }
                 SettingsHairline()
-                AlertRow(symbol: "trash", tint: Palette.mint, title: "Trash is getting big",
-                         detail: "When the Trash holds more than this.", isOn: binding(\.trashTooLarge)) {
+                AlertRow(symbol: "trash", tint: Palette.mint, title: "\(TrashWording.name) is getting big",
+                         detail: "When the \(TrashWording.name) holds more than this.", isOn: binding(\.trashTooLarge)) {
                     ThresholdPicker(label: "Over", value: n.trashThresholdBytes, options: gigabytes([1, 2, 5, 10]),
                                     text: Format.bytes, isEnabled: n.trashTooLarge) { bytes in
                         model.updateSettings { $0.notifications.trashThresholdBytes = bytes }
@@ -147,12 +147,12 @@ struct MenuSettingsView: View {
         VStack(spacing: Metrics.card) {
             SettingsCard("Menu bar") {
                 MenuRow(symbol: "house.and.flag", tint: Palette.amber, title: "Show HouseKeeper in the menu bar",
-                        detail: "Disk, memory, quick actions, network, the Trash, drives and Smart Care, one click away. Live figures update only while its window is open.",
+                        detail: "Disk, memory, quick actions, network, the \(TrashWording.name), drives and Smart Care, one click away. Live figures update only while its window is open.",
                         isOn: binding(\.showMenuBarExtra))
             }
             SettingsCard("In the menu") {
                 MenuRow(symbol: "internaldrive", tint: CompanionTint.disk, title: "Free disk space",
-                        detail: "With Clean: safe junk to the Trash after you confirm, with Undo.",
+                        detail: "With Clean: safe junk to the \(TrashWording.name) after you confirm, with Undo.",
                         isOn: binding(\.showFreeSpace))
                 SettingsHairline()
                 MenuRow(symbol: "memorychip", tint: Palette.mint, title: "Memory",
@@ -179,7 +179,7 @@ struct MenuSettingsView: View {
                         detail: "Download and upload speed of the active connection.",
                         isOn: binding(\.showNetwork))
                 SettingsHairline()
-                MenuRow(symbol: "trash", tint: Palette.mint, title: "Trash size", detail: nil, isOn: binding(\.showTrash))
+                MenuRow(symbol: "trash", tint: Palette.mint, title: "\(TrashWording.name) size", detail: nil, isOn: binding(\.showTrash))
                 SettingsHairline()
                 MenuRow(symbol: "externaldrive", tint: CompanionTint.drives, title: "External drives",
                         detail: "With an Eject button for each drive.", isOn: binding(\.showDrives))

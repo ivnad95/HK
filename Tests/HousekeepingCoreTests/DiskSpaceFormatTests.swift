@@ -71,15 +71,15 @@ struct DiskSpaceFormatTests {
 
     @Test func trashNotes() {
         let full = TrashStatus(state: .measured, bytes: 12_300_000_000, items: 3)
-        #expect(TrashUsage.note(full, locale: english) == "12.3 GB in the Trash, empty it to free the space")
+        #expect(TrashUsage.note(full, locale: english) == "12.3 GB in the \(TrashWording.name), empty it to free the space")
         #expect(TrashUsage.note(TrashStatus(state: .measured), locale: english) == nil)
-        #expect(TrashUsage.note(TrashStatus(state: .needsFullDiskAccess)) == "Measuring the Trash needs Full Disk Access")
+        #expect(TrashUsage.note(TrashStatus(state: .needsFullDiskAccess)) == "Measuring the \(TrashWording.name) needs Full Disk Access")
         #expect(TrashUsage.note(TrashStatus(state: .unavailable("I/O error"))) == nil)
         #expect(TrashUsage.note(nil) == nil)
-        #expect(TrashUsage.summaryLine(full, locale: english) == "12.3 GB in the Trash, empty it to free the space")
-        #expect(TrashUsage.summaryLine(TrashStatus(state: .measured)) == "The Trash is empty")
-        #expect(TrashUsage.summaryLine(TrashStatus(state: .needsFullDiskAccess)) == "Measuring the Trash needs Full Disk Access")
-        #expect(TrashUsage.summaryLine(TrashStatus(state: .unavailable("I/O error"))) == "The Trash can't be measured: I/O error")
+        #expect(TrashUsage.summaryLine(full, locale: english) == "12.3 GB in the \(TrashWording.name), empty it to free the space")
+        #expect(TrashUsage.summaryLine(TrashStatus(state: .measured)) == "The \(TrashWording.name) is empty")
+        #expect(TrashUsage.summaryLine(TrashStatus(state: .needsFullDiskAccess)) == "Measuring the \(TrashWording.name) needs Full Disk Access")
+        #expect(TrashUsage.summaryLine(TrashStatus(state: .unavailable("I/O error"))) == "The \(TrashWording.name) can't be measured: I/O error")
     }
 }
 

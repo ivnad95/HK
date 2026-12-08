@@ -34,21 +34,37 @@ struct UninstallSummaryView: View {
     }
 
     @ViewBuilder private func undone(_ undo: UndoOutcome) -> some View {
-        StatusDisc(symbol: "arrow.uturn.backward", tint: Palette.mint, sparks: undo.failures.isEmpty)
-        Text("Put back \(Format.items(undo.restored.count))")
+        StatusDisc(symbol: "arrow.uturn.backward", tint: undo.failures.isEmpty ? Palette.mint : Palette.warning,
+                   sparks: undo.failures.isEmpty && !undo.restored.isEmpty)
+        Text(ResultWording.putBackTitle(restored: undo.restored.count))
             .font(TypeScale.display)
             .monospacedDigit()
             .accessibilityAddTraits(.isHeader)
             .padding(.top, Metrics.stateTop)
-        Text(undo.failures.isEmpty ? "Everything is back where it was." : "Some items couldn't be put back.")
+        Text(ResultWording.putBackDetail(restored: undo.restored.count, failed: undo.failures.count))
             .font(TypeScale.subtitle)
             .foregroundStyle(Palette.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 520)
             .padding(.top, Metrics.compact)
         list(undo.failures, title: "\(Format.items(undo.failures.count)) couldn’t be put back", tint: Palette.warning)
+        if undo.failures.contains(where: { $0.block == .needsFullDiskAccess }) {
+            Button("Open Full Disk Access Settings") { shell.openFullDiskAccessSettings() }
+                .buttonStyle(SecondaryButtonStyle())
+                .padding(.top, Metrics.gap)
+        }
         Button("Done") { model.finish() }
             .buttonStyle(PrimaryButtonStyle())
             .keyboardShortcut(.defaultAction)
             .padding(.top, Metrics.block)
+        if !undo.failures.isEmpty {
+            Button { shell.openTrash() } label: {
+                Label("Open \(TrashWording.name)", systemImage: "arrow.up.forward.app")
+            }
+            .buttonStyle(LinkButtonStyle())
+            .font(TypeScale.caption.weight(.medium))
+            .padding(.top, Metrics.gap)
+        }
     }
 
     @ViewBuilder private func moved(_ outcome: UninstallOutcome) -> some View {
@@ -64,7 +80,7 @@ struct UninstallSummaryView: View {
                     }
                     .buttonStyle(SecondaryButtonStyle())
                     .disabled(model.undoing)
-                    .accessibilityHint("Puts everything back from the Trash")
+                    .accessibilityHint("Puts everything back from the \(TrashWording.name)")
                 }
                 Button("Done") { model.finish() }.buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
                     .disabled(model.undoing)
@@ -73,7 +89,7 @@ struct UninstallSummaryView: View {
         .padding(.top, Metrics.block)
         .animation(reduceMotion ? nil : Motion.snappy, value: model.undoing)
         Button { shell.openTrash() } label: {
-            Label("Open Trash", systemImage: "arrow.up.forward.app")
+            Label("Open \(TrashWording.name)", systemImage: "arrow.up.forward.app")
         }
         .buttonStyle(LinkButtonStyle())
         .font(TypeScale.caption.weight(.medium))
@@ -102,7 +118,7 @@ struct UninstallSummaryView: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, Metrics.stateTop)
             Text(!outcome.trash.moved.isEmpty
-                 ? "Moved \(Format.items(outcome.trash.moved.count)) (\(Format.bytes(outcome.trash.bytesFreed))) to the Trash. Empty the Trash in Finder to get the space back, or put everything back with Undo."
+                 ? "Moved \(Format.items(outcome.trash.moved.count)) (\(Format.bytes(outcome.trash.bytesFreed))) to the \(TrashWording.name). Empty the \(TrashWording.name) in Finder to get the space back, or put everything back with Undo."
                  : waitedForHelper
                     ? "Apps owned by the system need HouseKeeper's helper. Install or repair it in Settings › General, then try again."
                     : stopped ? "You stopped before anything was moved." : "The apps couldn't be moved. Apps owned by another account need HouseKeeper's helper, or Finder.")
@@ -173,6 +189,11 @@ struct UninstallSummaryView: View {
     }
 
     @ViewBuilder private func failures(_ failures: [TrashFailure]) -> some View {
+        if failures.contains(where: { $0.block == .needsFullDiskAccess }) {
+            Button("Open Full Disk Access Settings") { shell.openFullDiskAccessSettings() }
+                .buttonStyle(SecondaryButtonStyle())
+                .padding(.top, Metrics.gap)
+        }
         list(failures, title: "\(Format.items(failures.count)) couldn't be moved", tint: Palette.warning)
     }
 

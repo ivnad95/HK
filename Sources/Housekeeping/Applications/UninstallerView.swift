@@ -173,7 +173,7 @@ struct UninstallerView: View {
                         .accessibilityLabel("Selection")
                         .accessibilityValue(count == 0 ? "No apps selected" : "\(apps), \(Format.bytes(model.selectedSize))")
                     Spacer(minLength: 8)
-                    Label("Apps are asked to quit first, then go to the Trash with their files", systemImage: "arrow.uturn.backward")
+                    Label("Apps are asked to quit first, then go to the \(TrashWording.name) with their files", systemImage: "arrow.uturn.backward")
                         .font(TypeScale.caption)
                         .foregroundStyle(Palette.tertiary)
                         .lineLimit(1)

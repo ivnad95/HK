@@ -65,7 +65,7 @@ struct CompanionTrashCard: View {
         let locked = trash?.state == .needsFullDiskAccess
         CompanionCard(spacing: Metrics.control, padding: 12) {
             CompanionCardHeader(symbol: "trash", tint: over || locked ? Palette.warning : CompanionTint.trash,
-                                title: "Trash", subtitle: subtitle, working: trash == nil) {
+                                title: "\(TrashWording.name)", subtitle: subtitle, working: trash == nil) {
                 if let trash, trash.isMeasured {
                     CountingBytes(bytes: trash.bytes)
                         .font(TypeScale.panelStat)
@@ -76,7 +76,7 @@ struct CompanionTrashCard: View {
                 case .needsFullDiskAccess?:
                     Button("Allow…") { model.openFullDiskAccessSettings() }
                         .buttonStyle(CompanionPillButtonStyle(tint: Palette.warning))
-                        .help("macOS protects the Trash. Opens System Settings › Privacy & Security › Full Disk Access.")
+                        .help("macOS protects the \(TrashWording.name). Opens System Settings › Privacy & Security › Full Disk Access.")
                         .accessibilityLabel("Allow Full Disk Access")
                         .accessibilityHint("Opens Privacy & Security, Full Disk Access, in System Settings")
                 case .unavailable?:
@@ -88,12 +88,12 @@ struct CompanionTrashCard: View {
                         Image(systemName: "arrow.up.forward.app").padding(.horizontal, -3)
                     }
                     .buttonStyle(CompanionPillButtonStyle())
-                    .help("Open Trash in Finder. Space returns once you empty it there.")
-                    .accessibilityLabel("Open Trash")
+                    .help("Open \(TrashWording.name) in Finder. Space returns once you empty it there.")
+                    .accessibilityLabel("Open \(TrashWording.name)")
                 }
             }
             if case .unavailable(let reason)? = trash?.state {
-                Text("The Trash can't be read: \(reason)").font(TypeScale.caption).foregroundStyle(Palette.warning)
+                Text("The \(TrashWording.name) can't be read: \(reason)").font(TypeScale.caption).foregroundStyle(Palette.warning)
             }
         }
     }

@@ -130,7 +130,7 @@ struct AppRow: View, Equatable {
         } else if let first = flags.first {
             Chip(text: first.text, symbol: first.symbol, tint: first.tint)
                 .help(first.text == "Needs administrator"
-                      ? "Your account can't move this app (App Store and installer apps are often owned by the system). HouseKeeper doesn't ask for administrator rights, so drag it to the Trash in Finder instead."
+                      ? "Your account can't move this app (App Store and installer apps are often owned by the system). HouseKeeper doesn't ask for administrator rights, so drag it to the \(TrashWording.name) in Finder instead."
                       : flags.map(\.text).joined(separator: " · "))
         }
     }

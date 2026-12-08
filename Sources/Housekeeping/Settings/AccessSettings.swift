@@ -9,7 +9,7 @@ struct FullDiskAccessSetting: View {
         let access = model.access
         VStack(alignment: .leading, spacing: Metrics.control) {
             SettingsRow("Full Disk Access",
-                        detail: "Lets scans read Mail, Safari, the Trash and app data that macOS keeps private. HouseKeeper checks quietly and never asks for anything else on its own.") {
+                        detail: "Lets scans read Mail, Safari, the \(TrashWording.name) and app data that macOS keeps private. HouseKeeper checks quietly and never asks for anything else on its own.") {
                 AccessStatusLabel(status: access.status)
             }
             HStack(spacing: Metrics.compact) {

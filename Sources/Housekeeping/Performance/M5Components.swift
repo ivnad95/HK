@@ -42,7 +42,7 @@ struct M5Landing: View {
         switch module {
         case .protection:
             [("safari", "Browser & recent items"), ("wifi", "Wi-Fi networks"), ("lock.shield", "App permissions"),
-             ("arrow.uturn.backward.circle", "Undo from the Trash")]
+             ("arrow.uturn.backward.circle", "Undo from the \(TrashWording.name)")]
         default:
             [("wrench.and.screwdriver", "Maintenance"), ("power", "Login & background items"),
              ("exclamationmark.shield", "Unsigned items flagged"), ("checkmark.shield", "Asks before any change")]

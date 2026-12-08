@@ -104,7 +104,7 @@ struct ActionPanel: View {
         case .flushDNS:
             return "Your Mac forgets the website addresses it remembered and looks them up fresh. Helps when a site won't load after a network or VPN change. Nothing else changes."
         case .freeUp:
-            return "Runs the ticked parts in order: safe junk goes to the Trash (with Undo in the Disk card), macOS drops its file cache, and idle apps are asked to quit. Untick what you'd rather keep."
+            return "Runs the ticked parts in order: safe junk goes to the \(TrashWording.name) (with Undo in the Disk card), macOS drops its file cache, and idle apps are asked to quit. Untick what you'd rather keep."
         }
     }
 
@@ -124,7 +124,7 @@ struct ActionPanel: View {
         case .flushDNS: "Flushing the DNS cache…"
         case .freeUp:
             switch actions.freeUpStep {
-            case .junk: "Moving safe junk to the Trash…"
+            case .junk: "Moving safe junk to the \(TrashWording.name)…"
             case .memory: "Freeing memory. This can take a few seconds…"
             case .idleApps: "Asking \(CompanionQuickActions.apps(actions.selectedIdleApps.count)) to quit…"
             case nil: "Starting…"

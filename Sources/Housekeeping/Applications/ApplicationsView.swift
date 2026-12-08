@@ -52,7 +52,7 @@ private struct ApplicationsLanding: View {
     /// Short landing pills (design v2: less text). Kept here rather than in the shared `ModuleStyle.pills(of:)`.
     private static let pills: [(symbol: String, text: String)] = [
         ("trash.square", "Complete uninstall"), ("arrow.down.app", "Update check"),
-        ("puzzlepiece.extension", "Leftovers & installers"), ("arrow.uturn.backward.circle", "Undo from the Trash"),
+        ("puzzlepiece.extension", "Leftovers & installers"), ("arrow.uturn.backward.circle", "Undo from the \(TrashWording.name)"),
     ]
 
     var body: some View {
@@ -125,7 +125,7 @@ private struct LeftoversTab: View {
                      title: "Find leftovers", titleFont: TypeScale.title,
                      claim: "Support files of removed apps, and installers in Downloads you no longer need.",
                      pills: [("folder", "Support files"), ("shippingbox", "Old installers"),
-                             ("arrow.uturn.backward.circle", "Undo from the Trash")]) {
+                             ("arrow.uturn.backward.circle", "Undo from the \(TrashWording.name)")]) {
                 Button("Scan for Leftovers") { flow.startScan() }
                     .buttonStyle(PrimaryButtonStyle())
                     .padding(.top, Metrics.page)
