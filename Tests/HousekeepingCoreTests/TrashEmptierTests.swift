@@ -26,8 +26,8 @@ struct TrashEmptierTests {
         ("execution error: Not authorized to send Apple events to Finder. (-1743)", "Automation"),
         ("execution error: Finder got an error: AppleEvent timed out. (-1712)", "still emptying"),
         ("execution error: Finder got an error: The operation can’t be completed because “a.txt” is in use. (-47)", "in use"),
-        ("execution error: Finder got an error: something odd. (-10000)", "Finder couldn't empty the Trash: something odd."),
-        ("", "Finder couldn't empty the Trash."),
+        ("execution error: Finder got an error: something odd. (-10000)", "Finder couldn't empty the \(TrashWording.name): something odd."),
+        ("", "Finder couldn't empty the \(TrashWording.name)."),
     ])
     func explainsFinderErrorsInPlainWords(stderr: String, expected: String) async {
         let runner = RecordingCommandRunner { _, _ in CommandResult(status: 1, stdout: "", stderr: stderr) }
