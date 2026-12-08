@@ -12,13 +12,13 @@
 </p>
 
 <p align="center">
-  <a href="#build-from-source"><strong>Install HouseKeeper Free</strong></a> ·
+  <a href="#install-housekeeper-free"><strong>Install HouseKeeper Free</strong></a> ·
   <a href="https://housekeeper-mac.pages.dev/">Product site</a>
 </p>
 
 <p align="center">
-  <a href="#build-from-source"><img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-142524?logo=apple&amp;logoColor=white"></a>
-  <a href="#build-from-source"><img alt="Apple silicon and Intel" src="https://img.shields.io/badge/Mac-Apple%20silicon%20%2B%20Intel-245854"></a>
+  <a href="#install-housekeeper-free"><img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-142524?logo=apple&amp;logoColor=white"></a>
+  <a href="#install-housekeeper-free"><img alt="Apple silicon and Intel" src="https://img.shields.io/badge/Mac-Apple%20silicon%20%2B%20Intel-245854"></a>
   <a href="LICENSE"><img alt="Non-commercial source-available licence" src="https://img.shields.io/badge/Licence-Non--commercial-48655D"></a>
 </p>
 
@@ -73,7 +73,32 @@ HouseKeeper Free is a native macOS disk space analyser and duplicate file finder
 
 Housekeeper is built in SwiftUI. Free features work offline without an account or subscription. The Free app has no telemetry or background uploads; it uses the network for update checks only.
 
+## Install HouseKeeper Free
+
+**Version 0.1.0, build 96** · macOS 14 or later · Apple silicon and Intel. This official DMG is signed with Developer ID and notarised by Apple. You do not need Xcode to install it.
+
+**In your browser:** [Download Housekeeper.dmg](https://github.com/ivnad95/HK/releases/download/free-0.1.0-build-96/Housekeeper.dmg), then open it.
+
+**In Terminal:** Paste the whole block and press **Return**. It downloads the same DMG to a temporary folder, checks its SHA-256 checksum and opens it only if the checksum matches.
+
+```sh
+(
+  set -eu
+  workdir="$(mktemp -d)"
+  cd "$workdir"
+  curl --fail --show-error --location --proto '=https' --proto-redir '=https' \
+    --output Housekeeper.dmg \
+    'https://github.com/ivnad95/HK/releases/download/free-0.1.0-build-96/Housekeeper.dmg'
+  printf '%s  %s\n' '5439e4fcbedae358a40fd307729676c804f21ee2e850c85b03c50a97d0464720' Housekeeper.dmg | shasum -a 256 -c
+  open Housekeeper.dmg
+)
+```
+
+Drag **Housekeeper** to **Applications**, then open it from there. The Terminal command does not replace an existing installation. See the [release notes and checksum](https://github.com/ivnad95/HK/releases/tag/free-0.1.0-build-96).
+
 ## Build from source
+
+Use this separate option only if you want to compile the app yourself. It does not install the notarised release above.
 
 **First-time install on Mac.** You need **Xcode 26 with the macOS 26 SDK** to build. The installed app runs on **macOS 14 or later**. No paid Apple Developer membership is required.
 
@@ -111,13 +136,6 @@ spctl --assess --type execute --verbose=4 "$app"
 Include those results and your macOS version in a bug report. Full Disk Access does not resolve this first-launch warning.
 
 For setup and troubleshooting, see [Getting started](docs/Getting-Started.md). For running the test suite, see [Contributing](CONTRIBUTING.md).
-
-<details>
-<summary>Download the notarized universal DMG</summary>
-
-Get [Housekeeper.dmg (build 96)](https://github.com/ivnad95/HK/releases/download/free-0.1.0-build-96/Housekeeper.dmg) for Intel and Apple silicon. It is signed with Developer ID and notarized by Apple. Open the DMG, drag Housekeeper to Applications, and launch it normally. macOS may ask you to confirm the first launch. See the [release notes and SHA-256 checksum](https://github.com/ivnad95/HK/releases/tag/free-0.1.0-build-96).
-
-</details>
 
 ## Check for Free updates
 
