@@ -79,7 +79,7 @@ struct ReviewView: View {
                         .accessibilityLabel("Selection")
                         .accessibilityValue(count == 0 ? "Nothing selected" : "\(Format.items(count)), \(Format.bytes(flow.selectedSize))")
                     Spacer(minLength: 8)
-                    Label("Goes to the Trash, with Undo", systemImage: "arrow.uturn.backward")
+                    Label("Goes to the \(TrashWording.name), with Undo", systemImage: "arrow.uturn.backward")
                         .font(TypeScale.caption)
                         .foregroundStyle(Palette.tertiary)
                         .lineLimit(1)
@@ -88,7 +88,7 @@ struct ReviewView: View {
                 .padding(.trailing, Metrics.gap)
                 .frame(height: 40)
                 .glassCapsule()
-                Button("Move to Trash…") { flow.requestTrash(flow.selectedItems) }
+                Button("Move to \(TrashWording.name)…") { flow.requestTrash(flow.selectedItems) }
                     .buttonStyle(PrimaryButtonStyle())
                     .frame(height: 40)
                     .disabled(count == 0)

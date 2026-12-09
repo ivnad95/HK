@@ -66,7 +66,7 @@ private struct HelperSettingsContent: View {
             Button("Uninstall") { helper.uninstall() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Items it moved stay in your Trash. To put them back with Undo, install it again.")
+            Text("Items it moved stay in your \(TrashWording.name). To put them back with Undo, install it again.")
         }
     }
 }
@@ -150,7 +150,7 @@ private struct HelperStatusRow: View {
             case .connected:
                 (symbol, tint, title) = ("checkmark.shield", Palette.mint, "Connected")
                 let build = info?.build.map { " (build \($0))" } ?? ""
-                detail = "The helper\(build) answers. System caches and logs can be reviewed and moved to the Trash, and admin tasks run without a password prompt. Scan again to include system items in results from before."
+                detail = "The helper\(build) answers. System caches and logs can be reviewed and moved to the \(TrashWording.name), and admin tasks run without a password prompt. Scan again to include system items in results from before."
             case .notResponding(let reason):
                 (symbol, tint, title) = ("exclamationmark.shield", Palette.warning, "Not responding")
                 detail = "\(reason) Nothing is sent to it until it answers again; Repair registers it afresh."
@@ -187,13 +187,13 @@ private extension HelperModel.Status {
 /// What the helper can and can't do, in plain words.
 private struct HelperAbilities: View {
     private let can = [
-        "Move the system caches and logs you select to your Trash, and put them back with Undo",
+        "Move the system caches and logs you select to your \(TrashWording.name), and put them back with Undo",
         "Move an app your account can't move out of /Applications when you uninstall it",
         "Flush the DNS cache, free up RAM, reindex Spotlight and thin local Time Machine snapshots",
         "Forget installer receipts and saved Wi-Fi networks",
     ]
     private let cannot = [
-        "Delete anything: everything goes to your Trash",
+        "Delete anything: everything goes to your \(TrashWording.name)",
         "Touch /System, /usr, your Keychains, Mail, Messages, iCloud Drive or Photos libraries",
         "Run any other command, or act without your click",
         "Answer any app other than this copy of HouseKeeper",

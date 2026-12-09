@@ -30,7 +30,7 @@ public struct SpaceLensPolicy: Sendable {
             case .incomplete: "Some folders inside couldn't be read, so it can't be checked as a whole. Open it to choose what's inside."
             case .photosLibrary: "Contains a Photos library. Manage it in Photos."
             case .cloudOnlyItems: "Holds files stored only in the cloud; moving the folder would remove them there too. Open it to choose what's inside."
-            case .trash: "Already in the Trash. Empty the Trash from the sidebar or in Finder to get this space back."
+            case .trash: "Already in the \(TrashWording.name). Empty the \(TrashWording.name) from the sidebar or in Finder to get this space back."
             case .systemArea: "Part of macOS or shared system data. Shown for information only."
             case .macOSFolder: "A standard macOS folder. Open it to choose what's inside."
             case .guarded(let reason): reason

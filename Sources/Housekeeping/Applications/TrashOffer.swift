@@ -145,7 +145,7 @@ struct TrashOfferView: View {
                     }
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Metrics.tight) {
-                    Text("\(offer.appName) is in the Trash").font(TypeScale.headline).accessibilityAddTraits(.isHeader)
+                    Text("\(offer.appName) is in the \(TrashWording.name)").font(TypeScale.headline).accessibilityAddTraits(.isHeader)
                     Text("It left \(Format.items(offer.components.count)) (\(Format.bytes(offer.totalSize))) in your Library. Review them before anything is moved.")
                         .font(TypeScale.body)
                         .monospacedDigit()

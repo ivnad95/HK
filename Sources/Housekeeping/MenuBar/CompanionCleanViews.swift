@@ -22,7 +22,7 @@ struct CompanionCleanPanel: View {
                 CleanConfirmView(cleaner: cleaner, plan: plan)
                     .transition(.blurFade.combined(with: .scale(scale: 0.96, anchor: .top)))
             case .cleaning(let plan):
-                CleanWorkingRow(symbol: "trash", text: "Moving \(Format.items(plan.count)) to the Trash…").transition(.blurFade)
+                CleanWorkingRow(symbol: "trash", text: "Moving \(Format.items(plan.count)) to the \(TrashWording.name)…").transition(.blurFade)
             case .cleaned(let receipt):
                 CleanDoneView(cleaner: cleaner, receipt: receipt).transition(.blurFade.combined(with: .scale(scale: 0.94)))
             case .undoing(let receipt):
@@ -181,10 +181,10 @@ private struct CleanConfirmView: View {
                     .foregroundStyle(Palette.amber)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Move \(Format.items(plan.count)) (\(Format.bytes(plan.bytes))) to the Trash?")
+                    Text("Move \(Format.items(plan.count)) (\(Format.bytes(plan.bytes))) to the \(TrashWording.name)?")
                         .font(TypeScale.bodyStrong)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("Only what Cleanup marks safe, like caches and logs. It goes to the Trash, and Undo is available here and in History.")
+                    Text("Only what Cleanup marks safe, like caches and logs. It goes to the \(TrashWording.name), and Undo is available here and in History.")
                         .font(TypeScale.caption).foregroundStyle(CompanionInk.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -198,7 +198,7 @@ private struct CleanConfirmView: View {
                     NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
                     cleaner.confirm()
                 } label: {
-                    Label("Move to Trash", systemImage: "trash")
+                    Label("Move to \(TrashWording.name)", systemImage: "trash")
                 }
                 .buttonStyle(CompanionPillButtonStyle(tint: Palette.amber, prominent: true))
                 .keyboardShortcut(.defaultAction)
@@ -208,7 +208,7 @@ private struct CleanConfirmView: View {
         .background(RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous).fill(Palette.amber.opacity(0.08)))
         .overlay(RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous).strokeBorder(Palette.amber.opacity(0.35), lineWidth: 1))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Confirm moving \(Format.items(plan.count)) to the Trash")
+        .accessibilityLabel("Confirm moving \(Format.items(plan.count)) to the \(TrashWording.name)")
     }
 }
 
@@ -241,7 +241,7 @@ private struct CleanDoneView: View {
                 ResultMark(symbol: receipt.moved > 0 ? "checkmark" : "exclamationmark",
                            tint: receipt.moved > 0 ? Palette.mint : Palette.warning, sparks: receipt.moved > 0)
                 VStack(alignment: .leading, spacing: Metrics.pair) {
-                    CountingBytes(bytes: receipt.bytes, prefix: "Moved ", suffix: " to the Trash")
+                    CountingBytes(bytes: receipt.bytes, prefix: "Moved ", suffix: " to the \(TrashWording.name)")
                         .font(TypeScale.subtitle.weight(.semibold))
                     Text(Format.items(receipt.moved))
                         .font(TypeScale.caption).foregroundStyle(CompanionInk.muted)
@@ -262,7 +262,7 @@ private struct CleanDoneView: View {
                     .buttonStyle(CompanionPillButtonStyle(tint: Palette.mint))
                     .help("Puts everything back where it was.")
                 }
-                Button("Open Trash") { model.openTrash() }
+                Button("Open \(TrashWording.name)") { model.openTrash() }
                     .buttonStyle(CompanionPillButtonStyle())
                 Spacer(minLength: 0)
                 Button("Done") { cleaner.done() }
@@ -284,7 +284,7 @@ private struct CleanRestoredView: View {
                 ResultMark(symbol: "arrow.uturn.backward", tint: Palette.mint)
                 VStack(alignment: .leading, spacing: Metrics.pair) {
                     Text("Put back \(Format.items(restored))").font(TypeScale.subtitle.weight(.semibold))
-                    Text(failures.isEmpty ? "Everything is where it was." : "Some items stayed in the Trash.")
+                    Text(failures.isEmpty ? "Everything is where it was." : "Some items stayed in the \(TrashWording.name).")
                         .font(TypeScale.caption).foregroundStyle(CompanionInk.muted)
                 }
                 Spacer(minLength: 0)

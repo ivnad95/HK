@@ -57,7 +57,7 @@ private struct CleanupAgeSettings: View {
     var body: some View {
         let c = model.settings.cleanup
         SettingsCard("When Cleanup ticks developer files",
-                     footer: "A tick is only a suggestion: nothing goes to the Trash until you confirm. Cleanup, Smart Care and the menu-bar clean all follow these. Nothing in a project you're working on is ticked: a terminal or tool running in it, or an editor that opened it in the last week.") {
+                     footer: "A tick is only a suggestion: nothing goes to the \(TrashWording.name) until you confirm. Cleanup, Smart Care and the menu-bar clean all follow these. Nothing in a project you're working on is ticked: a terminal or tool running in it, or an editor that opened it in the last week.") {
             SettingsRow("Xcode build data", detail: "Ticked when the project wasn't built for this long.") {
                 picker(c.buildDataDays) { $0.buildDataDays = $1 }
             }

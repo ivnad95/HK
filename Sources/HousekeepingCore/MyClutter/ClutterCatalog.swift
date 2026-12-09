@@ -43,7 +43,7 @@ public enum ClutterCatalog {
         return CategoryInfo(
             id: "large.\(kind.rawValue)", group: large, title: kind == .other ? "Other Big Files" : "Big \(kind.title)",
             symbol: kind.symbol,
-            explanation: what + " Files of 10 MB or more are listed with when they were last opened. Nothing is preselected, so check each one before moving it to the Trash.",
+            explanation: what + " Files of 10 MB or more are listed with when they were last opened. Nothing is preselected, so check each one before moving it to the \(TrashWording.name).",
             actionable: true)
     }
 
@@ -73,7 +73,7 @@ public enum ClutterCatalog {
         }
         return CategoryInfo(
             id: source.id, group: downloads, title: title, symbol: symbol,
-            explanation: "Files in your Downloads folder that \(origin), based on the download information macOS stores with each file. Only unfinished downloads untouched for a day and installers of apps you already have are preselected: check everything else before you move it to the Trash.",
+            explanation: "Files in your Downloads folder that \(origin), based on the download information macOS stores with each file. Only unfinished downloads untouched for a day and installers of apps you already have are preselected: check everything else before you move it to the \(TrashWording.name).",
             actionable: true)
     }
 

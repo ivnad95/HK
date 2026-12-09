@@ -42,7 +42,7 @@ enum HelperTrashMover {
             return .failure(Failure("\(plan.name) changed since it was checked; nothing was moved."))
         }
         guard parent.device == trash.device else {
-            return .failure(Failure("\(plan.name) is on another disk than your Trash, so it can't be moved there."))
+            return .failure(Failure("\(plan.name) is on another disk than your \(TrashWording.name), so it can't be moved there."))
         }
         for candidate in candidateNames(plan.name, isFolder: item.st_mode & S_IFMT == S_IFDIR) {
             if renameatx_np(parent.fd, plan.name, trash.fd, candidate, UInt32(RENAME_EXCL)) == 0 {
@@ -52,7 +52,7 @@ enum HelperTrashMover {
             }
             if errno != EEXIST { return .failure(Failure(String(cString: strerror(errno)))) }
         }
-        return .failure(Failure("Your Trash already holds too many items named \(plan.name)."))
+        return .failure(Failure("Your \(TrashWording.name) already holds too many items named \(plan.name)."))
     }
 
     /// Moves a trashed item back, only if it is still the very item that was moved (same volume/device and inode).
@@ -66,11 +66,11 @@ enum HelperTrashMover {
         let trashedName = (plan.trashed as NSString).lastPathComponent
         var item = stat()
         guard fstatat(trash.fd, trashedName, &item, AT_SYMLINK_NOFOLLOW) == 0 else {
-            return .failure(Failure("It's no longer in the Trash."))
+            return .failure(Failure("It's no longer in the \(TrashWording.name)."))
         }
         guard PathUtils.matchesTrashedIdentity(trashedPath: PathUtils.join(trash.path, trashedName), info: item,
                                                device: record.device, inode: record.inode, volumeUUID: record.volumeUUID) else {
-            return .failure(Failure("The item in the Trash isn't the one HouseKeeper moved, so it stays there."))
+            return .failure(Failure("The item in the \(TrashWording.name) isn't the one HouseKeeper moved, so it stays there."))
         }
         let destinationParent = (plan.destination as NSString).deletingLastPathComponent
         guard let parent = Directory.open(destinationParent) else {
@@ -89,11 +89,11 @@ enum HelperTrashMover {
     private static func openTrash(_ requester: HelperRequester) -> Result<Directory, Failure> {
         let path = PathUtils.normalize(requester.trash.path)
         guard let trash = Directory.open(path) else {
-            return .failure(Failure("Your Trash folder can't be opened (it may be missing, or the helper may need Full Disk Access)."))
+            return .failure(Failure("Your \(TrashWording.name) folder can't be opened (it may be missing, or the helper may need Full Disk Access)."))
         }
         guard trash.owner == requester.uid else {
             close(trash.fd)
-            return .failure(Failure("Your Trash folder isn't owned by you, so nothing was moved."))
+            return .failure(Failure("Your \(TrashWording.name) folder isn't owned by you, so nothing was moved."))
         }
         return .success(trash)
     }

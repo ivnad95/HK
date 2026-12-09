@@ -114,7 +114,7 @@ struct ModuleStyle {
                                    ("paperclip", "Mail downloads and device backups to review"),
                                    ("hammer", "Build data and package caches from developer tools"),
                                    ("cpu", "Local AI models and AI app caches"),
-                                   ("arrow.uturn.backward.circle", "Everything goes to the Trash, with Undo")],
+                                   ("arrow.uturn.backward.circle", "Everything goes to the \(TrashWording.name), with Undo")],
                         isAvailable: true)
         case .protection:
             ModuleStyle(title: "Privacy & Integrity", symbol: "shield.lefthalf.filled", accent: Color(hex: 0x8EB7AB),
@@ -136,7 +136,7 @@ struct ModuleStyle {
                         features: [("trash.square", "Apps with all their support files"),
                                    ("arrow.down.app", "Available updates, linked to the source"),
                                    ("puzzlepiece.extension", "Leftovers of removed apps and old installers"),
-                                   ("arrow.uturn.backward.circle", "Everything goes to the Trash, with Undo")],
+                                   ("arrow.uturn.backward.circle", "Everything goes to the \(TrashWording.name), with Undo")],
                         isAvailable: true)
         case .myClutter:
             ModuleStyle(title: "File Explorer", symbol: "doc.on.doc", accent: Color(hex: 0xC9B6A0),
@@ -152,7 +152,7 @@ struct ModuleStyle {
                         features: [("map", "A map of any disk or folder"),
                                    ("list.bullet.indent", "Sorted list with sizes"),
                                    ("lock", "System folders shown, never selectable"),
-                                   ("arrow.uturn.backward.circle", "Everything goes to the Trash, with Undo")],
+                                   ("arrow.uturn.backward.circle", "Everything goes to the \(TrashWording.name), with Undo")],
                         isAvailable: true)
         }
     }
@@ -165,7 +165,7 @@ extension ModuleStyle {
         switch module {
         case .cleanup:
             [("archivebox", "Caches & logs"), ("globe", "App caches"), ("hammer", "Developer junk"),
-             ("cpu", "AI models"), ("arrow.uturn.backward.circle", "Undo from the Trash")]
+             ("cpu", "AI models"), ("arrow.uturn.backward.circle", "Undo from the \(TrashWording.name)")]
         default:
             of(module).features
         }
@@ -212,7 +212,7 @@ enum Format {
     }
 
     static func moved(_ outcome: TrashOutcome) {
-        post("Moved \(Format.items(outcome.moved.count)) to the Trash"
+        post("Moved \(Format.items(outcome.moved.count)) to the \(TrashWording.name)"
              + (outcome.failures.isEmpty ? "" : ", \(outcome.failures.count) couldn't be moved"))
     }
 

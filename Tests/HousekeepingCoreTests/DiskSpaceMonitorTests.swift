@@ -202,7 +202,7 @@ struct DiskSpaceMonitorTests {
         monitor.setBackgroundInterest(true, owner: "test")
         let snapshot = await monitor.refresh(trash: true)
         #expect(snapshot.trash?.state == .needsFullDiskAccess)
-        #expect(TrashUsage.note(snapshot.trash) == "Measuring the Trash needs Full Disk Access")
+        #expect(TrashUsage.note(snapshot.trash) == "Measuring the \(TrashWording.name) needs Full Disk Access")
         #expect(snapshot.disk != nil) // the free space still reads
         #expect(!monitor.isWatchingTrash)
         monitor.stop()

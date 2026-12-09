@@ -17,7 +17,7 @@ struct OnboardingAccessCard: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(access.stillOffAfterCheck
                      ? "Still off. If you just turned it on, quit and reopen HouseKeeper."
-                     : "macOS keeps Mail, Safari, the Trash and some app data private until you allow it. Scans still run, and places they can't read are marked.")
+                     : "macOS keeps Mail, Safari, the \(TrashWording.name) and some app data private until you allow it. Scans still run, and places they can't read are marked.")
                     .font(TypeScale.body)
                     .foregroundStyle(access.stillOffAfterCheck ? Palette.warning : Palette.secondary)
                     .lineLimit(2)

@@ -75,8 +75,8 @@ public enum NotificationRules {
         if settings.trashTooLarge, let trash = status.trash, trash.isMeasured, trash.bytes > settings.trashThresholdBytes {
             notices.append(CompanionNotice(
                 alert: .trashTooLarge, key: CompanionAlert.trashTooLarge.rawValue,
-                title: "The Trash holds \(bytes(trash.bytes))",
-                body: "That space comes back once the Trash is emptied. Open it to look through what's there first."))
+                title: "The \(TrashWording.name) holds \(bytes(trash.bytes))",
+                body: "That space comes back once the \(TrashWording.name) is emptied. Open it to look through what's there first."))
         }
         if settings.lowDiskSpace, let disk = status.disk, disk.total > 0, disk.available < settings.lowDiskThresholdBytes {
             notices.append(CompanionNotice(

@@ -15,7 +15,7 @@ struct SpaceReviewSheet: View {
                     .symbolEffect(.bounce, value: nodes.count)
                     .symbolEffectsRemoved(reduceMotion)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Move \(Format.items(nodes.count)) to the Trash?")
+                    Text("Move \(Format.items(nodes.count)) to the \(TrashWording.name)?")
                         .font(TypeScale.title)
                         .rollingNumber(Double(nodes.count))
                         .accessibilityAddTraits(.isHeader)
@@ -45,7 +45,7 @@ struct SpaceReviewSheet: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Selected")
             if !model.workingSelection.isEmpty { WorkingCaution(working: model.workingSelection) }
-            Label("Nothing is deleted. You can put everything back with Undo until you empty the Trash.",
+            Label("Nothing is deleted. You can put everything back with Undo until you empty the \(TrashWording.name).",
                   systemImage: "arrow.uturn.backward.circle")
                 .font(TypeScale.body)
                 .foregroundStyle(Palette.mint)
@@ -59,7 +59,7 @@ struct SpaceReviewSheet: View {
                 Button("Cancel") { dismiss() }
                     .buttonStyle(SecondaryButtonStyle())
                     .keyboardShortcut(.cancelAction)
-                Button("Move to Trash") { model.confirmTrash() }
+                Button("Move to \(TrashWording.name)") { model.confirmTrash() }
                     .buttonStyle(PrimaryButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .disabled(nodes.isEmpty || !model.workChecked) // M24: the work warning comes first
@@ -136,7 +136,7 @@ struct SpaceActingView: View {
         VStack(spacing: 0) {
             Spacer()
             StatusDisc(symbol: "trash", tint: Palette.amber)
-            Text("Moving to the Trash…")
+            Text("Moving to the \(TrashWording.name)…")
                 .font(TypeScale.title)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, Metrics.stateTop)
@@ -204,7 +204,7 @@ struct SpaceSummaryView: View {
                    sparks: succeeded && outcome.failures.isEmpty)
         Group {
             if succeeded {
-                CountingBytes(bytes: outcome.bytesFreed, prefix: "Moved ", suffix: " to the Trash")
+                CountingBytes(bytes: outcome.bytesFreed, prefix: "Moved ", suffix: " to the \(TrashWording.name)")
             } else {
                 Text("Nothing was moved")
             }
@@ -213,8 +213,8 @@ struct SpaceSummaryView: View {
         .accessibilityAddTraits(.isHeader)
         .padding(.top, Metrics.stateTop)
         Text(succeeded
-             ? "\(Format.items(outcome.moved.count)). The map is updated. Empty the Trash in Finder to get the space back, or put everything back with Undo."
-             : "None of the selected items could be moved.")
+             ? "\(Format.items(outcome.moved.count)). The map is updated. Empty the \(TrashWording.name) in Finder to get the space back, or put everything back with Undo."
+             : ResultWording.nothingMovedDetail(failed: outcome.failures.count + result.refused.count))
             .font(TypeScale.subtitle)
             .foregroundStyle(Palette.secondary)
             .multilineTextAlignment(.center)
@@ -223,6 +223,11 @@ struct SpaceSummaryView: View {
         failures(outcome.failures.map { FailureLine(path: $0.path, reason: $0.reason) }
                  + result.refused.map { FailureLine(path: model.path(of: $0), reason: "Protected or no longer there, so it wasn't moved.") },
                  verb: "moved")
+        if outcome.failures.contains(where: { $0.block == .needsFullDiskAccess }) {
+            Button("Open Full Disk Access Settings") { app.openFullDiskAccessSettings() }
+                .buttonStyle(SecondaryButtonStyle())
+                .padding(.top, Metrics.gap)
+        }
         GlassGroup(spacing: Metrics.control) {
             HStack(spacing: Metrics.control) {
                 if succeeded {
@@ -231,7 +236,7 @@ struct SpaceSummaryView: View {
                     }
                     .buttonStyle(SecondaryButtonStyle())
                     .disabled(model.undoing)
-                    .accessibilityHint("Puts everything back from the Trash")
+                    .accessibilityHint("Puts everything back from the \(TrashWording.name)")
                 }
                 Button("Back to Map") { model.backToMap() }
                     .buttonStyle(PrimaryButtonStyle())
@@ -242,7 +247,7 @@ struct SpaceSummaryView: View {
         .padding(.top, Metrics.block)
         .animation(reduceMotion ? nil : Motion.snappy, value: model.undoing)
         Button { app.openTrash() } label: {
-            Label("Open Trash", systemImage: "arrow.up.forward.app")
+            Label("Open \(TrashWording.name)", systemImage: "arrow.up.forward.app")
         }
         .buttonStyle(LinkButtonStyle())
         .font(TypeScale.caption.weight(.medium))
@@ -251,20 +256,36 @@ struct SpaceSummaryView: View {
     }
 
     @ViewBuilder private func undone(_ undo: UndoOutcome) -> some View {
-        StatusDisc(symbol: "arrow.uturn.backward", tint: Palette.mint)
-        Text("Put back \(Format.items(undo.restored.count))")
+        StatusDisc(symbol: "arrow.uturn.backward", tint: undo.failures.isEmpty ? Palette.mint : Palette.warning)
+        Text(ResultWording.putBackTitle(restored: undo.restored.count))
             .font(TypeScale.display)
             .accessibilityAddTraits(.isHeader)
             .padding(.top, Metrics.stateTop)
-        Text(undo.failures.isEmpty ? "Everything is back where it was, and on the map." : "Some items couldn't be put back. See below.")
+        Text(ResultWording.putBackDetail(restored: undo.restored.count, failed: undo.failures.count,
+                                         allBack: "Everything is back where it was, and on the map."))
             .font(TypeScale.subtitle)
             .foregroundStyle(Palette.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 520)
             .padding(.top, Metrics.compact)
         failures(undo.failures.map { FailureLine(path: $0.path, reason: $0.reason) }, verb: "put back")
+        if undo.failures.contains(where: { $0.block == .needsFullDiskAccess }) {
+            Button("Open Full Disk Access Settings") { app.openFullDiskAccessSettings() }
+                .buttonStyle(SecondaryButtonStyle())
+                .padding(.top, Metrics.gap)
+        }
         Button("Back to Map") { model.backToMap() }
             .buttonStyle(PrimaryButtonStyle())
             .keyboardShortcut(.defaultAction)
             .padding(.top, Metrics.block)
+        if !undo.failures.isEmpty {
+            Button { app.openTrash() } label: {
+                Label("Open \(TrashWording.name)", systemImage: "arrow.up.forward.app")
+            }
+            .buttonStyle(LinkButtonStyle())
+            .font(TypeScale.caption.weight(.medium))
+            .padding(.top, Metrics.gap)
+        }
     }
 
     @ViewBuilder private func failures(_ failures: [FailureLine], verb: String) -> some View {

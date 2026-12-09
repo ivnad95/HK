@@ -15,7 +15,7 @@ struct HistoryRow: View {
     var body: some View {
         let style = ModuleStyle.of(entry.module)
         let restored = if case .putBack = state { true } else { false }
-        ListRow(title: entry.action, subtitle: "\(style.title) · \(entry.date.formatted(date: .omitted, time: .shortened))",
+        ListRow(title: entry.displayAction, subtitle: "\(style.title) · \(entry.date.formatted(date: .omitted, time: .shortened))",
                 minHeight: 50) {
             HistoryKindBadge(module: entry.module, kind: entry.kind)
                 .symbolEffect(.bounce, value: reduceMotion ? false : restored) // once, as Put Back finishes (M25)
@@ -43,7 +43,7 @@ struct HistoryRow: View {
         }
         // One element per action: what happened, then module, time, count, size and Trash status.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(entry.action)
+        .accessibilityLabel(entry.displayAction)
         .accessibilityValue(accessibilityValue)
         .accessibilityActions {
             if case .available = state, !working { Button("Put Back", action: putBack) }
@@ -55,9 +55,9 @@ struct HistoryRow: View {
         if entry.count > 0 && !(entry.kind == .other && entry.count == 1) { parts.append(Format.items(entry.count)) }
         if entry.bytes > 0 { parts.append(Format.bytes(entry.bytes)) }
         switch state {
-        case .available(let items, _): parts.append(working ? "putting back" : "\(Format.items(items)) still in the Trash, can be put back")
+        case .available(let items, _): parts.append(working ? "putting back" : "\(Format.items(items)) still in the \(TrashWording.name), can be put back")
         case .putBack(let partial): parts.append(partial ? "partly restored" : "restored")
-        case .emptied: parts.append("emptied from Trash")
+        case .emptied: parts.append("emptied from \(TrashWording.name)")
         case .notApplicable: break
         }
         return parts.joined(separator: ", ")
@@ -77,19 +77,19 @@ struct HistoryRow: View {
                 }
                 .buttonStyle(LensQuietButtonStyle(tint: Palette.mint))
                 .help(items < entry.count
-                      ? "\(Format.items(items)) of \(entry.count) (\(Format.bytes(bytes))) are still in the Trash"
+                      ? "\(Format.items(items)) of \(entry.count) (\(Format.bytes(bytes))) are still in the \(TrashWording.name)"
                       : "Put \(Format.items(items)) (\(Format.bytes(bytes))) back where they were")
-                .accessibilityLabel("Put back \(entry.action), \(Format.items(items))")
+                .accessibilityLabel("Put back \(entry.displayAction), \(Format.items(items))")
                 .transition(.blurFade)
             }
         case .putBack(let partial):
             StatusLabel(text: partial ? "Partly restored" : "Restored", symbol: "checkmark.circle", tint: Palette.mint,
-                        help: partial ? "Some items were put back; the others are no longer in the Trash."
+                        help: partial ? "Some items were put back; the others are no longer in the \(TrashWording.name)."
                                       : "These items were put back where they were.")
                 .transition(.blurFade)
         case .emptied:
-            StatusLabel(text: "Emptied from Trash", symbol: "trash.slash", tint: Palette.tertiary,
-                        help: "These items are no longer in the Trash: it was emptied, or they were moved out of it.")
+            StatusLabel(text: "Emptied from \(TrashWording.name)", symbol: "trash.slash", tint: Palette.tertiary,
+                        help: "These items are no longer in the \(TrashWording.name): it was emptied, or they were moved out of it.")
                 .transition(.blurFade)
         case .notApplicable:
             EmptyView()

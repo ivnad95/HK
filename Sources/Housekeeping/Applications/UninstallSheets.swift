@@ -44,7 +44,7 @@ struct UninstallConfirmSheet: View {
                 note("\(Format.items(receipts.count)) package receipt\(receipts.count == 1 ? "" : "s") selected. Receipts aren't files: after uninstalling you can choose to forget them (needs your administrator password, or the helper).",
                      symbol: "doc.plaintext", tint: Palette.secondary)
             }
-            note("Nothing is deleted. You can put everything back with Undo until you empty the Trash, and stop at any item.",
+            note("Nothing is deleted. You can put everything back with Undo until you empty the \(TrashWording.name), and stop at any item.",
                  symbol: "arrow.uturn.backward.circle", tint: Palette.mint)
             HStack(spacing: Metrics.control) {
                 Spacer()
@@ -192,7 +192,7 @@ struct UninstallProgressView: View {
 
     private var title: String {
         if model.step == .quitting { return "Asking apps to quit…" }
-        return model.stopRequested ? "Stopping after this item…" : "Moving to the Trash…"
+        return model.stopRequested ? "Stopping after this item…" : "Moving to the \(TrashWording.name)…"
     }
 }
 

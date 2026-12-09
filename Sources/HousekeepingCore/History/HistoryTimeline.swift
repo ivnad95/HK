@@ -120,7 +120,7 @@ public enum HistoryTimeline {
         return entries.filter { entry in
             if let module, entry.module != module { return false }
             guard !query.isEmpty else { return true }
-            return entry.action.localizedCaseInsensitiveContains(query)
+            return entry.action.localizedCaseInsensitiveContains(query) || entry.displayAction.localizedCaseInsensitiveContains(query)
                 || moduleTitle(entry.module).localizedCaseInsensitiveContains(query)
         }
     }

@@ -357,7 +357,7 @@ extension ShellDestination {
     var utilityDescription: String {
         switch self {
         case let .module(module): ModuleStyle.of(module).claim
-        case .history: "Review past actions and put back eligible items from the Trash."
+        case .history: "Review past actions and put back eligible items from the \(TrashWording.name)."
         default: ""
         }
     }

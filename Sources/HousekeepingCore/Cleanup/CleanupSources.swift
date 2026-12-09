@@ -271,12 +271,12 @@ enum CleanupSources {
     static func trashBins(_ ctx: CleanupContext) -> CategoryResult {
         let info = CleanupCatalog.trashBins
         var candidates = [Candidate(url: ctx.roots.home(".Trash"), allowedRoot: ctx.roots.home, isDirectory: true,
-                                    modified: nil, traits: ItemTraits(title: "Home Trash", risk: .review, canTrash: false))]
+                                    modified: nil, traits: ItemTraits(title: "Home \(TrashWording.name)", risk: .review, canTrash: false))]
         if case .listed(let volumes) = ctx.list(ctx.roots.path("/Volumes")) {
             for volume in volumes where volume.isDirectory && !volume.isSymlink {
                 let bin = volume.url.appendingPathComponent(".Trashes/\(getuid())")
                 candidates.append(Candidate(url: bin, allowedRoot: volume.url, isDirectory: true, modified: nil,
-                                            traits: ItemTraits(title: "Trash on \(volume.name)", risk: .review, canTrash: false)))
+                                            traits: ItemTraits(title: "\(TrashWording.name) on \(volume.name)", risk: .review, canTrash: false)))
             }
         }
         var homeDenied = false

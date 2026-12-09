@@ -8,7 +8,7 @@ struct ActingView: View {
         VStack(spacing: 0) {
             Spacer()
             StatusDisc(symbol: "trash", tint: Palette.amber)
-            Text("Moving to the Trash…")
+            Text("Moving to the \(TrashWording.name)…")
                 .font(TypeScale.title)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, Metrics.stateTop)
@@ -69,7 +69,7 @@ struct SummaryView: View {
                     }
                     .buttonStyle(SecondaryButtonStyle())
                     .disabled(flow.undoing)
-                    .accessibilityHint("Puts everything back from the Trash")
+                    .accessibilityHint("Puts everything back from the \(TrashWording.name)")
                 }
                 Button("Back to Results") { flow.phase = .results }
                     .buttonStyle(SecondaryButtonStyle())
@@ -81,7 +81,7 @@ struct SummaryView: View {
         .padding(.top, Metrics.block)
         .animation(reduceMotion ? nil : Motion.snappy, value: flow.undoing)
         Button { model.openTrash() } label: {
-            Label("Open Trash", systemImage: "arrow.up.forward.app")
+            Label("Open \(TrashWording.name)", systemImage: "arrow.up.forward.app")
         }
         .buttonStyle(LinkButtonStyle())
         .font(TypeScale.caption.weight(.medium))
@@ -96,7 +96,7 @@ struct SummaryView: View {
             IconTile(symbol: complete ? "checkmark" : "exclamationmark", accent: complete ? Palette.mint : Palette.warning, size: 64)
             Group {
                 if succeeded {
-                    CountingBytes(bytes: outcome.bytesFreed, prefix: "Moved ", suffix: " to the Trash")
+                    CountingBytes(bytes: outcome.bytesFreed, prefix: "Moved ", suffix: " to the \(TrashWording.name)")
                 } else {
                     Text("Nothing was moved")
                 }
@@ -105,8 +105,8 @@ struct SummaryView: View {
             .accessibilityAddTraits(.isHeader)
             .padding(.top, Metrics.stateTop)
             Text(succeeded
-                 ? "\(Format.items(outcome.moved.count)). Empty the Trash in Finder to get the space back, or put everything back with Undo."
-                 : "None of the selected items could be moved.")
+                 ? "\(Format.items(outcome.moved.count)). Empty the \(TrashWording.name) in Finder to get the space back, or put everything back with Undo."
+                 : ResultWording.nothingMovedDetail(failed: outcome.failures.count))
                 .font(TypeScale.subtitle)
                 .foregroundStyle(Palette.secondary)
                 .multilineTextAlignment(.center)
@@ -123,13 +123,15 @@ struct SummaryView: View {
 
     @ViewBuilder private func undone(_ undo: UndoOutcome) -> some View {
         IconTile(symbol: "arrow.uturn.backward", accent: undo.failures.isEmpty ? Palette.mint : Palette.warning, size: 64)
-        Text("Put back \(Format.items(undo.restored.count))")
+        Text(ResultWording.putBackTitle(restored: undo.restored.count))
             .font(TypeScale.display)
             .accessibilityAddTraits(.isHeader)
             .padding(.top, Metrics.stateTop)
-        Text(undo.failures.isEmpty ? "Everything is back where it was." : "Some items couldn't be put back. See below.")
+        Text(ResultWording.putBackDetail(restored: undo.restored.count, failed: undo.failures.count))
             .font(TypeScale.subtitle)
             .foregroundStyle(Palette.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 500)
             .padding(.top, Metrics.compact)
         failures(undo.failures, verb: "put back")
         HStack(spacing: Metrics.control) {
@@ -137,6 +139,14 @@ struct SummaryView: View {
             Button("Done") { flow.startOver() }.buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
         }
         .padding(.top, Metrics.block)
+        if !undo.failures.isEmpty {
+            Button { model.openTrash() } label: {
+                Label("Open \(TrashWording.name)", systemImage: "arrow.up.forward.app")
+            }
+            .buttonStyle(LinkButtonStyle())
+            .font(TypeScale.caption.weight(.medium))
+            .padding(.top, Metrics.gap)
+        }
     }
 
     @ViewBuilder private func failures(_ failures: [TrashFailure], verb: String) -> some View {

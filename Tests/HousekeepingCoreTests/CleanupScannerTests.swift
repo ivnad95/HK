@@ -107,7 +107,7 @@ struct CleanupScannerTests {
         #expect(downloads.items.first?.canTrash == true && downloads.items.first?.risk == .review)
 
         let trash = try category(result, CleanupCatalog.trashBins)
-        #expect(trash.items.map(\.title) == ["Home Trash"] && trash.items[0].canTrash == false)
+        #expect(trash.items.map(\.title) == ["Home \(TrashWording.name)"] && trash.items[0].canTrash == false)
 
         let models = try category(result, CleanupCatalog.aiModels)
         #expect(Set(models.items.map(\.title)) == ["Ollama", "models--org--tiny"])

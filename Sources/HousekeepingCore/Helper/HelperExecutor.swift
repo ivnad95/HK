@@ -24,7 +24,7 @@ public struct HelperExecutor: HelperExecuting {
         case .run(let commands):
             return await run(commands)
         case .move(let plan):
-            return move(plan, requester: requester, done: "Moved to the Trash.")
+            return move(plan, requester: requester, done: "Moved to the \(TrashWording.name).")
         case .restore(let plan):
             return restore(plan, requester: requester)
         case .removeWiFi(let ssid):
@@ -45,7 +45,7 @@ public struct HelperExecutor: HelperExecuting {
             let identity = (UInt64(info.st_dev), UInt64(info.st_ino))
             // Not loaded is fine: the plist still goes to the Trash.
             let bootout = await run([HelperCommands.bootout(target)])
-            let note = bootout.succeeded ? "Stopped and moved to the Trash." : "Wasn't running; moved to the Trash."
+            let note = bootout.succeeded ? "Stopped and moved to the \(TrashWording.name)." : "Wasn't running; moved to the \(TrashWording.name)."
             return move(plan, expectedIdentity: identity, verifyStore: false, requester: requester, done: note)
         }
     }

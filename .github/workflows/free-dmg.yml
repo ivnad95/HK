@@ -1,4 +1,17 @@
 name: Build and release HouseKeeper Free
+# Every Free DMG this workflow can publish is signed with Developer ID, notarised by Apple, stapled and checked by
+# Gatekeeper. An ad-hoc or unnotarised build is never uploaded as a release and never reaches the in-app Updates
+# notice, which only reads published "· Universal Preview" releases of this repository.
+#
+# Signing secrets live in the `free-release` environment (restrict it to the main branch in Settings → Environments):
+#   HK_SIGN_P12_BASE64    Developer ID Application certificate and private key (.p12), base64-encoded
+#   HK_SIGN_P12_PASSWORD  password of that .p12
+#   HK_SIGN_IDENTITY      "Developer ID Application: Name (TEAMID)"
+#   HK_NOTARY_APPLE_ID    Apple ID used for notarisation
+#   HK_NOTARY_PASSWORD    app-specific password for that Apple ID
+#   HK_NOTARY_TEAM_ID     the Developer team ID (must match the signing identity)
+# Push and non-publishing runs test and package without the release environment. Only an explicit main
+# dispatch with publish_preview=true can access signing credentials and submit a binary to Apple.
 on:
   push:
     branches: [main]
@@ -13,7 +26,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_preview:
-        description: 'Publish a verified preview (main only)'
+        description: 'Publish the notarised build as the Free preview (main only)'
         type: boolean
         default: false
 permissions:
@@ -25,8 +38,33 @@ jobs:
   build:
     if: github.repository == 'ivnad95/HK'
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 120
+    environment: ${{ (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_preview) && 'free-release' || 'free-ci' }}
+    outputs:
+      notarised: ${{ steps.verify.outputs.notarised }}
     steps:
+      - name: Check signing configuration
+        id: config
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_preview
+        env:
+          HK_SIGN_P12_BASE64: ${{ secrets.HK_SIGN_P12_BASE64 }}
+          HK_SIGN_P12_PASSWORD: ${{ secrets.HK_SIGN_P12_PASSWORD }}
+          HK_SIGN_IDENTITY: ${{ secrets.HK_SIGN_IDENTITY }}
+          HK_NOTARY_APPLE_ID: ${{ secrets.HK_NOTARY_APPLE_ID }}
+          HK_NOTARY_PASSWORD: ${{ secrets.HK_NOTARY_PASSWORD }}
+          HK_NOTARY_TEAM_ID: ${{ secrets.HK_NOTARY_TEAM_ID }}
+        run: |
+          set -eo pipefail
+          missing=()
+          for name in HK_SIGN_P12_BASE64 HK_SIGN_P12_PASSWORD HK_SIGN_IDENTITY HK_NOTARY_APPLE_ID HK_NOTARY_PASSWORD HK_NOTARY_TEAM_ID; do
+            [ -n "${!name:-}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning::Not signed or notarised; missing in the free-release environment: ${missing[*]}. This build cannot be published."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
@@ -36,20 +74,122 @@ jobs:
           set -euo pipefail
           xcrun --sdk macosx --show-sdk-version | grep -E '^26\.'
           swift test --no-parallel
-      - name: Package and verify the universal installer
+      - name: Build the universal release app
         run: |
           set -euo pipefail
-          scripts/dmg.sh
-          plist=build/Housekeeper.app/Contents/Info.plist
+          scripts/bundle.sh
+          app=build/Housekeeper.app
+          for binary in Housekeeper HousekeepingHelper; do
+            archs=$(lipo -archs "$app/Contents/MacOS/$binary")
+            echo "$binary: $archs"
+            [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || { echo "::error::$binary is not universal ($archs)"; exit 1; }
+          done
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")" = "$(git rev-list --count HEAD)"
+      - name: Import the signing identity and notary credentials into a throwaway keychain
+        if: steps.config.outputs.ready == 'true'
+        env:
+          P12: ${{ secrets.HK_SIGN_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.HK_SIGN_P12_PASSWORD }}
+          APPLE_ID: ${{ secrets.HK_NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.HK_NOTARY_PASSWORD }}
+          TEAM_ID: ${{ secrets.HK_NOTARY_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/free-release.keychain-db"
+          original_keychain=$(security default-keychain -d user | tr -d '" ')
+          printf 'HK_RELEASE_KEYCHAIN=%s\nHK_ORIGINAL_KEYCHAIN=%s\n' "$keychain" "$original_keychain" >> "$GITHUB_ENV"
+          umask 077
+          p12_file=$(mktemp "$RUNNER_TEMP/hk-signing.XXXXXX")
+          trap 'rm -f "$p12_file"' EXIT
+          kpass=$(uuidgen)
+          security create-keychain -p "$kpass" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$kpass" "$keychain"
+          printf '%s' "$P12" | base64 --decode > "$p12_file"
+          security import "$p12_file" -f pkcs12 -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$kpass" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" "$original_keychain"
+          # scripts/notarize.sh looks its named profile up in the default keychain.
+          security default-keychain -d user -s "$keychain"
+          xcrun notarytool store-credentials hk-free-ci --apple-id "$APPLE_ID" --team-id "$TEAM_ID" \
+            --password "$NOTARY_PASSWORD" --keychain "$keychain"
+          xcrun notarytool history --keychain-profile hk-free-ci >/dev/null
+      - name: Sign with Developer ID, notarise and staple
+        if: steps.config.outputs.ready == 'true'
+        env:
+          HK_SIGN_IDENTITY: ${{ secrets.HK_SIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          scripts/sign-release.sh --no-build
+          HK_NOTARY_PROFILE=hk-free-ci scripts/notarize.sh --submit
+      - name: Verify signature, notarisation, Gatekeeper and architectures
+        id: verify
+        env:
+          TEAM_ID: ${{ secrets.HK_NOTARY_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          echo "notarised=false" >> "$GITHUB_OUTPUT"
           mkdir -p release
-          cp build/Housekeeper.dmg release/HouseKeeper-Free-universal-preview.dmg
+          plist=build/Housekeeper.app/Contents/Info.plist
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" > release/version.txt
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist" > release/build.txt
-          test "$(cat release/build.txt)" = "$(git rev-list --count HEAD)"
           printf '%s\n' "$GITHUB_SHA" > release/Housekeeper.commit.txt
-          cd release
-          shasum -a 256 HouseKeeper-Free-universal-preview.dmg > HouseKeeper-Free-universal-preview.dmg.sha256
-      - name: Save the verified installer
+          if [ "${{ steps.config.outputs.ready }}" != "true" ]; then
+            # Packaging check only. The image keeps an UNSIGNED name and is never uploaded as a release.
+            scripts/dmg.sh --no-build
+            cp build/Housekeeper.dmg release/HouseKeeper-Free-UNSIGNED-ci-only.dmg
+            (cd release && shasum -a 256 HouseKeeper-Free-UNSIGNED-ci-only.dmg > HouseKeeper-Free-UNSIGNED-ci-only.dmg.sha256)
+            echo "::warning::Built an unsigned, unnotarised image for CI checks only. It will not be published."
+            exit 0
+          fi
+          dmg=build/Housekeeper.dmg
+          app=build/Housekeeper.app
+          details=$(codesign -dv --verbose=2 "$app" 2>&1)
+          grep -q '^Authority=Developer ID Application: ' <<<"$details" || { echo "::error::app is not signed with Developer ID"; exit 1; }
+          grep -qx "TeamIdentifier=$TEAM_ID" <<<"$details" || { echo "::error::app Team ID does not match HK_NOTARY_TEAM_ID"; exit 1; }
+          grep -Eq 'flags=0x[0-9a-f]*\([^)]*runtime' <<<"$details" || { echo "::error::hardened runtime missing"; exit 1; }
+          grep -q '^Timestamp=' <<<"$details" || { echo "::error::secure timestamp missing"; exit 1; }
+          dmg_details=$(codesign -dv --verbose=2 "$dmg" 2>&1)
+          grep -q '^Authority=Developer ID Application: ' <<<"$dmg_details" || { echo "::error::DMG is not signed with Developer ID"; exit 1; }
+          grep -qx "TeamIdentifier=$TEAM_ID" <<<"$dmg_details" || { echo "::error::DMG Team ID does not match"; exit 1; }
+          codesign --verify --strict --verbose=2 "$dmg"
+          xcrun stapler validate "$dmg"
+          spctl -a -t open --context context:primary-signature -vv "$dmg" 2>&1 | tee gatekeeper-dmg.txt
+          grep -q 'source=Notarized Developer ID' gatekeeper-dmg.txt
+          # Check the copy a person actually installs: the app inside the image, as downloaded with quarantine.
+          quarantined=$(mktemp -d "$RUNNER_TEMP/hk-download.XXXXXX")/Housekeeper.dmg
+          cp "$dmg" "$quarantined"
+          xattr -w com.apple.quarantine "0081;$(printf '%x' "$(date +%s)");Safari;" "$quarantined"
+          spctl -a -t open --context context:primary-signature -vv "$quarantined"
+          mount=$(mktemp -d "$RUNNER_TEMP/hk-mount.XXXXXX")
+          hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mount" -quiet "$quarantined"
+          trap 'hdiutil detach "$mount" -quiet || true' EXIT
+          xcrun stapler validate "$mount/Housekeeper.app"
+          codesign --verify --deep --strict --verbose=2 "$mount/Housekeeper.app"
+          spctl -a -t exec -vv "$mount/Housekeeper.app" 2>&1 | tee gatekeeper-app.txt
+          grep -q 'source=Notarized Developer ID' gatekeeper-app.txt
+          for binary in Housekeeper HousekeepingHelper; do
+            archs=$(lipo -archs "$mount/Housekeeper.app/Contents/MacOS/$binary")
+            echo "$binary (in DMG): $archs"
+            [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]]
+          done
+          cp "$dmg" release/HouseKeeper-Free-universal-preview.dmg
+          (cd release && shasum -a 256 HouseKeeper-Free-universal-preview.dmg > HouseKeeper-Free-universal-preview.dmg.sha256)
+          printf 'notarised\n' > release/notarisation.txt
+          echo "notarised=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Notarised HouseKeeper Free"
+            echo "- Version $(cat release/version.txt), build $(cat release/build.txt), commit \`$GITHUB_SHA\`"
+            echo "- Architectures: arm64 + x86_64"
+            echo "- Gatekeeper: Notarized Developer ID (DMG and app), tickets stapled"
+            echo "- SHA-256: \`$(awk '{print $1}' release/HouseKeeper-Free-universal-preview.dmg.sha256)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove the throwaway keychain
+        if: always() && steps.config.outputs.ready == 'true'
+        run: |
+          if [ -n "${HK_ORIGINAL_KEYCHAIN:-}" ]; then security default-keychain -d user -s "$HK_ORIGINAL_KEYCHAIN" || true; fi
+          if [ -n "${HK_RELEASE_KEYCHAIN:-}" ]; then security delete-keychain "$HK_RELEASE_KEYCHAIN" || true; fi
+      - name: Save the installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: Housekeeper-Free-universal-${{ github.sha }}
@@ -57,10 +197,11 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   publish:
-    if: github.repository == 'ivnad95/HK' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_preview
+    # Manual, main only, and only when the build above produced a notarised, stapled, Gatekeeper-accepted DMG.
+    if: github.repository == 'ivnad95/HK' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_preview && needs.build.outputs.notarised == 'true'
     needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: macos-26
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
@@ -68,7 +209,7 @@ jobs:
         with:
           name: Housekeeper-Free-universal-${{ github.sha }}
           path: release
-      - name: Publish only verified and increasing public Free builds
+      - name: Publish only notarised and increasing public Free builds
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ivnad95/HK
@@ -78,8 +219,14 @@ jobs:
           file=HouseKeeper-Free-universal-preview.dmg
           tag="free-preview-${GITHUB_SHA:0:7}"
           [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
-          sha256sum --check "$file.sha256"
+          test "$(cat notarisation.txt)" = notarised
+          test ! -e HouseKeeper-Free-UNSIGNED-ci-only.dmg
+          shasum -a 256 -c "$file.sha256"
           test "$(cat Housekeeper.commit.txt)" = "$GITHUB_SHA"
+          # Re-check the bytes about to be uploaded, independently of the build job.
+          xcrun stapler validate "$file"
+          spctl -a -t open --context context:primary-signature -vv "$file" 2>&1 | tee gatekeeper.txt
+          grep -q 'source=Notarized Developer ID' gatekeeper.txt
           version=$(cat version.txt); build=$(cat build.txt)
           [[ "$version" =~ ^[0-9]{1,9}[.][0-9]{1,9}[.][0-9]{1,9}$ && "$build" =~ ^[1-9][0-9]{0,8}$ ]]
           live=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
@@ -95,16 +242,23 @@ jobs:
           fi
           latest=$(jq -r '[.[][] | select(.draft==false and .prerelease==true) | .name | select(test("^HouseKeeper Free [0-9.]+ [(]build [0-9]+[)] · Universal Preview$")) | capture("build (?<build>[0-9]+)").build | tonumber] | max // 0' existing.json)
           test "$build" -gt "$latest"
+          digest=$(awk '{print $1}' "$file.sha256")
           printf '%s\n' \
-            'HouseKeeper Free for Apple silicon and Intel.' '' \
-            "App version $version, build $build" "Source commit: $GITHUB_SHA" '' \
-            'This preview is ad-hoc signed and not notarised. macOS may block it. If so, use the current source-build instructions in the README; do not disable macOS protections.' '' \
+            'HouseKeeper Free for Apple silicon and Intel (universal: arm64 and x86_64).' '' \
+            'Signed with Developer ID Application, notarised by Apple and stapled. Gatekeeper accepts the disk image and the app inside it.' '' \
+            "App version $version, build $build" "Source commit: $GITHUB_SHA" "SHA-256 ($file): \`$digest\`" '' \
             'The optional Updates notice opens this release. It does not install a binary automatically.' > notes.md
           gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease --latest=false --title "HouseKeeper Free $version (build $build) · Universal Preview" --notes-file notes.md
           gh release upload "$tag" "$file" "$file.sha256" Housekeeper.commit.txt
+          # Download the draft asset back, as a browser would, and check it before anyone can see the release.
+          mkdir -p fetched
+          gh release download "$tag" --pattern "$file" --dir fetched
+          (cd fetched && printf '%s  %s\n' "$digest" "$file" | shasum -a 256 -c)
+          xattr -w com.apple.quarantine "0081;$(printf '%x' "$(date +%s)");Safari;" "fetched/$file"
+          spctl -a -t open --context context:primary-signature -vv "fetched/$file"
           release_id=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.tag_name==\"$tag\" and .draft==true) | .id")
           [[ "$release_id" =~ ^[0-9]+$ ]]
-          digest=$(awk '{print $1}' "$file.sha256")
           gh api "repos/$GH_REPO/releases/$release_id/assets" | jq -e --arg name "$file" --arg digest "sha256:$digest" 'length==3 and any(.[]; .name==$name and .state=="uploaded" and .digest==$digest)'
           gh release edit "$tag" --draft=false --prerelease --latest=false
           test "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
+          echo "Published $tag: notarised, SHA-256 $digest" >> "$GITHUB_STEP_SUMMARY"

@@ -69,7 +69,7 @@ struct ItemRow: View {
 
     private var spokenValue: String {
         var parts = [Format.bytes(item.allocatedSize)]
-        if let sharedNote { parts.append("\(sharedNote) with other files, so emptying the Trash frees less") }
+        if let sharedNote { parts.append("\(sharedNote) with other files, so emptying the \(TrashWording.name) frees less") }
         parts.append(item.canTrash ? (flow.isSelected(item) ? "selected" : "not selected") : "list only")
         if item.risk == .review && item.canTrash { parts.append("review before removing") }
         if !Format.date(item.lastUsed).isEmpty { parts.append("last used \(Format.date(item.lastUsed))") }

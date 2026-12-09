@@ -98,8 +98,8 @@ struct CompanionDiskCard: View {
                     let locked = space.trash?.state == .needsFullDiskAccess
                     DiskNote(symbol: locked ? "lock" : "trash", text: trash,
                              tint: locked ? Palette.warning : CompanionInk.secondary)
-                        .help(locked ? "macOS protects the Trash. Allow Full Disk Access in System Settings to measure it."
-                                     : "Moving to the Trash frees nothing until the Trash is emptied.")
+                        .help(locked ? "macOS protects the \(TrashWording.name). Allow Full Disk Access in System Settings to measure it."
+                                     : "Moving to the \(TrashWording.name) frees nothing until the \(TrashWording.name) is emptied.")
                 }
             }
             .transition(.opacity)

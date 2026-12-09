@@ -4,7 +4,7 @@ import Foundation
 /// stays on disk", extended to copies that sit *inside* a selected folder (another part's, or a
 /// Downloads folder), because moving the folder would take that copy with it.
 public enum SmartCareSelection {
-    public static let heldBackReason = "Kept: the other copies of this file are no longer on disk, or would go to the Trash too, so this may be the last one."
+    public static let heldBackReason = "Kept: the other copies of this file are no longer on disk, or would go to the \(TrashWording.name) too, so this may be the last one."
 
     /// The items (from `items`, the confirmed selection) that must stay. `listed` is everything the result lists:
     /// an unselected copy only counts while it still has its scanned size.

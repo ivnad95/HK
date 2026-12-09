@@ -45,11 +45,11 @@ private struct ProtectionResultsView: View {
                       scannedSeconds: report.map { $0.finishedAt.timeIntervalSince($0.startedAt) },
                       onScanAgain: { model.scan() }) {
             Button { model.requestTrash() } label: {
-                if model.working.contains(.trash) { WorkingLabel("Moving…", tint: Palette.cream) } else { Text("Move to Trash…") }
+                if model.working.contains(.trash) { WorkingLabel("Moving…", tint: Palette.cream) } else { Text("Move to \(TrashWording.name)…") }
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(count == 0 || model.isWorking)
-            .help("Goes to the Trash, with Undo")
+            .help("Goes to the \(TrashWording.name), with Undo")
             .accessibilityHint(count == 0 ? "Select items first" : "Asks for confirmation before moving anything")
         } content: {
             if needsFDA { PermissionBanner() }
@@ -86,7 +86,7 @@ private struct ProtectionResultsView: View {
                 Text(count == 0 ? "Choose items to review before taking action." : "Review your selection before moving anything.")
                     .font(TypeScale.caption).foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Removal is reversible where the Trash supports it.")
+                Text("Removal is reversible where the \(TrashWording.name) supports it.")
                     .font(TypeScale.caption).foregroundStyle(Palette.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -109,8 +109,8 @@ private struct ProtectionResultsView: View {
     }
 
     private func subtitle(_ count: Int) -> String {
-        count == 0 ? "Nothing selected · goes to the Trash, with Undo"
-                   : "\(Format.items(count)) selected · \(Format.bytes(model.selectionBytes)) · goes to the Trash, with Undo"
+        count == 0 ? "Nothing selected · goes to the \(TrashWording.name), with Undo"
+                   : "\(Format.items(count)) selected · \(Format.bytes(model.selectionBytes)) · goes to the \(TrashWording.name), with Undo"
     }
 }
 
