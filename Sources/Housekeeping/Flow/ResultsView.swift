@@ -60,7 +60,7 @@ struct ResultsView: View {
         .pageHeader { header(result) }
         .pageFooter { footer(result) }
         // ⌘⌫ (M26 D10): the same confirm sheet as the Clean button.
-        .focusedSceneValue(\.trashCommand, ScreenCommand(title: "Move Selected to Trash", enabled: flow.selectedCount > 0) {
+        .focusedSceneValue(\.trashCommand, ScreenCommand(title: "Move Selected to \(TrashWording.name)", enabled: flow.selectedCount > 0) {
             flow.requestTrash(flow.selectedItems)
         })
     }
@@ -151,7 +151,7 @@ struct ResultsView: View {
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(flow.selectedCount == 0)
-            .accessibilityHint("Opens confirmation before moving files to the Trash")
+            .accessibilityHint("Opens confirmation before moving files to the \(TrashWording.name)")
         }
         .padding(.horizontal, Metrics.page)
         .padding(.vertical, Metrics.control)
@@ -373,7 +373,7 @@ struct PermissionBanner: View {
             IconTile(symbol: "lock.shield", accent: Palette.warning, size: 36)
             VStack(alignment: .leading, spacing: Metrics.pair) {
                 Text("Some places need Full Disk Access").font(TypeScale.headline).accessibilityAddTraits(.isHeader)
-                Text("macOS protects Mail, the Trash and some app data. Allow HouseKeeper in System Settings, then scan again.")
+                Text("macOS protects Mail, the \(TrashWording.name) and some app data. Allow HouseKeeper in System Settings, then scan again.")
                     .font(TypeScale.body)
                     .foregroundStyle(Palette.secondary)
             }

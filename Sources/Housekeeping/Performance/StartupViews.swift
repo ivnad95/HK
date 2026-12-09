@@ -226,7 +226,7 @@ private struct LaunchItemRow: View {
         if let action = toggleAction {
             Button(action == .enable ? "Enable…" : "Disable…") { model.request(action, item) }
         }
-        Button("Move to Trash…") { model.request(.remove, item) }
+        Button("Move to \(TrashWording.name)…") { model.request(.remove, item) }
             .disabled(!LaunchItemActions.isAvailable(.remove, for: item))
         Divider()
         Button("Reveal Plist in Finder") { model.reveal(item.plistURL) }
@@ -246,8 +246,8 @@ private struct LaunchActionSheet: View {
         case .disable: ("Disable \(item.label)?",
                         "Stops it now and keeps it from starting again. The file stays, so you can enable it later.", "Disable")
         case .enable: ("Enable \(item.label)?", "Lets it start again at the next login or restart.", "Enable")
-        case .remove: ("Move \(item.label) to the Trash?",
-                       "Stops it now and moves \(item.plistURL.lastPathComponent) to the Trash. Undo puts it back.", "Move to Trash")
+        case .remove: ("Move \(item.label) to the \(TrashWording.name)?",
+                       "Stops it now and moves \(item.plistURL.lastPathComponent) to the \(TrashWording.name). Undo puts it back.", "Move to \(TrashWording.name)")
         }
         SystemStepConfirmSheet(
             title: title, message: message,

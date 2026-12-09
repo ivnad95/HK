@@ -112,10 +112,10 @@ public struct HelperValidator: Sendable {
             return .failure(HelperRefusal("\(allowedRoot) isn't a folder HouseKeeper's helper may touch."))
         }
         let trashPath = PathUtils.normalize(requester.trash.path)
-        guard PathUtils.realPath(trashPath) == trashPath else { return .failure(HelperRefusal("Your Trash folder can't be found.")) }
+        guard PathUtils.realPath(trashPath) == trashPath else { return .failure(HelperRefusal("Your \(TrashWording.name) folder can't be found.")) }
         guard let item = PathUtils.location(trashed), (item as NSString).deletingLastPathComponent == trashPath,
               PathUtils.lstatError(item) == 0 else {
-            return .failure(HelperRefusal("It's no longer in the Trash."))
+            return .failure(HelperRefusal("It's no longer in the \(TrashWording.name)."))
         }
         let logical = PathUtils.normalize(original)
         let name = (logical as NSString).lastPathComponent

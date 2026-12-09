@@ -111,7 +111,7 @@ public final class HelperXPCClient: PrivilegedHelping, @unchecked Sendable {
             store(failure.health)
             clientLog.error("\(request.operation.name, privacy: .public) got no reply: \(failure.message, privacy: .public)")
             let caveat: String = switch request.operation {
-            case .moveToTrash, .restore, .bootoutAndTrashLaunchDaemon: " It may still have finished; check the Trash."
+            case .moveToTrash, .restore, .bootoutAndTrashLaunchDaemon: " It may still have finished; check the \(TrashWording.name)."
             default: ""
             }
             return .failed(failure.message + caveat)

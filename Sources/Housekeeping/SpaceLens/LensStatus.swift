@@ -337,7 +337,7 @@ struct VolumeUsageBar: View {
         let other = "“Outside scope” is everything outside this scan: other folders, system or other APFS volumes, and snapshots."
         guard live != nil else { return other }
         let purgeable = DiskSpaceFormat.purgeableNote(live).map { " Free space " + $0.prefix(1).lowercased() + $0.dropFirst() + "." } ?? ""
-        return other + purgeable + " Moving to the Trash frees space only once the Trash is emptied."
+        return other + purgeable + " Moving to the \(TrashWording.name) frees space only once the \(TrashWording.name) is emptied."
     }
 
     private func legend(_ color: Color, _ text: String, highContrast: Bool) -> some View {

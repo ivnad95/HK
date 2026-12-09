@@ -265,7 +265,7 @@ struct SmartCareResultsView: View {
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(flow.selectedCount == 0)
-            .accessibilityHint("Opens confirmation before moving files to the Trash")
+            .accessibilityHint("Opens confirmation before moving files to the \(TrashWording.name)")
         }
         .padding(.horizontal, Metrics.page)
         .padding(.vertical, Metrics.control)

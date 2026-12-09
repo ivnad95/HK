@@ -83,7 +83,7 @@ struct ClutterResultsView: View {
             if !result.allItems.isEmpty {
                 Button("Review All") { flow.review() }
                     .buttonStyle(SecondaryButtonStyle())
-                Button("Move \(Format.bytes(flow.selectedSize)) to Trash") { flow.requestTrash(selected) }
+                Button("Move \(Format.bytes(flow.selectedSize)) to \(TrashWording.name)") { flow.requestTrash(selected) }
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(selected.isEmpty)
             }
@@ -231,9 +231,9 @@ private struct LensCard: View {
     @ViewBuilder private func action(quiet: Bool, long: Bool) -> some View {
         if !summary.preselected.isEmpty {
             let size = Format.bytes(summary.preselected.reduce(0) { $0 + $1.allocatedSize })
-            Button(long ? "Move \(size) to Trash" : "Move \(size)") { flow.requestTrash(summary.preselected) }
+            Button(long ? "Move \(size) to \(TrashWording.name)" : "Move \(size)") { flow.requestTrash(summary.preselected) }
                 .buttonStyle(SecondaryButtonStyle()) // amber is for the one page action in the header (M22 P2-6)
-                .accessibilityLabel("Move preselected \(lens.title) to the Trash")
+                .accessibilityLabel("Move preselected \(lens.title) to the \(TrashWording.name)")
         } else if !quiet {
             Button("Review") { flow.review(group: lens) }
                 .buttonStyle(SecondaryButtonStyle())

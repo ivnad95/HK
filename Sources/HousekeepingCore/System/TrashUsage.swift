@@ -16,7 +16,7 @@ public enum TrashUsage {
         switch trash.state {
         case .measured:
             guard trash.items > 0, trash.bytes > 0 else { return nil }
-            return "\(DiskSpaceFormat.bytes(trash.bytes, locale: locale)) in the Trash, empty it to free the space"
+            return "\(DiskSpaceFormat.bytes(trash.bytes, locale: locale)) in the \(TrashWording.name), empty it to free the space"
         case .needsFullDiskAccess:
             return needsAccessNote
         case .unavailable:
@@ -24,12 +24,12 @@ public enum TrashUsage {
         }
     }
 
-    public static let needsAccessNote = "Measuring the Trash needs Full Disk Access"
+    public static let needsAccessNote = "Measuring the \(TrashWording.name) needs Full Disk Access"
 
     /// For a clean summary, where the Trash was just filled: always says something once measured.
     /// "12.3 GB in the Trash, empty it to free the space", "The Trash is empty", the access note, or the reason.
     public static func summaryLine(_ trash: TrashStatus, locale: Locale = .current) -> String {
-        if case .unavailable(let reason) = trash.state { return "The Trash can't be measured: \(reason)" }
-        return note(trash, locale: locale) ?? "The Trash is empty"
+        if case .unavailable(let reason) = trash.state { return "The \(TrashWording.name) can't be measured: \(reason)" }
+        return note(trash, locale: locale) ?? "The \(TrashWording.name) is empty"
     }
 }

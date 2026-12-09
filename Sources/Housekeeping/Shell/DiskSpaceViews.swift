@@ -115,11 +115,11 @@ struct TrashFreeNote: View {
                 .imageScale(.small)
                 .accessibilityHidden(true)
             if let trash, trash.isMeasured, trash.items > 0, trash.bytes > 0 {
-                RollingDiskBytes(bytes: trash.bytes, suffix: " in the Trash, empty it to free the space", countUp: true)
+                RollingDiskBytes(bytes: trash.bytes, suffix: " in the \(TrashWording.name), empty it to free the space", countUp: true)
             } else if let trash {
                 Text(TrashUsage.summaryLine(trash))
             } else {
-                Text("Measuring the Trash…").workingText()
+                Text("Measuring the \(TrashWording.name)…").workingText()
             }
         }
         .font(font)

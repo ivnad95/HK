@@ -301,9 +301,9 @@ final class CompanionQuickActions {
         guard settled, case .cleaned(let receipt) = cleaner.phase else {
             return Result(succeeded: false, title: "Didn't finish", detail: "The clean didn't finish.", brief: "clean didn't finish")
         }
-        let moved = "\(Format.bytes(receipt.bytes)) moved to the Trash"
+        let moved = "\(Format.bytes(receipt.bytes)) moved to the \(TrashWording.name)"
         let held = receipt.failures.isEmpty ? "" : " · \(receipt.failures.count) left in place"
-        return Result(succeeded: receipt.moved > 0, title: "Moved to the Trash", detail: moved + held, brief: moved + held)
+        return Result(succeeded: receipt.moved > 0, title: "Moved to the \(TrashWording.name)", detail: moved + held, brief: moved + held)
     }
 
     private static func wait(seconds: Double, until condition: () -> Bool) async -> Bool {

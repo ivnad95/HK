@@ -84,7 +84,7 @@ public struct LaunchItemActions: Sendable {
             let moved = trash.moveToTrash([TrashRequest(url: item.plistURL, allowedRoot: item.allowedRoot)], module: .performance)
             outcome.trash = moved
             outcome.succeeded = !moved.moved.isEmpty
-            outcome.message = moved.failures.first?.reason ?? "Moved \(item.ownerName.map { "\($0)'s background item" } ?? "the background item") to the Trash."
+            outcome.message = moved.failures.first?.reason ?? "Moved \(item.ownerName.map { "\($0)'s background item" } ?? "the background item") to the \(TrashWording.name)."
             return outcome
         }
         outcome.succeeded = true

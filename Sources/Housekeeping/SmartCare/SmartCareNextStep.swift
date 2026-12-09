@@ -49,7 +49,7 @@ struct SmartCareNextStep: View {
         case .review(let part, _):
             part == .duplicates
                 ? "This is your largest remaining space opportunity. Review exact copies; one copy of every set stays."
-                : "This is your largest remaining space opportunity. Choose what to keep before confirming a move to the Trash."
+                : "This is your largest remaining space opportunity. Choose what to keep before confirming a move to the \(TrashWording.name)."
         case .startup:
             "These items are unsigned, use Apple-like names, or point to missing programs. These are review signals, not a malware verdict."
         case .privacy:

@@ -33,14 +33,14 @@ struct HistoryHeader: View {
         if month.bytesMoved > 0 {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.control) {
                 CountingBytes(bytes: month.bytesMoved).font(TypeScale.display)
-                Text("moved to the Trash this month")
+                Text("moved to the \(TrashWording.name) this month")
                     .font(TypeScale.title)
                     .foregroundStyle(Palette.secondary)
                     .minimumScaleFactor(0.8)
             }
             .accessibilityElement(children: .combine)
         } else {
-            Text("Nothing moved to the Trash this month").font(TypeScale.page)
+            Text("Nothing moved to the \(TrashWording.name) this month").font(TypeScale.page)
         }
     }
 
@@ -77,7 +77,7 @@ private struct HistoryStatTile: View {
         .frame(minWidth: 128, alignment: .leading)
         .glassSurface(cornerRadius: Metrics.glassRadius)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title): \(Format.bytes(bytes)) moved to the Trash, \(detail)")
+        .accessibilityLabel("\(title): \(Format.bytes(bytes)) moved to the \(TrashWording.name), \(detail)")
     }
 }
 

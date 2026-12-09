@@ -192,6 +192,9 @@ public struct HistoryEntry: Codable, Sendable, Identifiable, Equatable {
         self.batch = batch
         self.restoredBatch = restoredBatch
     }
+    /// The action as shown on screen. `action` is stored as written ("Moved to Trash"), so History filters and
+    /// older entries keep working; on a Mac that says "Bin" this reads "Moved to Bin".
+    public var displayAction: String { TrashWording.adapt(action) }
 }
 
 /// `history.json`, decoded on first use (M26: not at launch; `preload()` reads it early from a background thread).

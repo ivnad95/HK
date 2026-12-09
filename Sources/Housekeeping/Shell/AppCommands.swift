@@ -52,13 +52,13 @@ struct AppCommands: Commands {
             .keyboardShortcut("s", modifiers: [.command, .control])
         }
         CommandGroup(before: .undoRedo) {
-            Button(undoCommand?.title ?? "Undo Move to Trash") { undoCommand?.perform() }
+            Button(undoCommand?.title ?? "Undo Move to \(TrashWording.name)") { undoCommand?.perform() }
                 .keyboardShortcut("z", modifiers: .command)
                 .disabled(undoCommand?.enabled != true)
         }
         CommandGroup(after: .pasteboard) {
             Divider()
-            Button(trashCommand?.title ?? "Move to Trash") { trashCommand?.perform() }
+            Button(trashCommand?.title ?? "Move to \(TrashWording.name)") { trashCommand?.perform() }
                 .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(trashCommand?.enabled != true)
         }

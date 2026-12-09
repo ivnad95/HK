@@ -15,7 +15,7 @@ struct HistoryFilterColumn: View {
                 VStack(alignment: .leading, spacing: Metrics.pair) {
                     sectionTitle("Show")
                     row(.all, title: "All actions", symbol: "clock", tint: Palette.cream)
-                    row(.inTrash, title: "In the Trash", symbol: "arrow.uturn.backward.circle", tint: Palette.mint)
+                    row(.inTrash, title: "In the \(TrashWording.name)", symbol: "arrow.uturn.backward.circle", tint: Palette.mint)
                     if !model.modules.isEmpty {
                         sectionTitle("Modules").padding(.top, Metrics.inner)
                         ForEach(model.modules) { module in
@@ -29,11 +29,11 @@ struct HistoryFilterColumn: View {
             .scrollIndicators(.never)
             .m5ScrollFade() // a half-cut last row reads as clipped (M22 P2-14)
             VStack(alignment: .leading, spacing: Metrics.control) {
-                Text("Nothing is deleted until you empty the Trash in Finder.")
+                Text("Nothing is deleted until you empty the \(TrashWording.name) in Finder.")
                     .font(TypeScale.caption)
                     .foregroundStyle(Palette.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button { app.openTrash() } label: { Label("Open Trash", systemImage: "trash") }
+                Button { app.openTrash() } label: { Label("Open \(TrashWording.name)", systemImage: "trash") }
                     .buttonStyle(LensQuietButtonStyle())
             }
             .padding(Metrics.section)

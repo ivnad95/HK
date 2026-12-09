@@ -274,7 +274,7 @@ struct HomeView: View {
                     storageLegend("Used", value: disk.used, color: model.diskSpace.isLow ? Palette.warning : Palette.freeAction)
                     storageLegend("Available", value: disk.available, color: Palette.mint)
                     if let trash = model.diskSpace.trash, trash.state == .measured, trash.bytes > 0 {
-                        storageLegend("Trash", value: trash.bytes, color: Palette.peach)
+                        storageLegend("\(TrashWording.name)", value: trash.bytes, color: Palette.peach)
                     }
                 }
             } else {
@@ -397,7 +397,7 @@ struct HomeView: View {
                 Text("\(Format.date(lastCleanup.date)) · freed")
                     .monospacedDigit()
             } else {
-                Text("All Trash moves keep Undo history")
+                Text("All \(TrashWording.name) moves keep Undo history")
             }
         } action: {
             model.navigate(to: .history)

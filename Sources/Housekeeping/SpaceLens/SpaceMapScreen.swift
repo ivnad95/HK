@@ -172,7 +172,7 @@ private struct LensSelectionBar: View {
                         if count == 0 {
                             Text(mappedText)
                         } else {
-                            Label("Goes to the Trash, with Undo", systemImage: "arrow.uturn.backward")
+                            Label("Goes to the \(TrashWording.name), with Undo", systemImage: "arrow.uturn.backward")
                         }
                     }
                     .font(TypeScale.caption)

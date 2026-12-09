@@ -108,7 +108,7 @@ struct HelperTimeoutTests {
         let move = HelperRequest(.moveToTrash(path: "/Library/Caches/x", allowedRoot: "/Library/Caches"))
         let (reply, elapsed) = await Self.timed { client.perform(move) }
         #expect(reply.status == .failed)
-        #expect(reply.message.contains("didn't answer within 1 seconds") && reply.message.contains("check the Trash"))
+        #expect(reply.message.contains("didn't answer within 1 seconds") && reply.message.contains("check the \(TrashWording.name)"))
         #expect(elapsed >= 0.9 && elapsed < 4, "move deadline, took \(elapsed)")
         // The failure is remembered: the rest of a batch fails at once, without sending anything.
         let (again, quick) = await Self.timed { client.perform(move) }

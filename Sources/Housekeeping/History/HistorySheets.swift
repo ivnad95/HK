@@ -18,7 +18,7 @@ struct PutBackSheet: View {
                     Text("Put back \(Format.items(pending.items.count))?")
                         .font(TypeScale.title)
                         .accessibilityAddTraits(.isHeader)
-                    Text("\(Format.bytes(pending.bytes)) · from the Trash to where they were")
+                    Text("\(Format.bytes(pending.bytes)) · from the \(TrashWording.name) to where they were")
                         .font(TypeScale.body)
                         .foregroundStyle(Palette.secondary)
                         .monospacedDigit()
@@ -26,7 +26,7 @@ struct PutBackSheet: View {
             }
             HStack(spacing: Metrics.compact) {
                 IconTile(symbol: style.symbol, accent: style.accent, size: 20)
-                Text("\(style.title) · \(entry.action) · \(entry.date.formatted(date: .abbreviated, time: .shortened))")
+                Text("\(style.title) · \(entry.displayAction) · \(entry.date.formatted(date: .abbreviated, time: .shortened))")
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -67,12 +67,12 @@ struct PutBackSheet: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Comes back")
             if pending.items.count < entry.count {
-                Label("\(Format.items(entry.count - pending.items.count)) from this action are no longer in the Trash.",
+                Label("\(Format.items(entry.count - pending.items.count)) from this action are no longer in the \(TrashWording.name).",
                       systemImage: "info.circle")
                     .font(TypeScale.body)
                     .foregroundStyle(Palette.secondary)
             }
-            Label("Nothing is overwritten. If something else is in an item's place now, or its folder is gone, that item stays in the Trash.",
+            Label("Nothing is overwritten. If something else is in an item's place now, or its folder is gone, that item stays in the \(TrashWording.name).",
                   systemImage: "checkmark.shield")
                 .font(TypeScale.body)
                 .foregroundStyle(Palette.mint)

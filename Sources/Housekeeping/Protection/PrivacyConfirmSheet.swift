@@ -13,7 +13,7 @@ struct PrivacyConfirmSheet: View {
             HStack(spacing: 14) {
                 IconTile(symbol: "trash", accent: Palette.amber, size: 48, prominent: true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Move \(Format.items(plan.count)) to the Trash?")
+                    Text("Move \(Format.items(plan.count)) to the \(TrashWording.name)?")
                         .font(TypeScale.title)
                         .accessibilityAddTraits(.isHeader)
                     Text(Format.bytes(plan.bytes))
@@ -44,7 +44,7 @@ struct PrivacyConfirmSheet: View {
             ForEach(plan.blocked.keys.sorted { $0.rawValue < $1.rawValue }, id: \.self) { browser in
                 blockedRow(browser, count: plan.blocked[browser]?.count ?? 0)
             }
-            Label("Nothing is deleted. Undo puts everything back until you empty the Trash. Saved passwords are never touched.",
+            Label("Nothing is deleted. Undo puts everything back until you empty the \(TrashWording.name). Saved passwords are never touched.",
                   systemImage: "arrow.uturn.backward.circle")
                 .font(TypeScale.body)
                 .foregroundStyle(Palette.mint)
@@ -52,7 +52,7 @@ struct PrivacyConfirmSheet: View {
             HStack(spacing: 10) {
                 Spacer()
                 Button("Cancel") { model.pendingTrash = nil }.buttonStyle(SecondaryButtonStyle()).keyboardShortcut(.cancelAction)
-                Button("Move to Trash") { model.confirmTrash(UserConfirmation()) }
+                Button("Move to \(TrashWording.name)") { model.confirmTrash(UserConfirmation()) }
                     .buttonStyle(PrimaryButtonStyle()).keyboardShortcut(.defaultAction)
                     .disabled(plan.count == 0 || !plan.blocked.isEmpty)
             }
@@ -60,7 +60,7 @@ struct PrivacyConfirmSheet: View {
         .animation(reduceMotion ? nil : Motion.spring, value: plan.blocked.keys.sorted { $0.rawValue < $1.rawValue })
         .m5SheetChrome(width: 500)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Confirm Move to Trash")
+        .accessibilityLabel("Confirm Move to \(TrashWording.name)")
     }
 
     private func row(_ title: String, detail: String, _ bytes: Int64) -> some View {

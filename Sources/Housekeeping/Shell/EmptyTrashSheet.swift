@@ -28,7 +28,7 @@ struct EmptyTrashSheet: View {
                     .symbolEffect(.pulse, isActive: working && !reduceMotion) // M25: Finder is at work
                     .symbolEffectsRemoved(reduceMotion)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Empty the Trash?")
+                    Text("Empty the \(TrashWording.name)?")
                         .font(TypeScale.title)
                         .accessibilityAddTraits(.isHeader)
                     Text("\(Format.bytes(trash.bytes)) · \(Format.items(trash.items))")
@@ -38,7 +38,7 @@ struct EmptyTrashSheet: View {
                 }
             }
             .staggeredAppear(0)
-            Label("Finder empties the Trash on every disk. This can't be undone.", systemImage: "exclamationmark.triangle")
+            Label("Finder empties the \(TrashWording.name) on every disk. This can't be undone.", systemImage: "exclamationmark.triangle")
                 .font(TypeScale.body)
                 .foregroundStyle(Palette.warning)
                 .fixedSize(horizontal: false, vertical: true)
@@ -60,7 +60,7 @@ struct EmptyTrashSheet: View {
                 if working {
                     WorkingSpinner()
                     // Finder can't be stopped once asked; a big Trash takes a while, so the sheet may be closed.
-                    Text("Finder is emptying the Trash. You can close this; the sidebar follows.")
+                    Text("Finder is emptying the \(TrashWording.name). You can close this; the sidebar follows.")
                         .font(TypeScale.caption).foregroundStyle(Palette.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -68,7 +68,7 @@ struct EmptyTrashSheet: View {
                 Button(failure == nil && !working ? "Cancel" : "Close") { dismiss() }
                     .buttonStyle(SecondaryButtonStyle())
                     .keyboardShortcut(.cancelAction)
-                Button(failure == nil ? "Empty Trash" : "Try Again") { Haptic.beat(); Task { await empty() } } // M26 D3
+                Button(failure == nil ? "Empty \(TrashWording.name)" : "Try Again") { Haptic.beat(); Task { await empty() } } // M26 D3
                     .buttonStyle(PrimaryButtonStyle())
                     .disabled(working || !armed)
             }
@@ -79,7 +79,7 @@ struct EmptyTrashSheet: View {
         .animation(reduceMotion ? nil : Motion.snappy, value: failure)
         .animation(reduceMotion ? nil : Motion.snappy, value: working)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Confirm Empty Trash")
+        .accessibilityLabel("Confirm Empty \(TrashWording.name)")
         .task {
             let entries = model.trash.ledger.all
             batches = await runBlocking { Set(entries.filter { PathUtils.lstatError($0.trashed) == 0 }.map(\.batch)).count }
@@ -90,8 +90,8 @@ struct EmptyTrashSheet: View {
 
     private var putBackNote: String {
         batches == 1
-            ? "One batch in History still has items in the Trash; its Put Back stops working."
-            : "\(batches) batches in History still have items in the Trash; their Put Back stops working."
+            ? "One batch in History still has items in the \(TrashWording.name); its Put Back stops working."
+            : "\(batches) batches in History still have items in the \(TrashWording.name); their Put Back stops working."
     }
 
     private func empty() async {

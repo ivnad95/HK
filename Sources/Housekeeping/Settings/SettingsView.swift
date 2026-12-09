@@ -192,7 +192,7 @@ private struct LeftoversOfferSetting: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.compact) {
-            SettingsToggle("Offer to remove leftovers when an app is moved to the Trash", detail: detail, isOn: Binding(
+            SettingsToggle("Offer to remove leftovers when an app is moved to the \(TrashWording.name)", detail: detail, isOn: Binding(
                 get: { model.settings.offerLeftoversOnTrash },
                 set: { value in
                     model.updateSettings { $0.offerLeftoversOnTrash = value }
@@ -201,20 +201,20 @@ private struct LeftoversOfferSetting: View {
             switch model.applications?.trashOffer.state {
             case .needsPermission?:
                 VStack(alignment: .leading, spacing: Metrics.compact) {
-                    Text("This copy of HouseKeeper can’t read the Trash. If Full Disk Access is already on, quit and reopen the same copy, then check again.")
+                    Text("This copy of HouseKeeper can’t read the \(TrashWording.name). If Full Disk Access is already on, quit and reopen the same copy, then check again.")
                         .font(TypeScale.caption).foregroundStyle(Palette.warning)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack {
                         Button("Open System Settings") { model.openFullDiskAccessSettings() }
                             .buttonStyle(SecondaryButtonStyle())
-                        Button("Check Trash Access Again") {
+                        Button("Check \(TrashWording.name) Access Again") {
                             model.applications?.trashOffer.apply(enabled: model.settings.offerLeftoversOnTrash)
                         }
                         .buttonStyle(SecondaryButtonStyle())
                     }
                 }
             case .unavailable(let reason)?:
-                Text("The Trash can't be watched: \(reason)").font(TypeScale.caption).foregroundStyle(Palette.warning)
+                Text("The \(TrashWording.name) can't be watched: \(reason)").font(TypeScale.caption).foregroundStyle(Palette.warning)
             default:
                 EmptyView()
             }
@@ -224,7 +224,7 @@ private struct LeftoversOfferSetting: View {
     private var detail: String? {
         switch model.applications?.trashOffer.state {
         case .needsPermission?, .unavailable?: nil
-        default: "While HouseKeeper is open, it notices apps you drag to the Trash and asks whether to review the files they left behind. Nothing is removed without your confirmation."
+        default: "While HouseKeeper is open, it notices apps you drag to the \(TrashWording.name) and asks whether to review the files they left behind. Nothing is removed without your confirmation."
         }
     }
 }

@@ -1,3 +1,4 @@
+import HousekeepingCore
 import SwiftUI
 
 /// The review's bottom bar as one glass capsule (the selection with a symbol swap and rolling numbers, then the
@@ -32,7 +33,7 @@ struct ClutterActionBar: View {
                 .padding(.trailing, Metrics.gap)
                 .frame(height: 40)
                 .glassCapsule()
-                Button("Move to Trash…") { flow.requestTrash(flow.selectedItems) }
+                Button("Move to \(TrashWording.name)…") { flow.requestTrash(flow.selectedItems) }
                     .buttonStyle(PrimaryButtonStyle())
                     .frame(height: 40)
                     .disabled(count == 0)
@@ -55,7 +56,7 @@ struct ClutterActionBar: View {
                 .transition(.blurFade)
                 .id(notice)
         } else {
-            Label("Goes to the Trash, with Undo", systemImage: "arrow.uturn.backward")
+            Label("Goes to the \(TrashWording.name), with Undo", systemImage: "arrow.uturn.backward")
                 .font(TypeScale.caption)
                 .foregroundStyle(Palette.tertiary)
                 .lineLimit(1)
