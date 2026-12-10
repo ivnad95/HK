@@ -57,8 +57,7 @@ struct HomeProCard: View {
 
 struct ProComparisonView: View {
     @Environment(\.dismiss) private var dismiss
-    // Checkout stays off until a release sets HKProPurchaseURL (Resources/Info.d/40-pro-link.plist), which happens
-    // only once Pro has a verified installer. Until then only the enquiry links show.
+    // The official Pro page controls current checkout availability.
     private let purchaseURL = ProPurchaseLink.from(infoDictionary: Bundle.main.infoDictionary)
     static let proEnquiries = URL(string: "mailto:info@hubseo.dev?subject=HouseKeeper%20Pro%20availability")!
     static let licenceHelp = URL(string: "mailto:info@hubseo.dev?subject=HouseKeeper%20Pro%20licence%20help")!
@@ -88,7 +87,7 @@ struct ProComparisonView: View {
                             "Catch new background items, permission changes and unusual storage growth.")
                     Divider()
                     if let purchaseURL {
-                        section("Get Pro", "Pro is a separate app with its own licence. The page shows the price and takes you to checkout in your browser. Your licence key and the Pro download arrive by email.")
+                        section("Get Pro", "Pro is a separate app with its own licence. Open the Pro page in your browser to see current pricing and availability. If subscriptions are open, you can buy there.")
                         Link(destination: purchaseURL) {
                             Label("Get HouseKeeper Pro", systemImage: "arrow.up.forward.app")
                         }
