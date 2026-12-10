@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   "Get HouseKeeper Pro" in the Free app (merged into Info.plist by scripts/bundle.sh).
-  HKProPurchaseURL: the https page where Pro is sold. Empty on purpose: the Free app then shows only the
-  enquiry and licence-help links, as before. Set it once the Pro installer is signed and sales are open.
+  HKProPurchaseURL: the official Pro page. It shows live pricing only when checkout is available.
+  The site, not this installer, controls whether subscriptions are open.
   The app opens it in the browser with ?src=free&v=<version>; the app itself sends no request.
   HKProDownloadURL: the https address of the verified, notarised Pro installer. Empty on purpose: until it is set,
   Settings → Pro tells someone without the Pro app to use the link in their licence email. Set it only once the
@@ -12,7 +12,7 @@
 <plist version="1.0">
 <dict>
 	<key>HKProPurchaseURL</key>
-	<string></string>
+	<string>https://housekeeper-mac.pages.dev/#pro</string>
 	<key>HKProDownloadURL</key>
 	<string></string>
 </dict>
