@@ -135,7 +135,15 @@ struct ProSettingsSection: View {
     // MARK: Manage
 
     private var manageCard: some View {
-        SettingsCard("Manage", footer: "Deactivating a Mac, invoices and billing live in the Pro app, where the licence is stored, so they always match what Pro sees.") {
+        SettingsCard("Manage", footer: "Activate or deactivate a Mac in the Pro app. Stripe handles subscription billing in your browser.") {
+            if let purchaseURL {
+                SettingsRow("Manage billing", detail: "Open the Pro page and use Your licence & subscription to check your plan, find invoices or manage billing in Stripe.") {
+                    Link(destination: purchaseURL) { Label("Manage billing", systemImage: "arrow.up.forward.app") }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .accessibilityIdentifier("settings.pro.manageBilling")
+                }
+                SettingsHairline()
+            }
             SettingsRow("Open HouseKeeper Pro", detail: "Activate, deactivate or review your licence and billing in Pro → Settings.") {
                 Button("Open Pro") {
                     guard recipient == .trusted, let proApp else { return }
