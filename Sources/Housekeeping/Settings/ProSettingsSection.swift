@@ -46,7 +46,7 @@ struct ProSettingsSection: View {
             SettingsHairline()
             SettingsRow("Compare Free and Pro", detail: purchaseURL == nil
                         ? "New purchases from this app are not open yet."
-                        : "Opens the Pro page in your browser. You choose whether to buy.") {
+                        : "Opens the Pro page in your browser with current pricing and availability.") {
                 HStack(spacing: Metrics.compact) {
                     Button("Compare") { showingComparison = true }
                         .buttonStyle(SecondaryButtonStyle())
