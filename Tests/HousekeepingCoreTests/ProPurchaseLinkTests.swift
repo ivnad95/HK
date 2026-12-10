@@ -28,11 +28,12 @@ struct ProPurchaseLinkTests {
         #expect(parts.queryItems == [URLQueryItem(name: "src", value: "free"), URLQueryItem(name: "v", value: "0.3.1")])
     }
 
-    @Test func shippedFragmentLeavesItOff() throws {
+    @Test func shippedFragmentOpensOfficialProPage() throws {
         let fragment = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Resources/Info.d/40-pro-link.plist")
         let plist = try #require(NSDictionary(contentsOf: fragment) as? [String: Any])
-        #expect(plist["HKProPurchaseURL"] as? String == "")
-        #expect(ProPurchaseLink.from(infoDictionary: plist) == nil)
+        let url = try #require(ProPurchaseLink.from(infoDictionary: plist))
+        #expect(url.absoluteString == "https://housekeeper-mac.pages.dev/?src=free#pro")
+        #expect(ProDownloadLink.from(infoDictionary: plist) == nil)
     }
 }
