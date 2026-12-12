@@ -46,7 +46,7 @@ struct ProSettingsSection: View {
             SettingsHairline()
             SettingsRow("Compare Free and Pro", detail: purchaseURL == nil
                         ? "New purchases from this app are not open yet."
-                        : "Opens the Pro page in your browser with current pricing and availability.") {
+                        : "Check pricing in your browser. After purchase, install Pro using the link in your licence email.") {
                 HStack(spacing: Metrics.compact) {
                     Button("Compare") { showingComparison = true }
                         .buttonStyle(SecondaryButtonStyle())
@@ -73,28 +73,30 @@ struct ProSettingsSection: View {
     // MARK: Licence hand-off
 
     private var licenceCard: some View {
-        SettingsCard("Licence", footer: "HouseKeeper Free only checks that the key looks right. It is not sent anywhere or saved. The Pro app activates it and keeps it in your Keychain.") {
+        SettingsCard("Licence", footer: "HouseKeeper Free only checks that the key looks right. Free does not save it. Only a verified Pro app can receive it. The Pro app activates it and keeps it in your Keychain.") {
             VStack(alignment: .leading, spacing: Metrics.compact) {
                 Text("Already bought Pro?").font(TypeScale.bodyStrong)
-                Text("Paste the licence key from your receipt or email. HouseKeeper Free passes it to the Pro app; you press Unlock Pro there to finish.")
+                Text(recipient == .trusted ? "Paste your licence key, then choose Continue in Pro and press Unlock Pro there." : "Install HouseKeeper Pro from your licence email first. Open Pro and enter your key in Settings → Pro.")
                     .font(TypeScale.caption).foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: Metrics.compact) {
-                    TextField("HK-PRO-PAID-…", text: $handoff.keyInput)
-                        .textFieldStyle(.roundedBorder)
-                        .autocorrectionDisabled()
-                        .font(.system(.body, design: .monospaced))
-                        .onSubmit(continueToPro)
-                        .accessibilityLabel("Licence key")
-                        .accessibilityIdentifier("settings.pro.key")
-                    Button(recipient == .trusted ? "Continue in Pro" : "Continue", action: continueToPro)
-                        .buttonStyle(PrimaryButtonStyle())
-                        .disabled(!ProHandoff.isLicenceKey(handoff.keyInput))
-                        .accessibilityIdentifier("settings.pro.continue")
-                }
-                if !handoff.keyInput.isEmpty && !ProHandoff.isLicenceKey(handoff.keyInput) {
-                    Text("That doesn't look like a Pro licence key. It starts with HK-PRO-PAID- or HK-PRO-GIFT-.")
-                        .font(TypeScale.caption).foregroundStyle(Palette.secondary)
+                if recipient == .trusted {
+                    HStack(spacing: Metrics.compact) {
+                        SecureField("HK-PRO-PAID-…", text: $handoff.keyInput)
+                            .textFieldStyle(.roundedBorder)
+                            .autocorrectionDisabled()
+                            .font(.system(.body, design: .monospaced))
+                            .onSubmit(continueToPro)
+                            .accessibilityLabel("Licence key")
+                            .accessibilityIdentifier("settings.pro.key")
+                        Button("Continue in Pro", action: continueToPro)
+                            .buttonStyle(PrimaryButtonStyle())
+                            .disabled(!ProHandoff.isLicenceKey(handoff.keyInput))
+                            .accessibilityIdentifier("settings.pro.continue")
+                    }
+                    if !handoff.keyInput.isEmpty && !ProHandoff.isLicenceKey(handoff.keyInput) {
+                        Text("That doesn't look like a Pro licence key. It starts with HK-PRO-PAID- or HK-PRO-GIFT-.")
+                            .font(TypeScale.caption).foregroundStyle(Palette.secondary)
+                    }
                 }
                 if let notice = handoff.notice {
                     Label(notice.text, systemImage: notice.isProblem ? "exclamationmark.triangle" : "checkmark.circle")
@@ -132,13 +134,20 @@ struct ProSettingsSection: View {
         }
     }
 
+    private var billingURL: URL? {
+        guard let purchaseURL,
+              var parts = URLComponents(url: purchaseURL, resolvingAgainstBaseURL: false) else { return nil }
+        parts.fragment = "pro-licence"
+        return parts.url
+    }
+
     // MARK: Manage
 
     private var manageCard: some View {
         SettingsCard("Manage", footer: "Activate or deactivate a Mac in the Pro app. Stripe handles subscription billing in your browser.") {
-            if let purchaseURL {
-                SettingsRow("Manage billing", detail: "Open the Pro page and use Your licence & subscription to check your plan, find invoices or manage billing in Stripe.") {
-                    Link(destination: purchaseURL) { Label("Manage billing", systemImage: "arrow.up.forward.app") }
+            if let billingURL {
+                SettingsRow("Manage billing", detail: "Use your licence key on the website to view invoices, update payment details or cancel a subscription.") {
+                    Link(destination: billingURL) { Label("Manage billing", systemImage: "arrow.up.forward.app") }
                         .buttonStyle(SecondaryButtonStyle())
                         .accessibilityIdentifier("settings.pro.manageBilling")
                 }
