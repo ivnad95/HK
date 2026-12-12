@@ -17,11 +17,20 @@ private struct CardHover: ViewModifier {
     let accent: Color
     let cornerRadius: CGFloat
     @State private var hovering = false
-    @State private var hoverLocation: CGPoint = .zero
-    @State private var cardSize: CGSize = CGSize(width: 200, height: 100)
     @Environment(\.reduceMotionEffective) private var reduceMotion
 
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
+            .overlay {
+                // Drawn above the card, never intercepting clicks. One rim and one wash: no blur per frame.
+                shape.strokeBorder(accent.opacity(hovering ? 0.42 : 0), lineWidth: 1)
+                    .background(shape.fill(accent.opacity(hovering ? 0.05 : 0)))
+                    .allowsHitTesting(false)
+            }
+            .scaleEffect(hovering && !reduceMotion ? 1.006 : 1)
+            .onHover { inside in
+                Motion.perform(reduceMotion, Motion.quick) { hovering = inside }
+            }
     }
 }
