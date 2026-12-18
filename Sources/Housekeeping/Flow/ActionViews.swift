@@ -89,6 +89,18 @@ struct SummaryView: View {
         .disabled(flow.undoing)
     }
 
+    /// Why the figure above may be bigger than the space you get back.
+    private func receiptNote(_ receipt: CleanupReceipt) -> String {
+        var parts: [String] = []
+        if receipt.notMovedCount > 0 {
+            parts.append("\(Format.items(receipt.notMovedCount)) (\(Format.bytes(receipt.notMovedBytes))) of the \(Format.items(receipt.selectedCount)) you selected stayed where they were; see below for why.")
+        }
+        if receipt.sharedBytes > 0 {
+            parts.append("About \(Format.bytes(receipt.sharedBytes)) is shared with clones or other links, so emptying the \(TrashWording.name) should free roughly \(Format.bytes(receipt.estimatedReclaimBytes)).")
+        }
+        return parts.joined(separator: " ")
+    }
+
     private func receiptDetails(_ outcome: TrashOutcome) -> some View {
         let succeeded = !outcome.moved.isEmpty
         let complete = succeeded && outcome.failures.isEmpty && outcome.persistenceWarning == nil
@@ -113,6 +125,14 @@ struct SummaryView: View {
                 .frame(maxWidth: 500)
                 .padding(.top, Metrics.compact)
             if succeeded { TrashFreeNote().padding(.top, Metrics.control) } // M14D: the new Trash total
+            if succeeded, let receipt = flow.receipt, receipt.fellShort {
+                Text(receiptNote(receipt))
+                    .font(TypeScale.caption)
+                    .foregroundStyle(Palette.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 460)
+                    .padding(.top, Metrics.gap)
+            }
             if let warning = outcome.persistenceWarning {
                 Banner(symbol: "exclamationmark.triangle", text: warning, tint: Palette.warning)
                     .padding(.top, Metrics.gap)
