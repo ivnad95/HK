@@ -104,10 +104,13 @@ public final class ComponentFinder: Sendable {
     /// Fills in sizes with one parallel walk. Blocking.
     public func measure(_ components: [AppComponent]) -> [AppComponent] {
         let pending = components.indices.filter { !components[$0].isMeasured && components[$0].url != nil }
-        let totals = FileWalker().measure(pending.map { components[$0].url! })
+        var walker = FileWalker()
+        walker.measuresSharing = true
+        let totals = walker.measure(pending.map { components[$0].url! })
         var measured = components
         for (index, total) in zip(pending, totals) {
             measured[index].allocatedSize = total.allocated
+            measured[index].sharedSize = min(total.shared, total.allocated)
             measured[index].isMeasured = true
             if PathUtils.isPermissionError(total.rootError) || total.unreadable > 0 {
                 measured[index].detail = (measured[index].detail ?? "") + " · some contents need Full Disk Access"

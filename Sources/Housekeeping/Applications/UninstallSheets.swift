@@ -44,6 +44,11 @@ struct UninstallConfirmSheet: View {
                 note("\(Format.items(receipts.count)) package receipt\(receipts.count == 1 ? "" : "s") selected. Receipts aren't files: after uninstalling you can choose to forget them (needs your administrator password, or the helper).",
                      symbol: "doc.plaintext", tint: Palette.secondary)
             }
+            let shared = plans.filter { going.contains($0.id) }.reduce(Int64(0)) { $0 + $1.sharedBytes }
+            if shared >= 1 << 20 {
+                note("Up to \(Format.bytes(shared)) is shared with copies elsewhere, so emptying the \(TrashWording.name) frees less.",
+                     symbol: "link", tint: Palette.secondary)
+            }
             note("Nothing is deleted. You can put everything back with Undo until you empty the \(TrashWording.name), and stop at any item.",
                  symbol: "arrow.uturn.backward.circle", tint: Palette.mint)
             HStack(spacing: Metrics.control) {
