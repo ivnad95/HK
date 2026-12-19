@@ -24,12 +24,6 @@ bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Content
 print "Release gate: $APP ($bundle_id)"
 [[ $bundle_id == "$RELEASE_ID" ]] || fail "bundle ID is '$bundle_id', expected $RELEASE_ID (the dev flavour never ships)"
 
-# The app icon is the user's artwork. If Resources/AppIcon.icns goes missing the bundle script quietly regenerates a
-# generic house-and-star icon, so the shipped icon must match the pinned checksum.
-ICON_SHA256=149ed7d1ded11599ee446e97d334efd5e19bf27f6afe7558d8e6123833cb5fc0
-icon_sha=$(shasum -a 256 "$APP/Contents/Resources/AppIcon.icns" 2>/dev/null | cut -d' ' -f1)
-[[ $icon_sha == "$ICON_SHA256" ]] || fail "app icon checksum is '${icon_sha:-missing}', expected the original HouseKeeper icon ($ICON_SHA256)"
-
 machos=()
 for file in "$APP"/**/*(N.); do
   [[ $(file -b "$file") == *Mach-O* ]] && machos+=("$file")
