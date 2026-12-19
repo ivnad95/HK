@@ -77,11 +77,11 @@ Housekeeper is built in SwiftUI. Free features work offline without an account o
 
 **Recommended:** [Latest published Free release](https://github.com/ivnad95/HK/releases/latest). Choose `Housekeeper.dmg` from its assets and check the release notes for its build, supported architectures and signing status. HouseKeeper requires macOS 14 or later; the packaged app does not require Xcode.
 
-**Pinned, checksum-documented fallback: version 0.1.0, build 143.** Its release notes describe a universal Apple silicon and Intel DMG, signed with Developer ID and notarised by Apple.
+**Pinned, checksum-documented fallback: version 0.1.0, build 149.** Its release notes describe a universal Apple silicon and Intel DMG, signed with Developer ID and notarised by Apple.
 
-**Fallback in your browser:** [Download build 143 Housekeeper.dmg](https://github.com/ivnad95/HK/releases/download/free-0.1.0-build-143/Housekeeper.dmg), then open it.
+**Fallback in your browser:** [Download build 149 Housekeeper.dmg](https://github.com/ivnad95/HK/releases/download/free-0.1.0-build-149/Housekeeper.dmg), then open it.
 
-**Fallback in Terminal (build 143):** Paste the whole block and press **Return**. It downloads the same DMG to a temporary folder, checks its SHA-256 checksum and opens it only if the checksum matches.
+**Fallback in Terminal (build 149):** Paste the whole block and press **Return**. It downloads the same DMG to a temporary folder, checks its SHA-256 checksum and opens it only if the checksum matches.
 
 ```sh
 (
@@ -90,13 +90,13 @@ Housekeeper is built in SwiftUI. Free features work offline without an account o
   cd "$workdir"
   curl --fail --show-error --location --proto '=https' --proto-redir '=https' \
     --output Housekeeper.dmg \
-    'https://github.com/ivnad95/HK/releases/download/free-0.1.0-build-143/Housekeeper.dmg'
-  printf '%s  %s\n' '64467bf01b3459594eca2a8db894e031e030e7fb5e8509138a09520bb207a814' Housekeeper.dmg | shasum -a 256 -c
+    'https://github.com/ivnad95/HK/releases/download/free-0.1.0-build-149/Housekeeper.dmg'
+  printf '%s  %s\n' '3f151242caf08cb42ed125ff06d4f883c94c9dc30a7e88bdeea412af2beee51d' Housekeeper.dmg | shasum -a 256 -c
   open Housekeeper.dmg
 )
 ```
 
-Drag **Housekeeper** to **Applications**, then open it from there. The Terminal command does not replace an existing installation. See the [release notes and checksum](https://github.com/ivnad95/HK/releases/tag/free-0.1.0-build-143).
+Drag **Housekeeper** to **Applications**, then open it from there. The Terminal command does not replace an existing installation. See the [release notes and checksum](https://github.com/ivnad95/HK/releases/tag/free-0.1.0-build-149).
 
 ## Build from source
 
