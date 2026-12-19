@@ -9,15 +9,21 @@ struct ConfirmTrashSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let total = items.reduce(Int64(0)) { $0 + $1.allocatedSize }
+        // Items the pre-check says won't move (blocked, or in a project being worked on) stay out of the headline, so
+        // the number promised is the number that can move. They're still listed below with the reason.
+        let wontMove = Set((flow.pendingCheck?.blocked.map(\.item.id) ?? []) + (flow.pendingCheck?.working.map(\.item.id) ?? []))
+        let movable = items.filter { !wontMove.contains($0.id) }
+        let total = movable.reduce(Int64(0)) { $0 + $1.allocatedSize }
+        let heldBytes = items.reduce(Int64(0)) { $0 + $1.allocatedSize } - total
         VStack(alignment: .leading, spacing: Metrics.header) {
             HStack(spacing: Metrics.gap) {
                 IconTile(symbol: "trash", accent: Palette.amber, size: 48, prominent: true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Move \(Format.items(items.count)) to the \(TrashWording.name)?")
+                    Text("Move \(Format.items(movable.count)) to the \(TrashWording.name)?")
                         .font(TypeScale.title)
                         .accessibilityAddTraits(.isHeader)
-                    Text(Format.bytes(total))
+                    Text(wontMove.isEmpty ? Format.bytes(total)
+                         : "\(Format.bytes(total)) · \(Format.items(wontMove.count)) (\(Format.bytes(heldBytes))) won't move")
                         .font(TypeScale.body)
                         .foregroundStyle(Palette.secondary)
                         .monospacedDigit()

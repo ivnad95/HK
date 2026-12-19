@@ -71,6 +71,8 @@ final class ModuleFlow {
     var actTotal = 0
     var actCurrent = ""
     var outcome: TrashOutcome?
+    /// Selected vs moved vs left behind, and about what emptying the Bin gives back (for the summary screen).
+    var receipt: CleanupReceipt?
     var undoOutcome: UndoOutcome?
     /// An Undo is running: the button is disabled and a second click does nothing (M22 D2).
     var undoing = false
@@ -332,6 +334,7 @@ final class ModuleFlow {
             self.outcome = TrashOutcome(batch: outcome.batch, moved: outcome.moved,
                                         failures: heldFailures + outcome.failures,
                                         persistenceWarning: outcome.persistenceWarning)
+            receipt = CleanupReceipt(selected: confirmed.map(CleanupReceipt.Line.init), outcome: self.outcome ?? outcome)
             undoOutcome = nil
             phase = .summary
             Announce.moved(outcome)
