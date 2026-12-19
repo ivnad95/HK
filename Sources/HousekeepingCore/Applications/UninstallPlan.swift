@@ -35,6 +35,8 @@ public struct UninstallPlan: Sendable, Identifiable {
     }
 
     public var estimatedBytes: Int64 { app.allocatedSize + components.reduce(0) { $0 + $1.allocatedSize } }
+    /// Part of `estimatedBytes` that may stay on disk after the Trash is emptied (clones, other hard links).
+    public var sharedBytes: Int64 { components.reduce(0) { $0 + $1.sharedSize } }
     public var itemCount: Int { 1 + components.count }
 }
 

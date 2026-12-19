@@ -208,6 +208,8 @@ public struct AppComponent: Identifiable, Sendable, Hashable {
     public let packageID: String?
     /// False until the size has been measured (discovery is fast; measuring can take longer).
     public var isMeasured = true
+    /// Bytes that may stay on disk after the Trash is emptied (APFS clones, other hard links). An upper bound.
+    public var sharedSize: Int64 = 0
 
     public init(kind: ComponentKind, url: URL?, allowedRoot: URL?, title: String, detail: String? = nil,
                 allocatedSize: Int64 = 0, match: ComponentMatch, canTrash: Bool, risk: Risk, packageID: String? = nil) {
