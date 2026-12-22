@@ -7,3 +7,30 @@
 *.p12
 *.p8
 *.pem
+
+# Local signing and provisioning material
+*.pfx
+*.key
+*.keychain
+*.keychain-db
+*.mobileprovision
+*.provisionprofile
+*.cer
+*.csr
+
+# Local credentials and personal Xcode settings
+.netrc
+.npmrc
+.envrc
+*.xcuserstate
+xcuserdata/
+DerivedData/
+*.dSYM/
+*.dSYM.zip
+
+# Generated installers and local diagnostic output
+*.dmg
+*.pkg
+*.crash
+*.ips
+*.trace/

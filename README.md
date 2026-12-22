@@ -15,6 +15,9 @@
 
 <p align="center">
   <a href="#install-housekeeper-free"><strong>Install HouseKeeper Free</strong></a> ·
+  <a href="docs/Getting-Started.md">First scan</a> ·
+  <a href="SUPPORT.md">Get help</a> ·
+  <a href="SECURITY.md">Report a security issue</a> ·
   <a href="https://housekeeper-mac.pages.dev/">Product site</a>
 </p>
 
@@ -78,6 +81,8 @@ Housekeeper is built in SwiftUI. Free features work offline without an account o
 ## Install HouseKeeper Free
 
 **Recommended:** [Latest published Free release](https://github.com/ivnad95/HK/releases/latest). Choose `Housekeeper.dmg` from its assets and check the release notes for its build, supported architectures and signing status. HouseKeeper requires macOS 14 or later; the packaged app does not require Xcode.
+
+**First installation:** Open the disk image, drag Housekeeper to Applications and launch it there. Download installers from the official release assets. When the release includes a SHA-256 checksum, compare it with the output of `shasum -a 256 "$HOME/Downloads/Housekeeper.dmg"` for that exact file and build. If the values differ or macOS warns that the download is damaged, stop and [get help](SUPPORT.md). Leave macOS protections enabled.
 
 **Pinned, checksum-documented fallback: version 0.1.0, build 149.** Its release notes describe a universal Apple silicon and Intel DMG, signed with Developer ID and notarised by Apple.
 

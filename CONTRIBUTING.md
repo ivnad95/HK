@@ -12,3 +12,12 @@ Please read the [code of conduct](CODE_OF_CONDUCT.md). To report a public proble
 For a security issue or accidentally exposed credential, follow the [security policy](SECURITY.md) and contact info@hubseo.dev privately. Never include the credential itself.
 
 For commercial licensing, contact info@hubseo.dev.
+
+## Safe development and review
+
+- For questions about using the app, [start here](SUPPORT.md). For a public change, search existing issues first and link the relevant one if available.
+- Use disposable test files. Keep scans read-only. Preserve path validation, review, confirmation and recovery. Never test removals on personal files. The Trash service tests can briefly put fixture items in your Mac’s Bin before restoring them. Leave the Bin intact during tests.
+- For file-handling changes, include tests for permission failures, symlink escapes, protected locations, changed files and recovery where relevant. Describe any behaviour that could affect user data.
+- Review staged changes with `git diff --cached`. Keep signing files, credentials, personal diagnostics and private Pro sources out of commits. If a credential was exposed, follow the [security policy](SECURITY.md).
+- Pull requests do not need signing credentials. Never send a maintainer secrets to make a check pass. Changes to dependencies, packaging and workflows should explain the permissions they need. Keep external actions pinned to reviewed full commit IDs.
+- Contributions remain yours. Under the [contribution terms](LICENSE), HubSEO can also use and sublicense submitted work commercially in Free and Pro. Check those terms before opening a pull request.

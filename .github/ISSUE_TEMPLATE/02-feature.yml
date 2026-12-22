@@ -24,6 +24,11 @@ body:
     validations:
       required: true
   - type: textarea
+    id: solution
+    attributes:
+      label: Suggested approach
+      description: How would you like this to work?
+  - type: textarea
     id: alternatives
     attributes:
       label: Current workaround or alternatives
