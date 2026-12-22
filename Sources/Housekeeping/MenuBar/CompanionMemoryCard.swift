@@ -100,7 +100,7 @@ private struct FreeMemoryToggle: View {
             HStack(spacing: Metrics.compact) {
                 Image(systemName: "bolt.horizontal.circle")
                     .font(TypeScale.bodyStrong)
-                    .foregroundStyle(Palette.amber)
+                    .foregroundStyle(Palette.accentCyan)
                     .symbolEffect(.bounce, value: reduceMotion ? false : showApps)
                 Text("Free Memory").font(TypeScale.rowTitle).foregroundStyle(CompanionInk.primary)
                 Text("Quit apps you're not using").font(TypeScale.caption).foregroundStyle(CompanionInk.muted).lineLimit(1)
@@ -287,7 +287,7 @@ struct MemoryAppRow: View {
             } label: {
                 Text(armed ? "Quit?" : "Quit").frame(minWidth: 30)
             }
-            .buttonStyle(CompanionPillButtonStyle(tint: armed ? Palette.amber : Palette.cream, prominent: armed))
+            .buttonStyle(CompanionPillButtonStyle(tint: armed ? Palette.accentCyan : Palette.cream, prominent: armed))
             .help(armed ? "Click again to ask \(app.name) to quit." : "Asks \(app.name) to quit, like choosing Quit in its menu.")
             .accessibilityLabel(armed ? "Confirm quit \(app.name)" : "Quit \(app.name)")
         }

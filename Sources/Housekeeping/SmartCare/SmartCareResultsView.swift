@@ -45,6 +45,11 @@ struct SmartCareResultsView: View {
                         } else {
                             resultGroups
                         }
+#if !APP_STORE
+                        if !result.allItems.isEmpty, app.showsProDiscovery {
+                            ProPostScanSuggestion()
+                        }
+#endif
                         if let report = model.report,
                            let recommendation = SmartCareRecommendation.next(result: result, summaries: report.summaries) {
                             SmartCareNextStep(recommendation: recommendation, model: model, flow: flow)
@@ -85,12 +90,15 @@ struct SmartCareResultsView: View {
         }
         .pageHeader { header(result) }
         .pageFooter { footer(result) }
-        .task { memory = await runBlocking { MemoryFigures.read() } }
+        .task {
+            app.refreshProDiscovery()
+            memory = await runBlocking { MemoryFigures.read() }
+        }
     }
 
     private func resultHero(_ result: ModuleResult) -> some View {
-        let ratio = result.totalSize > 0 ? Double(flow.selectedSize) / Double(result.totalSize) : 0
-        let freeAfter = (app.diskSpace.disk?.available ?? 0) + flow.selectedSize
+        let ratio = result.totalSize > 0 ? Double(flow.selectedMovableSize) / Double(result.totalSize) : 0
+        let availableNow = app.diskSpace.disk?.available
         return VStack(spacing: Metrics.gap) {
             OpticalRing(tint: Palette.freeAction, fraction: ratio, side: 248) {
                 VStack(spacing: 4) {
@@ -104,9 +112,15 @@ struct SmartCareResultsView: View {
                 }
             }
             HStack(spacing: Metrics.gap) {
-                heroStat("Selected for cleanup", value: Format.bytes(flow.selectedSize), tint: Palette.freeAction)
+                heroStat("Can move now", value: Format.bytes(flow.selectedMovableSize), tint: Palette.freeAction)
+                if flow.readiness.heldSize > 0 {
+                    Divider().frame(height: 28)
+                    heroStat("Won't move as is", value: Format.bytes(flow.readiness.heldSize), tint: Palette.warning)
+                }
                 Divider().frame(height: 28)
-                heroStat("Free after cleanup", value: Format.bytes(freeAfter), tint: Palette.mint)
+                // Only a measured reading is shown. Moving items to the Trash does not free space until it is emptied.
+                heroStat("Available now", value: availableNow.map(Format.bytes) ?? "Unavailable",
+                         tint: availableNow == nil ? Palette.warning : Palette.mint)
             }
         }
         .padding(.vertical, Metrics.control)
@@ -201,7 +215,11 @@ struct SmartCareResultsView: View {
 
     private func header(_ result: ModuleResult) -> some View {
         let style = ModuleStyle.of(.smartCare)
-        return PageHeader(subtitle: "\(Format.bytes(flow.selectedSize)) selected · only items marked safe are preselected",
+        let held = flow.readiness.heldCount
+        let subtitle = "\(Format.bytes(flow.selectedMovableSize)) ready to clean"
+            + (held > 0 ? " · \(Format.items(held)) selected won't move as is" : "")
+            + " · only items marked safe are preselected"
+        return PageHeader(subtitle: subtitle,
                           accent: style.accent, eyebrow: (style.symbol, style.title)) {
             if result.allItems.isEmpty {
                 Text(model.partsNeedingAccess.isEmpty ? "No removable items" : "Scan needs access")
@@ -261,7 +279,9 @@ struct SmartCareResultsView: View {
             Button {
                 flow.requestTrash(flow.selectedItems)
             } label: {
-                Label("Clean Selected (\(Format.bytes(flow.selectedSize)))", systemImage: "trash")
+                Label(flow.selectedMovableCount > 0
+                      ? "Clean Selected (\(Format.bytes(flow.selectedMovableSize)))"
+                      : "Review Selected", systemImage: "trash")
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(flow.selectedCount == 0)

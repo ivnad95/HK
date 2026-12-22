@@ -15,6 +15,8 @@ struct PartCard: View {
         let selected = items.filter { flow.isSelected($0) }
         let selectedSize = selected.reduce(Int64(0)) { $0 + $1.allocatedSize }
         let needsAccess = summary?.needsFullDiskAccess ?? false
+        // Only promise a size on the button when nothing selected is held back; otherwise the sheet shows the split.
+        let cleanSize = flow.readiness.heldCount == 0 ? Format.bytes(selectedSize) : nil
         let review: (() -> Void)? = group.flatMap { group in items.isEmpty ? nil : { flow.review(group: group) } }
         StatTile(symbol: part.symbol, title: part.title,
                  value: items.isEmpty && needsAccess ? .text("Needs access") : .bytes(total),
@@ -23,14 +25,16 @@ struct PartCard: View {
             // The size on the button when the card is wide enough; a plain "Clean" in a narrow column.
             ViewThatFits(in: .horizontal) {
                 footer(items: items, selected: selected, needsAccess: needsAccess, review: review,
-                       cleanTitle: "Clean \(Format.bytes(selectedSize))")
-                footer(items: items, selected: selected, needsAccess: needsAccess, review: review, cleanTitle: "Clean")
+                       cleanTitle: cleanSize.map { "Clean \($0)" } ?? "Clean",
+                       cleanSize: cleanSize)
+                footer(items: items, selected: selected, needsAccess: needsAccess, review: review, cleanTitle: "Clean",
+                       cleanSize: cleanSize)
             }
         }
     }
 
     private func footer(items: [ScanItem], selected: [ScanItem], needsAccess: Bool, review: (() -> Void)?,
-                        cleanTitle: String) -> some View {
+                        cleanTitle: String, cleanSize: String?) -> some View {
         let selectedSize = selected.reduce(Int64(0)) { $0 + $1.allocatedSize }
         return HStack(alignment: .firstTextBaseline, spacing: Metrics.compact) {
             chip(items: items, selected: selected, needsAccess: needsAccess)
@@ -41,7 +45,7 @@ struct PartCard: View {
                     .buttonStyle(SecondaryButtonStyle()) // amber is for the one page action in the header (M22 P2-6)
                     .lineLimit(1)
                     .fixedSize()
-                    .accessibilityLabel("Clean \(Format.bytes(selectedSize)) from \(part.title)")
+                    .accessibilityLabel("Clean \(cleanSize ?? Format.bytes(selectedSize)) from \(part.title)")
             } else if let review {
                 Button("Review", action: review)
                     .buttonStyle(SecondaryButtonStyle())

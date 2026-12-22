@@ -119,12 +119,17 @@ public final class TrashService: Sendable {
     }
 
     private func moveOneToTrash(_ url: URL, within allowedRoot: URL, module: ModuleID, batch: UUID,
-                                knownBytes: Int64? = nil, verifyLedger: Bool) throws(TrashError) -> (entry: LedgerEntry, warning: String?) {
+                                knownBytes: Int64? = nil, unlockLocked: Bool = false,
+                                verifyLedger: Bool) throws(TrashError) -> (entry: LedgerEntry, warning: String?) {
         // Skip descendant walk before helper routing so a root-only subfolder in an allow-listed root doesn't block the helper.
         let location: URL
         do { location = try pathGuard.validate(url, within: allowedRoot, checkDescendants: false) } catch { throw .guarded(error) }
         if verifyLedger, let problem = ledger.prepareForMove() {
             throw .fileSystem(problem)
+        }
+        // Explicit force-move: clear the user-settable lock flags this account may clear, then move as usual.
+        if unlockLocked {
+            Self.clearUserLocks(location.path)
         }
         if let route = privilegedHelper(for: location, allowedRoot: allowedRoot, module: module) {
             return try moveWithHelper(route, location: location, allowedRoot: allowedRoot, module: module, batch: batch)
@@ -155,7 +160,7 @@ public final class TrashService: Sendable {
             try FileManager.default.trashItem(at: target, resultingItemURL: &resulting)
         } catch {
             // M18: say why in plain words: the pre-check's reason if it has one, else the error's kind.
-            let block = blocker(for: target, within: allowedRoot, module: module) ?? Self.classify(error)
+            let block = blocker(for: target, within: allowedRoot, module: module, unlockingLocked: unlockLocked) ?? Self.classify(error)
             coreLog.error("trash failed: \(target.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
             throw .blocked(block)
         }
@@ -176,8 +181,10 @@ public final class TrashService: Sendable {
     }
 
     /// Moves a batch. Items nested inside another requested item are folded into it.
+    /// With `unlockLocked` (the confirm sheet's "Unlock and move"), user-settable lock flags on the item, its folder
+    /// and anything inside it are cleared first; system-level flags and other accounts' items still don't move.
     public func moveToTrash(_ requests: [TrashRequest], module: ModuleID,
-                            batch: UUID = UUID(),
+                            batch: UUID = UUID(), unlockLocked: Bool = false,
                             progress: (@Sendable (_ done: Int, _ total: Int, _ current: String) -> Void)? = nil,
                             shouldStop: (@Sendable () -> Bool)? = nil) -> TrashOutcome {
         let unique = Self.removingNested(requests)
@@ -201,7 +208,8 @@ public final class TrashService: Sendable {
             progress?(index, unique.count, request.url.path)
             do {
                 let result = try moveOneToTrash(request.url, within: request.allowedRoot, module: module, batch: batch,
-                                                knownBytes: request.reusableBytes(), verifyLedger: false)
+                                                knownBytes: request.reusableBytes(), unlockLocked: unlockLocked,
+                                                verifyLedger: false)
                 moved.append(result.entry)
                 warning = Self.combineWarnings(warning, result.warning)
             } catch {
@@ -330,6 +338,42 @@ public final class TrashService: Sendable {
             return error.description
         }
         return nil
+    }
+
+    /// Clears the lock flags this account may clear (`UF_IMMUTABLE`, `UF_APPEND`) on `path`, its folder when this
+    /// account owns it, and every folder/file inside it. Symlinks aren't followed; another account's items and
+    /// system-level flags (`SF_*`) are left alone. Never deletes anything.
+    static func clearUserLocks(_ path: String) {
+        let editable: UInt32 = UInt32(UF_IMMUTABLE | UF_APPEND)
+        let parent = (path as NSString).deletingLastPathComponent
+        if parent != path {
+            var parentInfo = stat()
+            if lstat(parent, &parentInfo) == 0, parentInfo.st_uid == getuid(),
+               parentInfo.st_flags & editable != 0 {
+                lchflags(parent, parentInfo.st_flags & ~editable)
+            }
+        }
+        func clearTree(_ path: String, depth: Int) {
+            guard depth < 64 else { return }
+            var info = stat()
+            guard lstat(path, &info) == 0 else { return }
+            let type = info.st_mode & S_IFMT
+            if type == S_IFLNK { return }
+            if info.st_uid == getuid(), info.st_flags & editable != 0 {
+                lchflags(path, info.st_flags & ~editable)
+                info.st_flags &= ~editable
+            }
+            guard type == S_IFDIR, let dir = opendir(path) else { return }
+            defer { closedir(dir) }
+            while let entry = readdir(dir) {
+                let name = withUnsafePointer(to: entry.pointee.d_name) { pointer in
+                    pointer.withMemoryRebound(to: CChar.self, capacity: Int(NAME_MAX) + 1) { String(cString: $0) }
+                }
+                if name == "." || name == ".." { continue }
+                clearTree(PathUtils.join(path, name), depth: depth + 1)
+            }
+        }
+        clearTree(path, depth: 0)
     }
 
     static func removingNested(_ requests: [TrashRequest]) -> [TrashRequest] {

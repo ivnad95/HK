@@ -267,8 +267,10 @@ final class AppModel {
         // M6 history:
 
         // M8 helper:
+#if !APP_STORE
         let helperModel = HelperModel(roots: roots, route: trash.helper)
         helper = helperModel
+#endif
         // Cleanup again, now knowing about the helper: while it's on, system caches and logs can be moved
         // (risk review, never preselected). Replaces the flow registered in init before any view uses it.
         let cleanupRoots = roots
@@ -293,6 +295,7 @@ final class AppModel {
         integrations.start()
 
         // M8 updates:
+#if !APP_STORE
         let releaseUpdates = ReleaseUpdatesModel(roots: roots, host: self)
         self.releaseUpdates = releaseUpdates
         releaseUpdates.startSchedule()
@@ -301,6 +304,7 @@ final class AppModel {
             self?.showingUpdateSheet = true
             NSApplication.shared.activate(ignoringOtherApps: true)
         }
+#endif
 
         for flow in flows.values {
             flow.onScanCompleted = { [weak self] in self?.recordScanForProDiscovery() }

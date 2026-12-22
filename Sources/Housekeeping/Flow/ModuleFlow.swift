@@ -20,6 +20,7 @@ final class ModuleFlow {
         didSet {
             index = ResultIndex(result)
             summary = SelectionSummary(index: index, selection: selection)
+            recomputeHeld()
             if let result { onResultChange?(result) }
         }
     }
@@ -27,6 +28,19 @@ final class ModuleFlow {
     /// friends; rebuilt in the `didSet`s above and below, read by the screens (see ModuleFlowSelection.swift).
     private(set) var index = ResultIndex.empty
     private(set) var summary = SelectionSummary.empty
+    /// What the selected items' pre-check says about moving them as they are: locked items, items this account or
+    /// the helper can't move, macOS-protected items are held; the rest is movable. Folded so a folder and something
+    /// inside it aren't counted twice. The headline figures use the movable part, so "ready to clean" is a number
+    /// that can actually move; the confirm sheet lists held items with their reasons and remains the final word.
+    struct SelectionReadiness: Equatable, Sendable {
+        var movableCount = 0
+        var movableSize: Int64 = 0
+        var heldCount = 0
+        var heldSize: Int64 = 0
+    }
+    private(set) var readiness = SelectionReadiness()
+    var selectedMovableSize: Int64 { readiness.movableSize }
+    var selectedMovableCount: Int { readiness.movableCount }
     /// Called whenever there's a new or changed result (a scan finished, or items moved to the Trash were
     /// dropped); not when Done clears it. AppModel uses it for the sidebar's badge.
     var onResultChange: (@MainActor (ModuleResult) -> Void)?
@@ -39,6 +53,7 @@ final class ModuleFlow {
                 if allowed != selection { selection = allowed }
             }
             summary = summary.updated(index: index, from: oldValue, to: selection) // O(changed), M26 P19
+            recomputeHeld()
         }
     }
     /// Optional rule applied to every selection change: gets the old and the proposed selection and
@@ -67,6 +82,9 @@ final class ModuleFlow {
     private var pendingToken = UUID()
     /// M18: "Quit and Move" is waiting for apps to close.
     var quittingOwners = false
+    /// True when the user chose "Unlock and move" in the confirm sheet: lock flags this account may clear don't
+    /// hold the selected items back.
+    private(set) var pendingUnlock = false
     var actDone = 0
     var actTotal = 0
     var actCurrent = ""
@@ -232,10 +250,28 @@ final class ModuleFlow {
         var working: [(item: ScanItem, reason: String)] = []
     }
 
-    func requestTrash(_ items: [ScanItem]) {
+    /// Refreshes `readiness`: folds the selected items the way a move does, then splits them into what the
+    /// read-only pre-check says will move and what stays (with the reason shown in the confirm sheet).
+    private func recomputeHeld() {
+        guard !selection.isEmpty else { readiness = SelectionReadiness(); return }
+        var next = SelectionReadiness()
+        for item in ScanItemFolding.outermost(selectedItems) {
+            if trash.blocker(for: item.url, within: item.allowedRoot, module: module) == nil {
+                next.movableCount += 1
+                next.movableSize += item.allocatedSize
+            } else {
+                next.heldCount += 1
+                next.heldSize += item.allocatedSize
+            }
+        }
+        readiness = next
+    }
+
+    func requestTrash(_ items: [ScanItem], unlockLocked: Bool = false) {
         let actionable = items.filter(\.canTrash)
         guard !actionable.isEmpty else { return }
         pendingTrash = actionable
+        pendingUnlock = unlockLocked
         pendingCheck = nil
         pendingWork = WorkSignals()
         pendingOpen = OpenFileSet()
@@ -249,7 +285,8 @@ final class ModuleFlow {
             async let open = CleanupScanSetup.openFilesNow() // M24b
             let blocked = await runBlocking {
                 actionable.compactMap { item in
-                    trash.blocker(for: item.url, within: item.allowedRoot, module: module).map { (item: item, block: $0) }
+                    trash.blocker(for: item.url, within: item.allowedRoot, module: module,
+                                  unlockingLocked: unlockLocked).map { (item: item, block: $0) }
                 }
             }
             let (signals, openFiles) = await (work, open)
@@ -265,6 +302,7 @@ final class ModuleFlow {
 
     func cancelTrash() {
         pendingTrash = nil
+        pendingUnlock = false
         pendingCheck = nil
         pendingWork = WorkSignals()
         pendingOpen = OpenFileSet()
@@ -291,6 +329,8 @@ final class ModuleFlow {
         guard let confirmed = pendingTrash else { return }
         pendingTrash = nil
         pendingCheck = nil
+        let unlockLocked = pendingUnlock
+        pendingUnlock = false
         actDone = 0
         actTotal = confirmed.count
         actCurrent = "Checking what's open…"
@@ -318,7 +358,7 @@ final class ModuleFlow {
                 TrashRequest(url: $0.url, allowedRoot: $0.allowedRoot, knownBytes: $0.allocatedSize, measuredAt: measuredAt)
             }
             let outcome = await Task.detached {
-                trash.moveToTrash(requests, module: module) { done, total, current in
+                trash.moveToTrash(requests, module: module, unlockLocked: unlockLocked) { done, total, current in
                     Task { @MainActor in
                         self.actDone = done
                         self.actTotal = total

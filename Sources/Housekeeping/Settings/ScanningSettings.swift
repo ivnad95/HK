@@ -8,27 +8,30 @@ struct ScanningSettings: View {
     @Environment(\.reduceMotionEffective) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: Metrics.card) {
-            SettingsCard("Smart Care checks",
-                         footer: "The checks run together. Only items marked safe are preselected, and privacy traces and startup items are only counted: you act on them in Protection and Performance.") {
-                ForEach(SmartCarePart.allCases) { part in
-                    if part != SmartCarePart.allCases.first { SettingsHairline() }
-                    HStack(spacing: Metrics.inner) {
-                        Image(systemName: part.symbol)
-                            .foregroundStyle(part.accent)
-                            .frame(width: 20)
-                            .symbolEffect(.bounce, value: reduceMotion ? false : isOn(part))
-                            .accessibilityHidden(true)
-                        SettingsToggle(part.title, detail: part.explanation, isOn: binding(part))
+        SettingsPages(pages: ["Smart Care", "Cleanup", "Project folders"]) { page in
+            switch page {
+            case "Cleanup": CleanupAgeSettings()
+            case "Project folders": ProjectFolderSettings()
+            default:
+                SettingsCard("Smart Care checks",
+                             footer: "The checks run together. Only items marked safe are preselected, and privacy traces and startup items are only counted: you act on them in Protection and Performance.") {
+                    ForEach(SmartCarePart.allCases) { part in
+                        if part != SmartCarePart.allCases.first { SettingsHairline() }
+                        HStack(spacing: Metrics.inner) {
+                            Image(systemName: part.symbol)
+                                .foregroundStyle(part.accent)
+                                .frame(width: 20)
+                                .symbolEffect(.bounce, value: reduceMotion ? false : isOn(part))
+                                .accessibilityHidden(true)
+                            SettingsToggle(part.title, detail: part.explanation, isOn: binding(part))
+                        }
+                    }
+                    SettingsHairline()
+                    SettingsRow("Last run") {
+                        Text(lastRun).font(TypeScale.body).foregroundStyle(Palette.secondary)
                     }
                 }
-                SettingsHairline()
-                SettingsRow("Last run") {
-                    Text(lastRun).font(TypeScale.body).foregroundStyle(Palette.secondary)
-                }
             }
-            CleanupAgeSettings()
-            ProjectFolderSettings()
         }
     }
 

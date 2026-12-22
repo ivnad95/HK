@@ -4,8 +4,8 @@ import SwiftUI
 /// app's own) and falls back to a static state; nothing animates while idle (M25: the working
 /// states live in ActivityMotion.swift).
 enum Motion {
-    /// General state changes: selection, layout shifts, entrance springs.
-    static let spring = Animation.spring(response: 0.38, dampingFraction: 0.90)
+    /// General state changes: selection, layout shifts, entrance springs. No overshoot on byte counts.
+    static let spring = Animation.spring(response: 0.30, dampingFraction: 0.92)
     /// Optical Glass 2.0 entrance choreography for hero sculptures and rail reveal.
     static let heroEntrance = Animation.spring(response: 0.52, dampingFraction: 0.86)
     /// Magnetic rail & floating capsule hover response.
@@ -14,8 +14,10 @@ enum Motion {
     static let portalZoom = Animation.timingCurve(0.18, 0.82, 0.24, 1.0, duration: 0.34)
     /// Optical lens entry/exit and dock indicator gliding: crisp responsive spring.
     static let dockLens = Animation.spring(Spring(duration: 0.22, bounce: 0.14))
-    /// Hover lift and press scale (`pressable()`, `hoverLift`): snappy custom ease-out (< 200ms).
-    static let snappy = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.16)
+    /// Hover lift and press scale (`pressable()`, `hoverLift`): quick custom ease-out.
+    static let snappy = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.14)
+    /// Continuous pointer follow in the dock; short enough not to lag the cursor.
+    static let dockFollow = Animation.interactiveSpring(response: 0.10, dampingFraction: 0.90)
     /// Phase changes inside a module (`blurFade`), sidebar collapse, progress fractions.
     static let screen = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.24)
     /// Sidebar module switch (M26 D7): opacity and a light blur, over before the hand leaves the mouse.
@@ -30,17 +32,17 @@ enum Motion {
     /// A single reflection crossing a glass surface.
     static let reflection = Animation.timingCurve(0.34, 0, 0.24, 1, duration: 0.85)
     /// Count-ups, value reveals, the first draw of a chart, burst rings (M26 D4).
-    static let reveal = Animation.easeOut(duration: 1.0)
+    static let reveal = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.34)
     /// StatusDisc, sparks, badges: one soft overshoot and done (M26 D4).
     static let pop = Animation.spring(response: 0.44, dampingFraction: 0.78)
-    /// Live charts and bars growing in or settling on a new value (M26 D4).
-    static let chart = Animation.spring(response: 0.9, dampingFraction: 0.85)
+    /// Live charts and bars growing in or settling on a new value (M26 D4): no spring overshoot on data.
+    static let chart = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.32)
     /// A sparkline's newest sample sliding in at constant speed, then holding still for the rest of the tick (M26 D4).
     static let slide = Animation.linear(duration: 0.4)
     /// The menu-bar disk ring turning while a job runs: one turn every 2.8 s, only while `running` (M26 D4).
     static let orbit = Animation.linear(duration: 2.8).repeatForever(autoreverses: false)
-    /// A skeleton row's sweep while its content loads; gone with the row (M26 D4).
-    static let shimmer = Animation.easeInOut(duration: 1.6).repeatForever(autoreverses: false)
+    /// A skeleton row's single sweep while its content loads; it plays once, never in a loop (M26 D4).
+    static let shimmer = Animation.timingCurve(0.30, 0.60, 0.30, 1, duration: 0.85)
 
     // Premium tokens (M26 premium pass)
     /// Magnetic hover for sidebar rows, dock items, interactive glass.
@@ -192,7 +194,7 @@ struct CountingBytes: View {
             Motion.perform(reduceMotion, Motion.screen) { shown = Double(new) }
         }
         .task {
-            try? await Task.sleep(for: .seconds(1.2))
+            try? await Task.sleep(for: .milliseconds(550))
             shown = Double(bytes)
             settled = true
         }

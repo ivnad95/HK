@@ -112,17 +112,24 @@ struct CompanionDiskCard: View {
     }
 
     private func ring(_ disk: DiskStatus?, tint: Color) -> some View {
-        let percent = Int(((disk?.usedFraction ?? 0) * 100).rounded())
+        // One shared rule for the number, the ring and VoiceOver: 100% only for a disk that is really full, and an
+        // unknown reading is unknown rather than 0% (a disk with gigabytes free used to read "100% used").
+        let percent = DiskSpaceFormat.usedPercent(disk)
         let scanning = cleaner.phase == .scanning
         return ZStack {
-            UsageRing(fraction: disk?.usedFraction ?? 0, tint: tint, lineWidth: 8, busy: scanning)
+            UsageRing(fraction: DiskSpaceFormat.usedRingFraction(disk), tint: tint, lineWidth: 8, busy: scanning)
                 .id(openCount)
             VStack(spacing: -1) {
-                Text("\(percent)%")
-                    .font(TypeScale.panelStat)
-                    .monospacedDigit()
-                    .foregroundStyle(CompanionInk.primary)
-                    .rollingNumber(Double(percent))
+                Group {
+                    if let percent {
+                        Text("\(percent)%").rollingNumber(Double(percent))
+                    } else {
+                        Text("–")
+                    }
+                }
+                .font(TypeScale.panelStat)
+                .monospacedDigit()
+                .foregroundStyle(CompanionInk.primary)
                 Text("used").font(TypeScale.fine.weight(.medium)).foregroundStyle(CompanionInk.muted)
             }
             .opacity(scanning ? 0.35 : 1)
@@ -130,7 +137,7 @@ struct CompanionDiskCard: View {
         .frame(width: 78, height: 78)
         .accessibilityElement()
         .accessibilityLabel("Disk used")
-        .accessibilityValue("\(percent) percent")
+        .accessibilityValue(percent.map { "\($0) percent" } ?? "not measured")
     }
 }
 
@@ -157,7 +164,7 @@ private struct DiskNote: View {
     }
 }
 
-/// A soft amber-and-teal gradient running around the hero card's rim, only while Clean works and the window is on
+/// A soft cyan-and-teal gradient running around the hero card's rim, only while Clean works and the window is on
 /// screen (it's removed otherwise, so nothing loops while idle). Static under Reduce Motion.
 private struct CleanRunningRim: View {
     let cornerRadius: CGFloat
@@ -166,11 +173,11 @@ private struct CleanRunningRim: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        let gradient = AngularGradient(colors: [Palette.amber, Palette.amber.opacity(0.08), CompanionTint.disk.opacity(0.9),
-                                                Palette.amber.opacity(0.08), Palette.amber],
+        let gradient = AngularGradient(colors: [Palette.accentCyan, Palette.accentCyan.opacity(0.08), CompanionTint.disk.opacity(0.9),
+                                                Palette.accentCyan.opacity(0.08), Palette.accentCyan],
                                        center: .center, angle: .degrees(angle))
         shape.strokeBorder(gradient, lineWidth: 1.5)
-            .shadow(color: Palette.amber.opacity(0.35), radius: 6)
+            .shadow(color: Palette.accentCyan.opacity(0.35), radius: 6)
             .onAppear {
                 guard !reduceMotion else { return }
                 withAnimation(Motion.orbit) { angle = 360 }

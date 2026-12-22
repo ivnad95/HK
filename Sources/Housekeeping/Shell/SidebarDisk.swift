@@ -149,21 +149,27 @@ struct SidebarDiskIndicator: View {
             guard trash.items > 0, trash.bytes > 0 else { return nil }
             return (DiskSpaceFormat.bytes(trash.bytes) + " in the \(TrashWording.name)", "trash.fill", trash.bytes, false)
         case .needsFullDiskAccess:
+#if APP_STORE
+            return nil
+#else
             return ("\(TrashWording.name) needs access", "lock", 0, true)
+#endif
         case .unavailable:
             return nil
         }
     }
 
     private func ring(_ space: DiskSpaceModel) -> some View {
-        let fraction = space.disk?.usedFraction ?? 0
+        // The shared rule: an unknown reading draws an empty ring instead of a full one (a full ring would claim the
+        // disk is full when nothing was measured).
+        let fraction = DiskSpaceFormat.usedRingFraction(space.disk)
         let tint = space.isLow ? Palette.warning : Palette.mint
         return ZStack {
             if bursts > 0 { // M25: one ping when Finder leaves the Trash empty; still afterwards
                 BurstRing(color: Palette.mint).padding(-3).id(bursts)
             }
             if model.activity != nil { // M25: scanning, cleaning or emptying somewhere in the app
-                CometRing(color: Palette.amber, lineWidth: 1.5, period: 1.6)
+                CometRing(color: Palette.accentCyan, lineWidth: 1.5, period: 1.6)
                     .padding(-4)
                     .transition(.opacity.combined(with: .scale(scale: 0.8)))
             }

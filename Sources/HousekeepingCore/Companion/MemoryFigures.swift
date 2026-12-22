@@ -233,20 +233,47 @@ public enum MemoryApps {
         walk(roots, measure: AppUsage.init, empty: AppUsage()) { $0.add($1) }
     }
 
-    /// The walk itself: `proc_listallpids`, then `proc_pidinfo` (owner and parent) and `proc_pid_rusage` per process.
+    /// The walk itself: `proc_listallpids`, then `proc_pidinfo` (owner and parent) for every process the user owns,
+    /// and `proc_pid_rusage` only for the processes that belong to a root's tree.
+    ///
+    /// Two passes on purpose. Reading a process's resource usage is the expensive half of the walk, and a process
+    /// that isn't under a root is dropped by `attribute` anyway — so its usage was measured for nothing. On a Mac
+    /// with a few hundred processes this cuts the kernel work per walk roughly in half, and the numbers are exactly
+    /// the same as before.
     static func walk<Value>(_ roots: Set<Int32>, measure: (rusage_info_v4) -> Value, empty: Value,
                             add: (inout Value, Value) -> Void) -> [Int32: Value] {
         let uid = getuid()
         var parents: [Int32: Int32] = [:]
-        var own: [Int32: Value] = [:]
         for pid in allPIDs() where pid > 1 {
             var info = proc_bsdinfo()
             let size = Int32(MemoryLayout<proc_bsdinfo>.size)
             guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size, info.pbi_uid == uid else { continue }
             parents[pid] = Int32(bitPattern: info.pbi_ppid)
+        }
+        var own: [Int32: Value] = [:]
+        for pid in belongingToRoots(roots: roots, parents: parents) {
             if let usage = usage(pid: pid) { own[pid] = measure(usage) }
         }
         return attribute(roots: roots, parents: parents, values: own, empty: empty, add: add)
+    }
+
+    /// The processes whose parent chain reaches a root: each root and the processes below it.
+    ///
+    /// The same walk up `attribute` does, so the two agree on which processes count towards an app.
+    static func belongingToRoots(roots: Set<Int32>, parents: [Int32: Int32]) -> [Int32] {
+        var result: [Int32] = []
+        for pid in parents.keys {
+            if roots.contains(pid) { result.append(pid); continue }
+            var current = pid
+            var hops = 0
+            while !roots.contains(current) {
+                guard let parent = parents[current], parent > 1, parent != current, hops < 64 else { current = -1; break }
+                current = parent
+                hops += 1
+            }
+            if current > 0 { result.append(pid) }
+        }
+        return result
     }
 
     /// One process's resource usage; nil for another user's process or one that just quit.

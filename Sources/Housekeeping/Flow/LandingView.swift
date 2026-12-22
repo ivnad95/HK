@@ -252,7 +252,9 @@ private struct ScanButtonStyle: ButtonStyle {
 struct ScanningView: View {
     let flow: ModuleFlow
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var confirmStop = false
+    @State private var startedAt = Date()
 
     /// The live count and path are read by `Sampled` views (4 Hz and ~8 Hz), never here: this body doesn't run per
     /// `itemsVisited` write (M26 P23).
@@ -265,6 +267,20 @@ struct ScanningView: View {
                 .font(TypeScale.title)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, 30) // tuned
+            Text("Read-only scan inside \(Format.path(model.roots.home.path, roots: model.roots)). Some folders may need permission; the result will say so if they are skipped.")
+                .font(TypeScale.caption)
+                .foregroundStyle(Palette.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 460)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, Metrics.pair)
+            ProgressView()
+                .progressViewStyle(.linear)
+                .controlSize(.small)
+                .tint(style.accent)
+                .frame(maxWidth: 220)
+                .padding(.top, Metrics.control)
+                .accessibilityHidden(true)
             ScanPathLabel(roots: model.roots) { flow.currentPath }
                 .padding(.top, Metrics.control)
             Sampled({ flow.itemsVisited }) { found in
@@ -286,13 +302,23 @@ struct ScanningView: View {
                 .overlay(Capsule().strokeBorder(Palette.mint.opacity(0.25), lineWidth: 0.75))
             }
             .padding(.top, Metrics.inner)
-            Button("Stop") { confirmStop = true }
+            TimelineView(.periodic(from: startedAt, by: 1)) { context in
+                let elapsed = max(0, Int(context.date.timeIntervalSince(startedAt)))
+                Text("Elapsed \(elapsed) s · progress is indeterminate because the total is unknown")
+                    .font(TypeScale.caption)
+                    .foregroundStyle(Palette.secondary)
+                    .monospacedDigit()
+                    .padding(.top, Metrics.pair)
+                    .accessibilityLabel("Elapsed \(elapsed) seconds. Progress is indeterminate.")
+            }
+            Button("Stop Scan") { confirmStop = true }
                 .buttonStyle(SecondaryButtonStyle())
                 .accessibilityLabel("Stop scan")
                 .keyboardShortcut(.cancelAction)
                 .padding(.top, Metrics.stateTop)
             Spacer()
         }
+        .onAppear { startedAt = Date() }
         .padding(.horizontal, Metrics.stateInset)
         .padding(.top, Metrics.stateInset)
         .padding(.bottom, 96)

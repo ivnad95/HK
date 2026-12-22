@@ -21,8 +21,8 @@ struct ResultsView: View {
         }
         Group {
             if result.allItems.isEmpty && !needsFDA && !result.isPartial { // zero-byte leftovers still count (M22 D13)
-                EmptyStateView(symbol: "checkmark.seal", tint: Palette.mint, title: "Nothing to clean",
-                               message: "This Mac is already tidy. Scan again whenever you like.")
+                EmptyStateView(symbol: "checkmark.seal", tint: Palette.mint, title: "Nothing to review in this scan",
+                               message: "An empty result can be a good result: no items matched in the folders this scan could read. Some locations need Full Disk Access, and other categories only appear after a deeper scan.")
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -31,13 +31,15 @@ struct ResultsView: View {
                             if !result.allItems.isEmpty {
                                 ViewThatFits(in: .horizontal) {
                                     HStack(alignment: .top, spacing: Metrics.gap) {
-                                        OpticalResultSummary(total: result.totalSize, selected: flow.selectedSize, accent: Palette.freeAction)
+                                        OpticalResultSummary(total: result.totalSize, selected: flow.selectedMovableSize,
+                                                            accent: Palette.freeAction, held: flow.readiness.heldSize)
                                             .frame(minWidth: 270, idealWidth: 320, maxWidth: 380)
                                         groupList(result, groups: nonEmptyGroups, proxy: proxy)
                                             .frame(minWidth: 330, maxWidth: .infinity)
                                     }
                                     VStack(spacing: Metrics.gap) {
-                                        OpticalResultSummary(total: result.totalSize, selected: flow.selectedSize, accent: Palette.freeAction)
+                                        OpticalResultSummary(total: result.totalSize, selected: flow.selectedMovableSize,
+                                                             accent: Palette.freeAction, held: flow.readiness.heldSize)
                                         groupList(result, groups: nonEmptyGroups, proxy: proxy)
                                     }
                                 }
@@ -110,7 +112,11 @@ struct ResultsView: View {
 
     private func header(_ result: ModuleResult) -> some View {
         let style = flow.style ?? ModuleStyle.of(flow.module)
-        return PageHeader(subtitle: "\(Format.bytes(flow.selectedSize)) selected for cleanup · the rest is listed for your review",
+        let held = flow.readiness.heldCount
+        let subtitle = "\(Format.bytes(flow.selectedMovableSize)) ready to clean"
+            + (held > 0 ? " · \(Format.items(held)) selected won't move as is" : "")
+            + " · the rest is listed for your review"
+        return PageHeader(subtitle: subtitle,
                           accent: style.accent, eyebrow: (style.symbol, style.title)) {
             if result.allItems.isEmpty {
                 Text("Nothing found").font(TypeScale.display)
@@ -147,7 +153,10 @@ struct ResultsView: View {
             Button {
                 flow.requestTrash(flow.selectedItems)
             } label: {
-                Label("Clean Selected (\(Format.bytes(flow.selectedSize)))", systemImage: "trash")
+                // The figure promised is what can move as it is; items the pre-check holds are listed in the sheet.
+                Label(flow.selectedMovableCount > 0
+                      ? "Clean Selected (\(Format.bytes(flow.selectedMovableSize)))"
+                      : "Review Selected", systemImage: "trash")
             }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(flow.selectedCount == 0)

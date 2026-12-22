@@ -137,7 +137,11 @@ struct OpticalNavRail: View {
         .focusEffectDisabled(!model.keyboardNavigated)
         .onAppear(perform: watchForKeyboardNavigation)
         .onChange(of: model.keyboardNavigated) { stopWatchingForKeyboardNavigation() }
-        .onDisappear(perform: stopWatchingForKeyboardNavigation)
+        .onDisappear {
+            hoverExit?.cancel()
+            hoverExit = nil
+            stopWatchingForKeyboardNavigation()
+        }
         .overlayPreferenceValue(NavAnchors.self) { anchors in hoverTooltip(anchors) }
         .onChange(of: collapsed) {
             if hovered != .toggle { hovered = nil }
@@ -361,14 +365,16 @@ private struct OpticalNavRow: View {
 
     @State private var hovering = false
     @Environment(\.reduceMotionEffective) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let accent = Palette.freeAction
+        let highContrast = contrast == .increased
         Button(action: action) {
             HStack(spacing: 11) {
                 Image(systemName: item.symbol)
                     .font(.system(size: 15, weight: selected ? .semibold : .regular))
-                    .foregroundStyle(selected || hovering ? Palette.cream : Palette.secondary)
+                    .foregroundStyle(selected || hovering || highContrast ? Palette.cream : Palette.secondary)
                     .frame(width: 22, height: 22)
                     .scaleEffect(hovering && !reduceMotion ? 1.08 : 1)
                     .overlay(alignment: .topTrailing) {
@@ -383,7 +389,7 @@ private struct OpticalNavRow: View {
                 if !collapsed {
                     Text(item.title)
                         .font(TypeScale.body.weight(selected ? .semibold : .regular))
-                        .foregroundStyle(selected || hovering ? Palette.cream : Palette.secondary)
+                        .foregroundStyle(selected || hovering || highContrast ? Palette.cream : Palette.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .transition(reduceMotion ? .identity : .sidebarText)
@@ -396,7 +402,7 @@ private struct OpticalNavRow: View {
             }
             .padding(.horizontal, collapsed ? 0 : 12)
             .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, minHeight: 33, alignment: collapsed ? .center : .leading)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: collapsed ? .center : .leading)
             .background {
                 if selected {
                     let capsule = Capsule(style: .continuous)
@@ -408,12 +414,14 @@ private struct OpticalNavRow: View {
                         ))
                         .overlay(
                             capsule.strokeBorder(
-                                LinearGradient(
-                                    colors: [.white.opacity(0.65), accent.opacity(0.45), .white.opacity(0.14)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 1
+                                highContrast
+                                    ? AnyShapeStyle(Palette.cream.opacity(0.95))
+                                    : AnyShapeStyle(LinearGradient(
+                                        colors: [.white.opacity(0.65), accent.opacity(0.45), .white.opacity(0.14)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )),
+                                lineWidth: highContrast ? 1.6 : 1
                             )
                         )
                         .shadow(color: accent.opacity(0.28), radius: 8, y: 2)

@@ -16,42 +16,56 @@ struct HomeView: View {
     private let hardwareChip: String? = HomeHardwareInfo.chipLabel()
     private let osVersionLabel: String = HomeHardwareInfo.osVersionLabel()
 
+    @State private var showActivity = false
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.inner) {
-                header
-                    .staggeredAppear(0)
-
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: Metrics.inner) {
-                        commandStage
-                            .frame(minWidth: 320, idealWidth: 368, maxWidth: 420)
-                        VStack(alignment: .leading, spacing: Metrics.compact) {
-                            storagePanel
-                            quickActionsRow
+        GeometryReader { bounds in
+            let compact = bounds.size.height - bounds.safeAreaInsets.bottom < 710
+            ScrollView {
+                VStack(alignment: .leading, spacing: compact ? 10 : Metrics.inner) {
+                    HStack {
+                        header
+                        if compact {
+                            Button { showActivity.toggle() } label: {
+                                Label("Activity", systemImage: "waveform.path.ecg")
+                            }
+                            .popover(isPresented: $showActivity) {
+                                telemetryStrip.frame(width: 760).padding()
+                            }
                         }
-                        .frame(minWidth: 440, maxWidth: .infinity)
                     }
-                    VStack(alignment: .leading, spacing: Metrics.inner) {
-                        commandStage
-                        storagePanel
-                        quickActionsRow
+                        .staggeredAppear(0)
+
+                    HomeProCard()
+
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .top, spacing: Metrics.inner) {
+                            commandStage(compact: compact)
+                                .frame(minWidth: 320, idealWidth: 368, maxWidth: 420)
+                            VStack(alignment: .leading, spacing: Metrics.compact) {
+                                storagePanel
+                                quickActionsRow(compact: compact)
+                            }
+                            .frame(minWidth: 440, maxWidth: .infinity)
+                        }
+                        VStack(alignment: .leading, spacing: Metrics.inner) {
+                            commandStage(compact: compact)
+                            storagePanel
+                            quickActionsRow(compact: compact)
+                        }
                     }
+                    .staggeredAppear(1)
+
+                    if !compact { telemetryStrip.staggeredAppear(2) }
                 }
-                .staggeredAppear(1)
-
-                HomeProCard(suggestsPro: model.showsProDiscovery) { model.dismissProDiscovery() }
-
-                telemetryStrip
-                    .staggeredAppear(2)
+                .padding(.horizontal, Metrics.page)
+                .padding(.top, 6)
+                .padding(.bottom, Metrics.inner)
+                .frame(maxWidth: 1_280)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, Metrics.page)
-            .padding(.top, 6)
-            .padding(.bottom, Metrics.inner)
-            .frame(maxWidth: 1_280)
-            .frame(maxWidth: .infinity)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .scrollBounceBehavior(.basedOnSize)
         .reportsDiskSpaceVisibility(model.diskSpace, as: "home")
         .onAppear {
             if reduceMotion {
@@ -61,7 +75,6 @@ struct HomeView: View {
             }
         }
         .task {
-            model.refreshProDiscovery()
             let history = model.history
             lastCleanup = await runBlocking {
                 history.all.filter { ($0.module == .cleanup || $0.module == .smartCare) && $0.batch != nil }
@@ -83,7 +96,8 @@ struct HomeView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.68)
                     .accessibilityAddTraits(.isHeader)
-                Text("See what’s taking up space, and review everything before it moves.")
+                Text(lastCleanup.map { "Last cleanup moved \(Format.bytes($0.bytes)) to the \(TrashWording.name) on \(Format.date($0.date)). Review anything before it moves." }
+                     ?? "See what’s taking up space, and review everything before it moves.")
                     .foregroundStyle(Palette.secondary)
                     .font(TypeScale.lead)
                     .fixedSize(horizontal: false, vertical: true)
@@ -94,8 +108,8 @@ struct HomeView: View {
 
     // MARK: Interactive Mac Command Stage
 
-    private var commandStage: some View {
-        VStack(spacing: Metrics.inner) {
+    private func commandStage(compact: Bool) -> some View {
+        VStack(spacing: compact ? 8 : Metrics.inner) {
             HStack(spacing: Metrics.inset) {
                 Image(systemName: "macbook")
                     .font(TypeScale.captionStrong)
@@ -120,11 +134,11 @@ struct HomeView: View {
                                 endRadius: 118
                             )
                         )
-                        .frame(width: 224, height: 132)
+                        .frame(width: compact ? 160 : 224, height: compact ? 84 : 132)
                         .allowsHitTesting(false)
                 }
                 HomeMacScene3D()
-                    .frame(width: 196, height: 122)
+                    .frame(width: compact ? 136 : 196, height: compact ? 84 : 122)
             }
             .frame(maxWidth: .infinity)
 
@@ -151,9 +165,9 @@ struct HomeView: View {
                     )
                 }
                 hudPill(
-                    symbol: "internaldrive",
-                    text: model.diskSpace.freeText ?? "Reading…",
-                    tint: Palette.mint
+                    symbol: "checkmark.shield",
+                    text: "Nothing moves without review",
+                    tint: Palette.freeAction
                 )
             }
             .frame(maxWidth: .infinity)
@@ -169,7 +183,7 @@ struct HomeView: View {
                 }
             }
         }
-        .padding(Metrics.card)
+        .padding(compact ? 12 : Metrics.card)
         .frame(maxWidth: .infinity)
         .glassSurface(cornerRadius: Metrics.cardRadius, tint: Palette.pool.opacity(0.14), elevation: .raised)
     }
@@ -257,17 +271,26 @@ struct HomeView: View {
             if let disk = model.diskSpace.disk, disk.total > 0 {
                 HStack(spacing: Metrics.inner) {
                     capacityBar(disk: disk, trash: model.diskSpace.trash, reveal: reveal, height: 16, low: model.diskSpace.isLow)
+                    // One shared rule for the used share: 100% only for a disk that is really full, an unknown reading
+                    // is unknown, and the number VoiceOver reads is the number on screen.
+                    let percent = DiskSpaceFormat.usedPercent(disk)
                     VStack(alignment: .trailing, spacing: 0) {
-                        AnimatedPercentText(fraction: disk.usedFraction * reveal)
-                            .font(TypeScale.statValue)
-                            .foregroundStyle(model.diskSpace.isLow ? Palette.warning : Palette.cream)
+                        if let percent {
+                            AnimatedPercentText(percent: Double(percent) * reveal)
+                                .font(TypeScale.statValue)
+                                .foregroundStyle(model.diskSpace.isLow ? Palette.warning : Palette.cream)
+                        } else {
+                            Text("–")
+                                .font(TypeScale.statValue)
+                                .foregroundStyle(Palette.secondary)
+                        }
                         Text("Used")
                             .font(TypeScale.caption)
                             .foregroundStyle(Palette.secondary)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("Storage used")
-                    .accessibilityValue(disk.usedFraction.formatted(.percent.precision(.fractionLength(0)))
+                    .accessibilityValue((percent.map { "\($0) percent" } ?? "not measured")
                                         + (model.diskSpace.isLow ? ", nearly full" : ""))
                 }
                 HStack(spacing: Metrics.section) {
@@ -301,7 +324,7 @@ struct HomeView: View {
 
     // MARK: 2x2 Optical Utility Command Cards
 
-    private var quickActionsRow: some View {
+    private func quickActionsRow(compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: Metrics.compact) {
             Text("Quick Actions")
                 .font(TypeScale.title)
@@ -314,13 +337,13 @@ struct HomeView: View {
                     ],
                     spacing: Metrics.control
                 ) {
-                    quickTile(.cleanup, title: "Clean Junk", subtitle: "Remove temporary files and cache",
+                    quickTile(compact, .cleanup, title: "Clean Junk", subtitle: "Remove temporary files and cache",
                               emblem: .cleanup, tint: Palette.freeAction)
-                    quickTile(.performance, title: "Boost Performance", subtitle: "Free up memory and speed up",
+                    quickTile(compact, .performance, title: "Boost Performance", subtitle: "Run maintenance and check what starts up",
                               emblem: .performance, tint: Palette.turquoise)
-                    quickTile(.protection, title: "Protect Mac", subtitle: "Check for threats and privacy risks",
-                              emblem: .protection, tint: Palette.amber)
-                    quickTile(.applications, title: "Manage Apps", subtitle: "Update, uninstall and remove leftovers",
+                    quickTile(compact, .protection, title: "Privacy & access", subtitle: "Review permissions and background items",
+                              emblem: .protection, tint: Palette.vermilion)
+                    quickTile(compact, .applications, title: "Manage Apps", subtitle: "Update, uninstall and remove leftovers",
                               emblem: .applications, tint: Palette.sunset)
                 }
             }
@@ -328,6 +351,7 @@ struct HomeView: View {
     }
 
     private func quickTile(
+        _ compact: Bool,
         _ module: ModuleID,
         title: String,
         subtitle: String,
@@ -338,17 +362,19 @@ struct HomeView: View {
             Motion.perform(reduceMotion) { model.showModule(module) }
         } label: {
             HStack(alignment: .center, spacing: Metrics.inner) {
-                OpticalUtilityEmblem(kind: emblem, accent: tint, size: 42)
+                OpticalUtilityEmblem(kind: emblem, accent: tint, size: compact ? 30 : 42)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                         .font(TypeScale.bodyStrong)
                         .foregroundStyle(Palette.cream)
                         .lineLimit(1)
-                    Text(subtitle)
-                        .font(TypeScale.caption)
-                        .foregroundStyle(Palette.secondary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if !compact {
+                        Text(subtitle)
+                            .font(TypeScale.caption)
+                            .foregroundStyle(Palette.secondary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
@@ -357,7 +383,7 @@ struct HomeView: View {
                     .accessibilityHidden(true)
             }
             .padding(Metrics.control)
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 74, alignment: .leading)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: compact ? 50 : 74, alignment: .leading)
             .glassSurface(cornerRadius: 20, tint: tint.opacity(0.24), interactive: true, elevation: .rest)
             .cardHover(tint, cornerRadius: 20)
             .pressable(in: RoundedRectangle(cornerRadius: 20, style: .continuous), lift: false)
@@ -382,10 +408,10 @@ struct HomeView: View {
 
     @ViewBuilder
     private var telemetryCards: some View {
-        telemetryCard("System Health", tint: Palette.mint, symbol: "checkmark.circle.fill",
-                      trailing: model.settings.lastSmartCare == nil ? "OK" : "Healthy",
-                      wave: true) {
-            Text(model.settings.lastSmartCare.map { "Last scan · \(Format.date($0))" } ?? "Your Mac is in good condition.")
+        telemetryCard("Latest scan", tint: Palette.mint, symbol: "checkmark.circle.fill",
+                      trailing: model.settings.lastSmartCare.map { Format.date($0) },
+                      wave: false) {
+            Text(model.settings.lastSmartCare.map { "Completed \(Format.date($0)) · review findings" } ?? "Not scanned yet · run a read-only scan")
         } action: {
             model.showModule(.smartCare)
         }
@@ -394,7 +420,7 @@ struct HomeView: View {
                       trailing: lastCleanup.map { Format.bytes($0.bytes) },
                       wave: true) {
             if let lastCleanup {
-                Text("\(Format.date(lastCleanup.date)) · freed")
+                Text("\(Format.date(lastCleanup.date)) · moved to \(TrashWording.name)")
                     .monospacedDigit()
             } else {
                 Text("All \(TrashWording.name) moves keep Undo history")
@@ -532,16 +558,20 @@ struct HomeView: View {
     }
 }
 
+/// The used percent, counted up when the panel appears.
+///
+/// The count-up is decoration: it settles on the shared rule's whole percent (rounded down, so it never claims 100%
+/// before the disk is really full), so the number on screen and the accessibility value always agree.
 private struct AnimatedPercentText: View, Animatable {
-    var fraction: Double
+    var percent: Double
 
     nonisolated var animatableData: Double {
-        get { fraction }
-        set { fraction = newValue }
+        get { percent }
+        set { percent = newValue }
     }
 
     var body: some View {
-        Text(min(max(0, fraction), 1), format: .percent.precision(.fractionLength(0)))
+        Text("\(Int(max(0, percent).rounded(.down)))%")
             .monospacedDigit()
     }
 }

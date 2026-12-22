@@ -64,6 +64,17 @@ struct ReviewView: View {
 
     private var bottomBar: some View {
         let count = flow.selection.count
+        let movableCount = flow.selectedMovableCount
+        let movableBytes = flow.selectedMovableSize
+        let heldCount = flow.readiness.heldCount
+        let summary: String = if count == 0 {
+            "Nothing selected"
+        } else if movableCount == 0 {
+            "\(Format.items(count)) selected · nothing can move as is"
+        } else {
+            "\(Format.items(movableCount)) ready · \(Format.bytes(movableBytes))"
+                + (heldCount > 0 ? " · \(Format.items(heldCount)) held" : "")
+        }
         return GlassGroup(spacing: Metrics.gap) {
             HStack(spacing: Metrics.inset) {
                 HStack(spacing: Metrics.inner) {
@@ -72,12 +83,13 @@ struct ReviewView: View {
                         .foregroundStyle(count == 0 ? Palette.tertiary : Palette.amber)
                         .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
                         .accessibilityHidden(true)
-                    Text(count == 0 ? "Nothing selected" : "\(Format.items(count)) selected · \(Format.bytes(flow.selectedSize))")
+                    Text(summary)
                         .font(TypeScale.bodyStrong)
                         .monospacedDigit()
-                        .rollingNumber(Double(flow.selectedSize))
+                        .rollingNumber(Double(movableBytes))
                         .accessibilityLabel("Selection")
-                        .accessibilityValue(count == 0 ? "Nothing selected" : "\(Format.items(count)), \(Format.bytes(flow.selectedSize))")
+                        .accessibilityValue(count == 0 ? "Nothing selected"
+                                             : "\(Format.items(count)) selected, \(Format.items(movableCount)) ready to move, \(Format.bytes(movableBytes))")
                     Spacer(minLength: 8)
                     Label("Goes to the \(TrashWording.name), with Undo", systemImage: "arrow.uturn.backward")
                         .font(TypeScale.caption)
@@ -86,13 +98,16 @@ struct ReviewView: View {
                 }
                 .padding(.leading, Metrics.section)
                 .padding(.trailing, Metrics.gap)
-                .frame(height: 40)
+                .frame(height: 44)
                 .glassCapsule()
-                Button("Move to \(TrashWording.name)…") { flow.requestTrash(flow.selectedItems) }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .frame(height: 40)
-                    .disabled(count == 0)
-                    .accessibilityHint(count == 0 ? "Select items first" : "Asks for confirmation before moving anything")
+                Button(movableCount > 0 ? "Move to \(TrashWording.name)…" : "Review Move…") {
+                    flow.requestTrash(flow.selectedItems)
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .frame(minHeight: 44)
+                .disabled(count == 0)
+                .accessibilityHint(count == 0 ? "Select items first"
+                                     : "Asks for confirmation before moving anything. Items that cannot move are listed with reasons.")
             }
         }
         .accessibilityElement(children: .contain)

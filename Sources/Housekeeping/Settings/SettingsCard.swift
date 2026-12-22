@@ -111,3 +111,22 @@ struct SettingsLabel: View {
         }
     }
 }
+
+/// Keep the selected section and its controls in the same window viewport.
+struct SettingsPages<Content: View>: View {
+    let pages: [String]
+    @ViewBuilder let content: (String) -> Content
+    @State private var selection: String?
+
+    var body: some View {
+        let current = selection ?? pages[0]
+        VStack(spacing: Metrics.gap) {
+            Picker("Settings section", selection: Binding(get: { current }, set: { selection = $0 })) {
+                ForEach(pages, id: \.self) { page in Text(page).tag(page) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            content(current)
+        }
+    }
+}

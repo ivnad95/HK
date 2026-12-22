@@ -39,6 +39,8 @@ struct ActingView: View {
 struct SummaryView: View {
     @Environment(AppModel.self) private var model
     let flow: ModuleFlow
+    /// Optional feature-specific re-measurement or follow-up shown after a successful move.
+    var extra: AnyView? = nil
     @Environment(\.reduceMotionEffective) private var reduceMotion
 
     var body: some View {
@@ -57,9 +59,15 @@ struct SummaryView: View {
 
     @ViewBuilder private func moved(_ outcome: TrashOutcome) -> some View {
         let succeeded = !outcome.moved.isEmpty
-        ViewThatFits(in: .vertical) {
-            receiptDetails(outcome)
+        if extra != nil {
+            // Space Plan's recheck panel arrives after the first layout pass; a fixed ViewThatFits
+            // choice made before it appears would clip the fresh measurements.
             ScrollView { receiptDetails(outcome) }
+        } else {
+            ViewThatFits(in: .vertical) {
+                receiptDetails(outcome)
+                ScrollView { receiptDetails(outcome) }
+            }
         }
         GlassGroup(spacing: Metrics.control) {
             HStack(spacing: Metrics.control) {
@@ -138,6 +146,9 @@ struct SummaryView: View {
                     .padding(.top, Metrics.gap)
             }
             failures(outcome.failures, verb: "moved")
+            if let extra {
+                extra.padding(.top, Metrics.gap)
+            }
         }
     }
 

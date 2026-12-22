@@ -8,17 +8,22 @@ struct CompanionStartupDiskCard: View {
 
     var body: some View {
         let disk = space.disk
-        let used = Int(((disk?.usedFraction ?? 0) * 100).rounded())
+        // The shared rule: 100% only for a disk that is really full, and an unknown reading is unknown rather
+        // than 0% (this card used to round a disk with free space up to "100 % used").
+        let used = DiskSpaceFormat.usedPercent(disk)
         CompanionCard {
             CompanionCardHeader(symbol: "internaldrive", tint: CompanionTint.disk, title: disk?.name ?? "Startup disk",
                                 subtitle: disk.map { "\(DiskSpaceFormat.bytes($0.available)) free of \(DiskSpaceFormat.bytes($0.total))" }
                                     ?? "Reading…",
                                 working: disk == nil) {
-                if disk != nil { CompanionBadge(text: "\(used) % used", tint: CompanionInk.secondary) }
+                if disk != nil {
+                    CompanionBadge(text: "\(DiskSpaceFormat.usedPercentText(disk)) used", tint: CompanionInk.secondary)
+                }
             }
             if let disk {
-                CompositionBar(parts: [.init(id: "used", fraction: disk.usedFraction, color: CompanionTint.disk)])
-                    .accessibilityLabel("\(used) percent used")
+                CompositionBar(parts: [.init(id: "used", fraction: DiskSpaceFormat.usedRingFraction(disk),
+                                              color: CompanionTint.disk)])
+                    .accessibilityLabel(used.map { "\($0) percent used" } ?? "used share not measured")
             }
         }
     }

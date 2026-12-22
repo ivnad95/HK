@@ -70,15 +70,16 @@ struct ProDownloadLinkTests {
         #expect(ProDownloadLink.from(infoDictionary: ["HKProPurchaseURL": "https://example.com/"]) == nil)
     }
 
-    @Test func onlyPlainHTTPSIsAccepted() {
-        for bad in ["http://example.com/Pro.dmg", "file:///tmp/Pro.dmg", "https://user:pw@example.com/", "not a url"] {
+    @Test func onlyPlainHTTPSOnTheReviewedHostIsAccepted() {
+        for bad in ["http://housekeeper-mac.pages.dev/Pro.dmg", "file:///tmp/Pro.dmg", "https://user:pw@example.com/",
+                    "https://example.com/pro", "https://housekeeper-mac.pages.dev:8443/Pro.dmg", "not a url"] {
             #expect(ProDownloadLink.from(infoDictionary: ["HKProDownloadURL": bad]) == nil, "\(bad)")
         }
     }
 
     @Test func tagsTheSourceAndVersion() throws {
         let url = try #require(ProDownloadLink.from(infoDictionary: [
-            "HKProDownloadURL": "https://example.com/pro", "CFBundleShortVersionString": "0.3.1",
+            "HKProDownloadURL": "https://housekeeper-mac.pages.dev/pro", "CFBundleShortVersionString": "0.3.1",
         ]))
         let parts = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
         #expect(parts.queryItems == [URLQueryItem(name: "src", value: "free"), URLQueryItem(name: "v", value: "0.3.1")])

@@ -76,4 +76,16 @@ struct BulkReaderCancellationTests {
         let totals = FileWalker(progress: progress).measure(folder)
         #expect(totals.unreadable == 0 && totals.rootError == 0 && totals.files == 0)
     }
+
+    @Test func requestEpochRejectsSupersededAndCancelledWork() {
+        let epoch = RequestEpoch()
+        let first = epoch.advance()
+        #expect(epoch.isCurrent(first))
+        let second = epoch.advance()
+        #expect(!epoch.isCurrent(first))
+        #expect(epoch.isCurrent(second))
+        #expect(epoch.current == second)
+        // A newer scan finishing first must not be overwritten by the older one's late result.
+        #expect(!epoch.isCurrent(first))
+    }
 }

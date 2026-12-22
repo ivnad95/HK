@@ -16,7 +16,7 @@ public enum TrashBlock: Sendable, Equatable {
     public var reason: String {
         switch self {
         case .gone: "It's no longer there."
-        case .locked: "It's locked. Unlock it in Finder's Get Info window, then try again."
+        case .locked: "It's locked. Use Unlock and move, or unlock it in Finder's Get Info window, then try again."
         case .protectedByMacOS: "macOS protects it, so it can't be moved."
         case .needsAdministrator(let helperCanHelp):
             helperCanHelp ? "It belongs to the system. Turn on HouseKeeper's helper in Settings to move it."
@@ -30,41 +30,73 @@ public enum TrashBlock: Sendable, Equatable {
 extension TrashService {
     /// Read-only: what would stop this item from moving, or nil if it should move. Cheap (no folder walk), so the
     /// confirm sheet can run it for every item; `moveToTrash` still checks everything again when it acts.
-    public func blocker(for url: URL, within allowedRoot: URL, module: ModuleID) -> TrashBlock? {
+    public func blocker(for url: URL, within allowedRoot: URL, module: ModuleID,
+                        unlockingLocked: Bool = false) -> TrashBlock? {
         let location: URL
         do { location = try pathGuard.validate(url, within: allowedRoot, checkDescendants: false) } catch {
             if case .notFound = error { return .gone }
             return .guarded(error.description)
         }
-        if let block = Self.flagBlock(location.path) { return block }
+        if let block = Self.flagBlock(location.path, unlockingLocked: unlockingLocked) { return block }
         let helperMayMove = Self.helperModules.contains(module)
             && HelperAllowList.root(for: allowedRoot.path, roots: pathGuard.roots) != nil
             && HelperAllowList.needsPrivilege(location.path)
         if helperMayMove { return helper.current == nil ? .needsAdministrator(helperCanHelp: true) : nil }
-        return Self.cannotMove(location.path) ? .needsAdministrator(helperCanHelp: false) : nil
+        return Self.cannotMove(location.path, ignoringUserLocks: unlockingLocked) ? .needsAdministrator(helperCanHelp: false) : nil
     }
 
-    /// Flags that make a move fail: on the item, or on its folder.
-    static func flagBlock(_ path: String) -> TrashBlock? {
+    /// Flags that make a move fail: on the item, or on its folder. With `unlockingLocked`, the user-settable lock
+    /// flags are ignored (the move clears them itself first); system-level immutable flags still block.
+    static func flagBlock(_ path: String, unlockingLocked: Bool = false) -> TrashBlock? {
         var info = stat()
         guard lstat(path, &info) == 0 else { return errno == ENOENT ? .gone : nil }
-        let locks = UInt32(UF_IMMUTABLE | SF_IMMUTABLE | UF_APPEND | SF_APPEND)
+        let userLocks = UInt32(UF_IMMUTABLE | UF_APPEND)
+        let systemLocks = UInt32(SF_IMMUTABLE | SF_APPEND)
+        let locks = userLocks | systemLocks
         if info.st_flags & UInt32(SF_RESTRICTED | SF_NOUNLINK) != 0 { return .protectedByMacOS }
-        if info.st_flags & locks != 0 { return .locked }
+        if info.st_flags & locks != 0 {
+            // Only locks this account can clear itself are ignored: an item owned by someone else keeps .locked.
+            if !(unlockingLocked && info.st_flags & systemLocks == 0 && info.st_uid == getuid()) { return .locked }
+        }
         var parent = stat()
-        if stat((path as NSString).deletingLastPathComponent, &parent) == 0, parent.st_flags & locks != 0 { return .locked }
+        if stat((path as NSString).deletingLastPathComponent, &parent) == 0, parent.st_flags & locks != 0 {
+            if !(unlockingLocked && parent.st_flags & systemLocks == 0 && parent.st_uid == getuid()) { return .locked }
+        }
         return nil
     }
 
     /// Certain failures only: the folder isn't writable; a folder can't be moved without write access to itself (its
     /// ".." entry changes); or the folder is sticky and someone else owns both it and the item.
-    static func cannotMove(_ path: String) -> Bool {
+    /// With `ignoringUserLocks`, the access checks use the mode bits instead, because the lock flags a forced move
+    /// clears first make `access` fail.
+    static func cannotMove(_ path: String, ignoringUserLocks: Bool = false) -> Bool {
         var info = stat(), parentInfo = stat()
         let parent = (path as NSString).deletingLastPathComponent
         guard lstat(path, &info) == 0, stat(parent, &parentInfo) == 0 else { return false }
-        if access(parent, W_OK) != 0 { return true }
-        if (info.st_mode & S_IFMT) == S_IFDIR, access(path, W_OK) != 0 { return true }
+        if ignoringUserLocks {
+            if !Self.modeAllowsWrite(parentInfo) { return true }
+            if (info.st_mode & S_IFMT) == S_IFDIR, !Self.modeAllowsWrite(info) { return true }
+        } else {
+            if access(parent, W_OK) != 0 { return true }
+            if (info.st_mode & S_IFMT) == S_IFDIR, access(path, W_OK) != 0 { return true }
+        }
         return parentInfo.st_mode & S_ISVTX != 0 && info.st_uid != getuid() && parentInfo.st_uid != getuid()
+    }
+
+    /// Whether this account's write permission would pass with the mode bits alone (lock flags ignored).
+    static func modeAllowsWrite(_ info: stat) -> Bool {
+        let uid = getuid()
+        if uid == 0 { return true }
+        if info.st_uid == uid { return info.st_mode & S_IWUSR != 0 }
+        let groupCount = getgroups(0, nil)
+        if info.st_gid == getgid() { return info.st_mode & S_IWGRP != 0 }
+        if groupCount > 0 {
+            var groups = [gid_t](repeating: 0, count: Int(groupCount))
+            if getgroups(Int32(groupCount), &groups) > 0, groups.contains(info.st_gid) {
+                return info.st_mode & S_IWGRP != 0
+            }
+        }
+        return info.st_mode & S_IWOTH != 0
     }
 
     /// Plain words for a failed `trashItem`, when the pre-check saw nothing.

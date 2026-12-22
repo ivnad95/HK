@@ -7,7 +7,10 @@ import SwiftUI
 /// The map is the landscape tile view (`StorageAtlasLandscapeView`), rendering sculpted smoked-teal optical glass plateaus.
 struct SpaceMapScreen: View {
     @Bindable var model: SpaceLensModel
+    @Environment(AppModel.self) private var app
     @State private var confirmRestart: RestartKind?
+    @State private var mapMode: LensMapMode = .allFiles
+    @State private var candidates = LensCandidateIndex.empty
 
     enum RestartKind: Identifiable {
         case rescan, newScan
@@ -28,12 +31,13 @@ struct SpaceMapScreen: View {
                         .padding(.horizontal, Metrics.inner)
                         .padding(.bottom, Metrics.inner)
                 }
+                modeBar
                 GeometryReader { geometry in
                     HStack(spacing: Metrics.inner) {
-                        StorageAtlasLandscapeView(model: model, tree: tree)
+                        StorageAtlasLandscapeView(model: model, tree: tree, mode: mapMode, candidates: candidates)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                         VStack(spacing: Metrics.tight) {
-                            LensListView(model: model, tree: tree)
+                            LensListView(model: model, tree: tree, mode: mapMode, candidates: candidates)
                                 .frame(minHeight: 0, maxHeight: .infinity)
                             inspectorActions(tree)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -48,6 +52,14 @@ struct SpaceMapScreen: View {
                     .padding(.top, Metrics.inner)
                     .padding(.bottom, Metrics.inner)
             }
+            .task(id: candidateKey) {
+                let paths = app.flow(.smartCare)?.result?.allItems.map { $0.url.path } ?? []
+                candidates = LensCandidateIndex(paths: paths)
+            }
+            .onChange(of: mapMode) { _, _ in
+                // Hidden items must not stay selected: the summary always matches what is visible.
+                model.selection.removeAll()
+            }
             .confirmationDialog(confirmRestart == .rescan ? "Scan again?" : "Start a new scan?",
                                 isPresented: Binding(get: { confirmRestart != nil }, set: { if !$0 { confirmRestart = nil } }),
                                 presenting: confirmRestart) { kind in
@@ -59,6 +71,40 @@ struct SpaceMapScreen: View {
                 Text("The current map and your selection will be discarded. Nothing on disk changes.")
             }
         }
+    }
+
+    private var candidateKey: String {
+        let result = app.flow(.smartCare)?.result
+        return "\(result?.finishedAt.timeIntervalSinceReferenceDate ?? 0)-\(result?.allItems.count ?? 0)"
+    }
+
+    /// Explicit mode switch: the full map, or only items found by the latest Reclaim scan.
+    private var modeBar: some View {
+        let candidateCount = app.flow(.smartCare)?.result?.allItems.count ?? 0
+        return HStack(spacing: Metrics.compact) {
+            Picker("Map and list show", selection: $mapMode) {
+                ForEach(LensMapMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 290)
+            .accessibilityLabel("Map and list show")
+            if mapMode == .cleanupCandidates {
+                Text(candidateCount == 0
+                     ? "No Reclaim scan yet. Run a scan in Reclaim to mark cleanup candidates here."
+                     : "\(Format.items(candidateCount)) from your last Reclaim scan, shown where they sit in this folder.")
+                    .font(TypeScale.caption).foregroundStyle(Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Layout stays in name order; sizes and selection stay live.")
+                    .font(TypeScale.caption).foregroundStyle(Palette.tertiary)
+            }
+            Spacer(minLength: Metrics.compact)
+        }
+        .padding(.horizontal, Metrics.inner)
+        .padding(.bottom, Metrics.tight)
     }
 
     /// The folder's size as the hero (it rolls as you move), its file count and scan notes, the one status chip,
@@ -241,6 +287,8 @@ struct LensQuietButtonStyle: ButtonStyle {
 private struct StorageAtlasLandscapeView: View {
     @Bindable var model: SpaceLensModel
     let tree: SpaceTree
+    var mode: LensMapMode = .allFiles
+    var candidates: LensCandidateIndex = .empty
 
     /// HouseKeeper dark-glass terrain accent palette: teal, glacier cyan, warm amber sand, mint, and slate teal.
     private static let tints: [Color] = [
@@ -251,14 +299,24 @@ private struct StorageAtlasLandscapeView: View {
         Color(hex: 0x569DAA),
     ]
 
-    private static func tint(for name: String, fallbackIndex: Int) -> Color {
+    /// A stable fallback tint per name, independent of ordering or launch, so tiles keep their
+    /// colour when sizes change or neighbours appear.
+    private static func stableIndex(for name: String) -> Int {
+        var hash = 0
+        for scalar in name.lowercased().unicodeScalars {
+            hash = (hash &* 31 &+ Int(scalar.value)) & 0x7fff_ffff
+        }
+        return tints.isEmpty ? 0 : hash % tints.count
+    }
+
+    private static func tint(for name: String) -> Color {
         switch name.lowercased() {
         case "applications": Palette.turquoise
         case "photos & videos", "photos", "pictures", "movies", "documents": Palette.amber
         case "system", "downloads", "desktop": Palette.mint
         case "users": Palette.pool
         case "other": Color(hex: 0x569DAA)
-        default: tints[fallbackIndex % tints.count]
+        default: tints[stableIndex(for: name)]
         }
     }
 
@@ -281,9 +339,12 @@ private struct StorageAtlasLandscapeView: View {
     var body: some View {
         let isOpaque = opaque || GlassSupport.forceOpaque
         let isHighContrast = contrast == .increased || GlassSupport.forceHighContrast
-        let children = tree.children(of: model.current)
-            .filter { $0.size > 0 }
-            .sorted { $0.size > $1.size }
+        let allChildren = tree.children(of: model.current).filter { $0.size > 0 }
+        let filtered = mode == .cleanupCandidates
+            ? allChildren.filter { candidates.contains(under: tree.url(of: $0.id).path) }
+            : allChildren
+        // Name order keeps geometry stable when a size moves a little; the list still sorts by choice.
+        let children = filtered.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         let totalBytes = max(Int64(1), children.reduce(Int64(0)) { $0 + $1.size })
 
         GeometryReader { geo in
@@ -294,13 +355,25 @@ private struct StorageAtlasLandscapeView: View {
                     .allowsHitTesting(false)
             }
             if children.isEmpty {
-                ModuleEmptyState(
-                    symbol: "square.grid.2x2",
-                    tint: LensColors.accent,
-                    title: "Empty folder",
-                    message: "No sized items to display in this folder."
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if mode == .cleanupCandidates {
+                    ModuleEmptyState(
+                        symbol: "line.3.horizontal.decrease.circle",
+                        tint: LensColors.accent,
+                        title: candidates.isEmpty ? "No cleanup candidates yet" : "No cleanup candidates here",
+                        message: candidates.isEmpty
+                            ? "Run a scan in Reclaim (Smart Care) first. The map then marks items from that scan when you choose Cleanup candidates."
+                            : "None of the items in this folder were marked by your last Reclaim scan. Switch to All files to see everything."
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ModuleEmptyState(
+                        symbol: "square.grid.2x2",
+                        tint: LensColors.accent,
+                        title: "Empty folder",
+                        message: "No sized items to display in this folder."
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             } else {
                 let inset: CGFloat = 10
                 let fullRect = CGRect(origin: .zero, size: geo.size).insetBy(dx: inset, dy: inset)
@@ -324,7 +397,9 @@ private struct StorageAtlasLandscapeView: View {
                     }
                     .frame(width: geo.size.width, height: hasHiddenSmaller ? max(80, geo.size.height - 24) : geo.size.height, alignment: .topLeading)
                     if hasHiddenSmaller {
-                        Text("Smaller items are available in the list")
+                        let hidden = children.filter { child in !tiles.contains(where: { $0.node.id == child.id }) }
+                        let hiddenBytes = hidden.reduce(Int64(0)) { $0 + max(0, $1.size) }
+                        Text("\(Format.items(hidden.count)) too small for the map (\(Format.bytes(hiddenBytes))) are in the list")
                             .font(TypeScale.caption)
                             .foregroundStyle(Palette.secondary)
                             .padding(.horizontal, 12)
@@ -584,15 +659,15 @@ private struct StorageAtlasLandscapeView: View {
 
     private static func layout(nodes: [SpaceNode], totalBytes: Int64, in rect: CGRect) -> [Tile] {
         var result: [Tile] = []
-        split(nodes: nodes[...], totalBytes: totalBytes, colorOffset: 0, in: rect, into: &result)
+        split(nodes: nodes[...], totalBytes: totalBytes, in: rect, into: &result)
         return result
     }
 
-    private static func split(nodes: ArraySlice<SpaceNode>, totalBytes: Int64, colorOffset: Int, in rect: CGRect, into result: inout [Tile]) {
+    private static func split(nodes: ArraySlice<SpaceNode>, totalBytes: Int64, in rect: CGRect, into result: inout [Tile]) {
         guard !nodes.isEmpty, rect.width > 1, rect.height > 1 else { return }
         if nodes.count == 1, let only = nodes.first {
             let share = Double(only.size) / Double(max(Int64(1), totalBytes))
-            result.append(Tile(node: only, rect: rect, tint: tint(for: only.displayName, fallbackIndex: colorOffset), share: share))
+            result.append(Tile(node: only, rect: rect, tint: tint(for: only.displayName), share: share))
             return
         }
 
@@ -629,8 +704,8 @@ private struct StorageAtlasLandscapeView: View {
             r2 = CGRect(x: rect.minX, y: rect.minY + h1, width: rect.width, height: rect.height - h1)
         }
 
-        split(nodes: firstSlice, totalBytes: totalBytes, colorOffset: colorOffset, in: r1, into: &result)
-        split(nodes: secondSlice, totalBytes: totalBytes, colorOffset: colorOffset + firstSlice.count, in: r2, into: &result)
+        split(nodes: firstSlice, totalBytes: totalBytes, in: r1, into: &result)
+        split(nodes: secondSlice, totalBytes: totalBytes, in: r2, into: &result)
     }
 }
 
