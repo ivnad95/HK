@@ -63,9 +63,14 @@ private struct GatedRollingNumber: ViewModifier {
 
     func body(content: Content) -> some View {
         let shouldRoll = nextShouldRoll()
+        // A soft fade, not a digit roll. `.numericText` morphs every digit of every live figure, and that morph is
+        // expensive: measured inside the app, the panel spent ~290 ms of CPU per 1.5 s tick on the morphs — more
+        // than the sampling and the rest of the rendering put together (the same measurement put the whole tick at
+        // ~360 ms with the morph and ~70 ms with the fade). The fade keeps the "this number just changed" cue for a
+        // fraction of the work, and the gate below still decides when a change is worth showing.
         content
-            .contentTransition(shouldRoll ? .numericText(value: value) : .identity)
-            .animation(shouldRoll ? .snappy : nil, value: gate.trigger)
+            .contentTransition(shouldRoll ? .opacity : .identity)
+            .animation(shouldRoll ? .easeOut(duration: 0.18) : nil, value: gate.trigger)
     }
 
     private func nextShouldRoll() -> Bool {

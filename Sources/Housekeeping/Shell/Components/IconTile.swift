@@ -124,11 +124,13 @@ struct OpticalRing<Content: View>: View {
     }
 }
 
-/// Selected bytes out of measured bytes, not an invented scan percentage.
+/// Selected bytes out of measured bytes, not an invented scan percentage. `selected` is what can move as it is
+/// (selected minus `held`, the selected items the pre-check says won't move as they are).
 struct OpticalResultSummary: View {
     let total: Int64
     let selected: Int64
     let accent: Color
+    var held: Int64 = 0
 
     var body: some View {
         let ratio = total > 0 ? min(1, max(0, Double(selected) / Double(total))) : 0
@@ -144,13 +146,13 @@ struct OpticalResultSummary: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.72)
                         .foregroundStyle(Palette.cream)
-                    Text("Selected for cleanup")
+                    Text("Ready to clean now")
                         .font(TypeScale.caption)
                         .foregroundStyle(Palette.secondary)
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Selected for cleanup")
+            .accessibilityLabel("Ready to clean now")
             .accessibilityValue(Format.bytes(selected))
 
             // Horizontal smoked-teal optical proportion meter (replaces circular ring cliché)
@@ -177,11 +179,18 @@ struct OpticalResultSummary: View {
                 HStack(spacing: Metrics.control) {
                     metric("Found", bytes: total, symbol: "internaldrive", tint: Palette.auroraWarm)
                     Divider().frame(height: 30)
-                    metric("Selected", bytes: selected, symbol: "checkmark.circle", tint: accent)
+                    metric("Can move", bytes: selected, symbol: "checkmark.circle", tint: accent)
+                    if held > 0 {
+                        Divider().frame(height: 30)
+                        metric("Won't move as is", bytes: held, symbol: "lock", tint: Palette.warning, width: 104)
+                    }
                 }
                 VStack(alignment: .leading, spacing: Metrics.control) {
                     metric("Found", bytes: total, symbol: "internaldrive", tint: Palette.auroraWarm)
-                    metric("Selected", bytes: selected, symbol: "checkmark.circle", tint: accent)
+                    metric("Can move", bytes: selected, symbol: "checkmark.circle", tint: accent)
+                    if held > 0 {
+                        metric("Won't move as is", bytes: held, symbol: "lock", tint: Palette.warning)
+                    }
                 }
             }
         }
@@ -190,7 +199,7 @@ struct OpticalResultSummary: View {
         .glassSurface(cornerRadius: Metrics.cardRadius, tint: accent.opacity(0.14), elevation: .raised)
     }
 
-    private func metric(_ title: String, bytes: Int64, symbol: String, tint: Color) -> some View {
+    private func metric(_ title: String, bytes: Int64, symbol: String, tint: Color, width: CGFloat? = nil) -> some View {
         HStack(spacing: Metrics.inset) {
             IconTile(symbol: symbol, accent: tint, size: 32, prominent: true)
                 .accessibilityHidden(true)
@@ -200,6 +209,7 @@ struct OpticalResultSummary: View {
             }
             .fixedSize(horizontal: true, vertical: false)
         }
+        .frame(minWidth: width, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }

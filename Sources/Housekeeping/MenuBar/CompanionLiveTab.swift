@@ -52,7 +52,7 @@ struct CompanionTabBar: View {
         .overlay(Capsule().strokeBorder(Palette.cream.opacity(0.08), lineWidth: 1))
     }
 
-    /// The selected tab's capsule before macOS 26: the amber wash sliding by matched geometry (on 26 the label
+    /// The selected tab's capsule before macOS 26: the accent wash sliding by matched geometry (on 26 the label
     /// itself is glass, see `tabGlass`).
     private var highlight: some View {
         Capsule().fill(selectionTint.opacity(0.2))
@@ -251,10 +251,12 @@ private struct VitalTile: View {
         case .disk:
             let disk = space.disk
             let free = disk.map { Format.bytes(Int64($0.available)) } ?? "–"
-            let used = disk.map { Int(($0.usedFraction * 100).rounded()) } ?? 0
+            // The shared rule, so this tile and the disk card never disagree about the used share.
+            let used = DiskSpaceFormat.usedPercent(disk)
+            let detail = disk.map { "free of \(DiskSpaceFormat.bytes($0.total)) · \(DiskSpaceFormat.usedPercentText(disk)) used" } ?? "free"
+            let spoken = used.map { "\(free) free, \($0) percent used" } ?? "\(free) free, the used share is unknown"
             return Content(symbol: "internaldrive", title: "Disk", value: free, tint: CompanionTint.disk,
-                           detail: disk.map { "free of \(DiskSpaceFormat.bytes($0.total)) · \(used) % used" } ?? "free",
-                           fraction: disk?.usedFraction, spoken: "\(free) free, \(used) percent used")
+                           detail: detail, fraction: DiskSpaceFormat.usedRingFraction(disk), spoken: spoken)
         }
     }
 

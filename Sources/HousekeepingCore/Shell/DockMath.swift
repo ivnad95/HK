@@ -7,8 +7,8 @@ public enum DockMath {
     /// Returns the Gaussian scale factor in `1.0...maxScale` for an item at horizontal distance `dx` from the pointer.
     public static func magnification(
         distance dx: CGFloat,
-        sigma: CGFloat = 68,
-        maxScale: CGFloat = 1.52
+        sigma: CGFloat = 78,
+        maxScale: CGFloat = 1.38
     ) -> CGFloat {
         guard sigma > 0, maxScale > 1 else { return 1 }
         let normalized = dx / sigma
@@ -17,7 +17,7 @@ public enum DockMath {
     }
 
     /// Computes vertical lift (in points, negative moves up) proportional to the current magnification weight.
-    public static func lift(scale: CGFloat, maxScale: CGFloat = 1.52, maxLift: CGFloat = 11) -> CGFloat {
+    public static func lift(scale: CGFloat, maxScale: CGFloat = 1.38, maxLift: CGFloat = 10) -> CGFloat {
         guard maxScale > 1 else { return 0 }
         let weight = max(0, min(1, (scale - 1) / (maxScale - 1)))
         return -maxLift * weight
@@ -29,8 +29,8 @@ public enum DockMath {
         baseSize: CGFloat,
         spacing: CGFloat,
         pointerX: CGFloat?,
-        sigma: CGFloat = 68,
-        maxScale: CGFloat = 1.52
+        sigma: CGFloat = 78,
+        maxScale: CGFloat = 1.38
     ) -> (scales: [CGFloat], totalWidth: CGFloat) {
         guard count > 0 else { return ([], 0) }
         let step = baseSize + spacing

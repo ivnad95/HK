@@ -113,6 +113,7 @@ final class HelperModel {
 
     private enum RegistrationState { case missing(String), registered(HelperRegistration), unknown }
 
+#if !APP_STORE
     nonisolated private static func service(_ identity: HelperIdentity) -> SMAppService { SMAppService.daemon(plistName: identity.plistName) }
 
     nonisolated static func registration(_ identity: HelperIdentity) -> HelperRegistration? {
@@ -123,6 +124,9 @@ final class HelperModel {
         @unknown default: nil
         }
     }
+#else
+    nonisolated static func registration(_ identity: HelperIdentity) -> HelperRegistration? { .notRegistered }
+#endif
 
     /// What's wrong with this bundle's helper or launchd plist, read once per launch (M26: the bundle doesn't change
     /// while the app runs). Nil = not read yet; `.some(nil)` = the bundle is fine.
@@ -209,12 +213,16 @@ final class HelperModel {
     }
 
     nonisolated static func unregister(_ identity: HelperIdentity) async -> String? {
+#if !APP_STORE
         do {
             try await service(identity).unregister()
             return nil
         } catch {
             return error.localizedDescription
         }
+#else
+        nil
+#endif
     }
 
     // MARK: Checks
@@ -335,6 +343,7 @@ final class HelperModel {
 
     private func register(after action: String?) async {
         problem = nil
+#if !APP_STORE
         do {
             try Self.service(identity).register()
             log.notice("helper registered on user click\(action.map { " (\($0))" } ?? "", privacy: .public)")
@@ -344,6 +353,7 @@ final class HelperModel {
             use(registeredStatus() ?? .notResponding(error.localizedDescription))
             return
         }
+#endif
         await checkAfterRegister()
     }
 
@@ -385,7 +395,11 @@ final class HelperModel {
         }
     }
 
-    func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
+    func openLoginItems() {
+#if !APP_STORE
+        SMAppService.openSystemSettingsLoginItems()
+#endif
+    }
 
 #if HOUSEKEEPER_DEV
     // MARK: Screenshots (development builds only)

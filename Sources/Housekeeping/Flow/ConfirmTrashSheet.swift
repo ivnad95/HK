@@ -9,17 +9,24 @@ struct ConfirmTrashSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        // A folder and something inside it are one item here, the way the move folds them, so the count and size
+        // promised are what the move really covers.
+        let folded = ScanItemFolding.outermost(items)
+        let foldedIDs = Set(folded.map(\.id))
+        let blocked = (flow.pendingCheck?.blocked ?? []).filter { foldedIDs.contains($0.item.id) }
+        let working = (flow.pendingCheck?.working ?? []).filter { foldedIDs.contains($0.item.id) }
+        let locked = blocked.filter { $0.block == .locked }
         // Items the pre-check says won't move (blocked, or in a project being worked on) stay out of the headline, so
         // the number promised is the number that can move. They're still listed below with the reason.
-        let wontMove = Set((flow.pendingCheck?.blocked.map(\.item.id) ?? []) + (flow.pendingCheck?.working.map(\.item.id) ?? []))
-        let movable = items.filter { !wontMove.contains($0.id) }
+        let wontMove = Set(blocked.map(\.item.id) + working.map(\.item.id))
+        let movable = folded.filter { !wontMove.contains($0.id) }
         let total = movable.reduce(Int64(0)) { $0 + $1.allocatedSize }
-        let heldBytes = items.reduce(Int64(0)) { $0 + $1.allocatedSize } - total
+        let heldBytes = folded.reduce(Int64(0)) { $0 + $1.allocatedSize } - total
         VStack(alignment: .leading, spacing: Metrics.header) {
             HStack(spacing: Metrics.gap) {
                 IconTile(symbol: "trash", accent: Palette.amber, size: 48, prominent: true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Move \(Format.items(movable.count)) to the \(TrashWording.name)?")
+                    Text(movable.isEmpty ? "Nothing can move as is" : "Move \(Format.items(movable.count)) to the \(TrashWording.name)?")
                         .font(TypeScale.title)
                         .accessibilityAddTraits(.isHeader)
                     Text(wontMove.isEmpty ? Format.bytes(total)
@@ -30,12 +37,39 @@ struct ConfirmTrashSheet: View {
                 }
             }
             .staggeredAppear(0)
-            CategoryBreakdown(flow: flow, items: items)
+            CategoryBreakdown(flow: flow, items: folded)
                 .staggeredAppear(1)
             if let check = flow.pendingCheck {
                 if !check.openApps.isEmpty { OpenAppsNote(flow: flow, apps: check.openApps) }
-                if !check.working.isEmpty { WorkingNote(working: check.working) }
-                if !check.blocked.isEmpty { SkippedList(blocked: check.blocked) }
+                if !working.isEmpty { WorkingNote(working: working) }
+                if !locked.isEmpty {
+                    HStack(alignment: .top, spacing: Metrics.inner) {
+                        Image(systemName: "lock.open")
+                            .font(TypeScale.columnTitle.weight(.regular))
+                            .foregroundStyle(Palette.warning)
+                            .frame(width: 22)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: Metrics.pair) {
+                            Text(locked.count == 1 ? "1 item is locked" : "\(locked.count) items are locked")
+                                .font(TypeScale.body.weight(.semibold))
+                            Text("Unlocking clears the lock on \(locked.count == 1 ? "it" : "them") and moves \(locked.count == 1 ? "it" : "them") with everything else.")
+                                .font(TypeScale.caption)
+                                .foregroundStyle(Palette.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 8)
+                        Button(locked.count == 1 ? "Unlock and Move" : "Unlock All and Move") {
+                            Haptic.beat()
+                            flow.requestTrash(items, unlockLocked: true)
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .accessibilityHint("Clears the lock on \(locked.count == 1 ? "this item" : "these items") and moves \(locked.count == 1 ? "it" : "them") to the \(TrashWording.name)")
+                    }
+                    .padding(Metrics.inner)
+                    .background(RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous).fill(Palette.warning.opacity(0.1)))
+                    .accessibilityElement(children: .contain)
+                }
+                if !blocked.isEmpty { SkippedList(blocked: blocked) }
                 if check.sharedBytes > 0 {
                     Label("Up to \(Format.bytes(check.sharedBytes)) is shared with copies elsewhere, so emptying the \(TrashWording.name) frees less.",
                           systemImage: "link")
@@ -69,7 +103,8 @@ struct ConfirmTrashSheet: View {
                     .keyboardShortcut(.defaultAction)
                     // Cancel stays live while apps quit (M22 D14) and while the pre-check runs (M24: it brings
                     // the work-in-progress signals the hold-back needs; at most a few seconds).
-                    .disabled(flow.quittingOwners || flow.pendingCheck == nil)
+                    .disabled(flow.quittingOwners || flow.pendingCheck == nil || movable.isEmpty)
+                    .help(movable.isEmpty ? "Nothing is ready to move. Review the reasons above, or cancel." : "")
             }
             .staggeredAppear(3)
         }

@@ -30,7 +30,13 @@ final class AccessOnboarding {
     }
 
     /// The reminder shows only when macOS clearly refused (never for "unknown") and it wasn't closed.
-    var showsReminder: Bool { status == .denied && !dismissed }
+    var showsReminder: Bool {
+#if APP_STORE
+        false
+#else
+        status == .denied && !dismissed
+#endif
+    }
 
     var storageError: String? { store.lastError }
 

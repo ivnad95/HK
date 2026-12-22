@@ -6,6 +6,8 @@ import SwiftUI
 struct LensListView: View {
     @Bindable var model: SpaceLensModel
     let tree: SpaceTree
+    var mode: LensMapMode = .allFiles
+    var candidates: LensCandidateIndex = .empty
     @Namespace private var hoverHighlight
     @Environment(\.reduceMotionEffective) private var reduceMotion
     @State private var focusedID: Int32?
@@ -16,11 +18,16 @@ struct LensListView: View {
     private static let staggeredRows = 12
 
     var body: some View {
-        let nodes = model.sortedChildren(of: model.current)
+        let allNodes = model.sortedChildren(of: model.current)
+        let nodes: [SpaceNode] = if mode == .cleanupCandidates {
+            allNodes.filter { candidates.contains(under: tree.url(of: $0.id).path) }
+        } else {
+            allNodes
+        }
         let largest = max(1, nodes.map(\.size).max() ?? 1)
         VStack(spacing: 0) {
             HStack(spacing: Metrics.compact) {
-                SectionCaption("In this folder")
+                SectionCaption(mode == .cleanupCandidates ? "Cleanup candidates here" : "In this folder")
                 Badge(text: nodes.count.formatted())
                     .accessibilityLabel(Format.items(nodes.count))
                 Spacer()
@@ -31,7 +38,11 @@ struct LensListView: View {
             .padding(.top, Metrics.gap)
             .padding(.bottom, Metrics.compact)
             Group {
-                if nodes.isEmpty {
+                if nodes.isEmpty && mode == .cleanupCandidates && !allNodes.isEmpty {
+                    ModuleEmptyState(symbol: "line.3.horizontal.decrease.circle", tint: Palette.lagoon,
+                                     title: "No cleanup candidates here", count: "0 shown",
+                                     message: "Switch to All files to see everything in this folder, or run Reclaim to refresh candidates.")
+                } else if nodes.isEmpty {
                     emptyState(tree[model.current].status)
                 } else {
                     GeometryReader { geometry in

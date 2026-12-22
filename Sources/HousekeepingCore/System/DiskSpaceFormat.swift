@@ -30,6 +30,44 @@ public enum DiskSpaceFormat {
         "of " + bytes(total, locale: locale)
     }
 
+    /// The share of a disk that is in use, as the whole percent to show; nil when the reading cannot be trusted.
+    ///
+    /// One rule for every place a disk percentage is shown, so the number, the ring and VoiceOver always agree:
+    /// - An unknown reading is unknown, never 0%: a disk we could not measure has no percentage.
+    /// - The percent is rounded down, so a disk with free space never reads 100%. 100% is for a disk that is really
+    ///   full — a disk with gigabytes free used to read "100% used" once the fraction was rounded to the nearest.
+    /// - A disk with bytes in use never reads 0%: one byte in a terabyte is 1%, not nothing.
+    public static func usedPercent(used: Int64, total: Int64) -> Int? {
+        guard total > 0 else { return nil }
+        guard used > 0 else { return 0 }
+        if used >= total { return 100 } // really full
+        return max(1, floorPercent(used: used, total: total))
+    }
+
+    /// The used share of a measured disk, as the whole percent to show; nil when the reading cannot be trusted.
+    ///
+    /// A reading that contradicts itself is unknown rather than 0%: macOS reported no free space at all (and no plain
+    /// reading to fall back on), or more free space than the disk has.
+    public static func usedPercent(_ disk: DiskStatus?) -> Int? {
+        guard let disk, disk.total > 0 else { return nil }
+        if disk.available == 0, disk.plainAvailable == nil { return nil }
+        if disk.available > disk.total { return nil }
+        return usedPercent(used: disk.used, total: disk.total)
+    }
+
+    /// The fraction a usage ring should draw: the disk's true used fraction, but never less than the percent the
+    /// label shows (a fraction too small to see still shows its 1 %), and nothing at all when the reading is unknown.
+    public static func usedRingFraction(_ disk: DiskStatus?) -> Double {
+        guard let disk, let percent = usedPercent(disk) else { return 0 }
+        return max(disk.usedFraction, Double(percent) / 100)
+    }
+
+    /// The used share as it should be read: "72%", or "–" when the reading is unknown.
+    public static func usedPercentText(_ disk: DiskStatus?) -> String {
+        guard let percent = usedPercent(disk) else { return "–" }
+        return "\(percent)%"
+    }
+
     /// "Includes 37.6 GB macOS can free automatically", when Finder's figure is more than 1 GB above the plain free
     /// space (purgeable space: local snapshots, caches macOS manages); nil otherwise.
     public static func purgeableNote(_ disk: DiskStatus?, locale: Locale = .current) -> String? {
@@ -40,6 +78,17 @@ public enum DiskSpaceFormat {
     // MARK: Units
 
     private static let units = ["KB", "MB", "GB", "TB", "PB", "EB"]
+
+    /// `used` as a whole percent of `total`, rounded down.
+    ///
+    /// Integers, like the rest of this file: 29 of 100 is 29, not 28 (0.29 * 100 in floating point is
+    /// 28.999…, and truncating that would lose a percent).
+    private static func floorPercent(used: Int64, total: Int64) -> Int {
+        let (scaled, overflow) = used.multipliedReportingOverflow(by: 100)
+        if !overflow { return Int(scaled / total) }
+        // Only a disk of 92 PB and up overflows; there, floating point is accurate enough for a percent.
+        return Int((Double(used) / Double(total) * 100).rounded(.down))
+    }
 
     private static func magnitude(_ value: UInt64, locale: Locale) -> String {
         if value == 0 { return "0 KB" }

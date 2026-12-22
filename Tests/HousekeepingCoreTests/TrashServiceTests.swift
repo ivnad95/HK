@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import os
 import Testing
@@ -360,5 +361,43 @@ struct TrashServiceTests {
         let undo = service.undo(batch: outcome.batch)
         #expect(undo.failures.isEmpty && undo.restored.count == 1)
         #expect(FileManager.default.fileExists(atPath: item.path))
+    }
+
+    @Test func lockedFolderIsBlockedThenMovedWithUnlockAndMove() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.dir("~/Library/Caches/com.example.locked")
+        let inner = try fx.file("~/Library/Caches/com.example.locked/held.bin", bytes: 8_192)
+        // Lock the inner file and the folder itself, the way Finder's "Locked" checkbox does.
+        #expect(chflags(inner.path, UInt32(UF_IMMUTABLE)) == 0)
+        #expect(chflags(folder.path, UInt32(UF_IMMUTABLE | UF_APPEND)) == 0)
+        defer { chflags(folder.path, 0); chflags(inner.path, 0) }
+        let service = makeService(fx)
+
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup) == .locked)
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup, unlockingLocked: true) == nil)
+
+        // As they are, the move reports the lock and touches nothing.
+        let plain = service.moveToTrash([TrashRequest(url: folder, allowedRoot: caches)], module: .cleanup)
+        #expect(plain.moved.isEmpty)
+        #expect(plain.failures.count == 1)
+        #expect(plain.failures.first?.block == .locked)
+        #expect(FileManager.default.fileExists(atPath: inner.path))
+
+        // With Unlock and move, the lock flags are cleared and the folder goes to the Trash.
+        let forced = service.moveToTrash([TrashRequest(url: folder, allowedRoot: caches)], module: .cleanup,
+                                         unlockLocked: true)
+        #expect(forced.failures.isEmpty)
+        #expect(forced.moved.count == 1)
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+        #expect(service.ledger.all.count == 1)
+
+        // Undo brings it back unlocked, so it can be cleaned again.
+        let undo = service.undo(batch: forced.batch)
+        #expect(undo.failures.isEmpty && undo.restored.count == 1)
+        var info = stat()
+        #expect(lstat(inner.path, &info) == 0)
+        #expect(info.st_flags & UInt32(UF_IMMUTABLE | UF_APPEND) == 0)
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup) == nil)
     }
 }

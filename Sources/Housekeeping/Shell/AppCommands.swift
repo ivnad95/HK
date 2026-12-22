@@ -28,10 +28,15 @@ struct AppCommands: Commands {
     static let modules = ModuleSection.allCases.flatMap(\.modules)
 
     var body: some Commands {
+#if !APP_STORE
         CommandGroup(after: .appInfo) {
+            Button("Get Housekeeper Pro…") {
+                NotificationCenter.default.post(name: .openProComparison, object: nil)
+            }
             Button("Check for Updates…") { model.releaseUpdates?.checkNow() }
                 .disabled(model.releaseUpdates?.canCheckNow != true)
         }
+#endif
         CommandMenu("Go") {
             Button(ShellDestination.home.title) { go(.home) }
             Button(ShellDestination.utilities.title) { go(.utilities) }
@@ -77,4 +82,5 @@ struct AppCommands: Commands {
 
 extension Notification.Name {
     static let openCommandPalette = Notification.Name("Housekeeper.openCommandPalette")
+    static let openProComparison = Notification.Name("Housekeeper.openProComparison")
 }

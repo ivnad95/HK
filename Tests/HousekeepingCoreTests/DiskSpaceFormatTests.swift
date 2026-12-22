@@ -83,6 +83,55 @@ struct DiskSpaceFormatTests {
     }
 }
 
+@Suite("Disk used percentages")
+struct DiskUsedPercentTests {
+    @Test func aDiskWithFreeSpaceNeverReadsFull() {
+        // 99.6% used with 4 GB still free: rounding to the nearest used to say "100% used".
+        #expect(DiskSpaceFormat.usedPercent(used: 996_000_000, total: 1_000_000_000) == 99)
+        #expect(DiskSpaceFormat.usedPercent(used: 999_999_999, total: 1_000_000_000) == 99)
+        #expect(DiskSpaceFormat.usedPercent(used: 494_000_000_000, total: 500_000_000_000) == 98)
+    }
+
+    @Test func onlyAFullDiskReadsHundred() {
+        #expect(DiskSpaceFormat.usedPercent(used: 1_000_000_000, total: 1_000_000_000) == 100)
+        #expect(DiskSpaceFormat.usedPercent(used: 1_000_000_001, total: 1_000_000_000) == 100)
+        #expect(DiskSpaceFormat.usedPercent(DiskStatus(name: "Disk", total: 1_000, available: 0, plainAvailable: 0)) == 100)
+    }
+
+    @Test func unknownReadingsAreUnknownRatherThanZero() {
+        #expect(DiskSpaceFormat.usedPercent(used: 0, total: 0) == nil)
+        #expect(DiskSpaceFormat.usedPercent(DiskStatus(name: "Disk", total: 0, available: 0)) == nil)
+        // No free space at all and no plain reading to fall back on: the reading is unknown, not 100%.
+        #expect(DiskSpaceFormat.usedPercent(DiskStatus(name: "Disk", total: 500, available: 0)) == nil)
+        // More free space than the disk has: the reading contradicts itself.
+        #expect(DiskSpaceFormat.usedPercent(DiskStatus(name: "Disk", total: 500, available: 900)) == nil)
+        #expect(DiskSpaceFormat.usedPercent(nil) == nil)
+    }
+
+    @Test func aDiskWithBytesInUseIsNeverZero() {
+        // One byte in a terabyte: 0% would claim the disk is empty.
+        #expect(DiskSpaceFormat.usedPercent(used: 1, total: 1_000_000_000_000) == 1)
+        #expect(DiskSpaceFormat.usedPercent(used: 1_000, total: 1_000_000_000_000) == 1)
+        // An empty disk really is 0%.
+        #expect(DiskSpaceFormat.usedPercent(used: 0, total: 1_000_000_000_000) == 0)
+    }
+
+    @Test func tinyTotalsStillGiveAWholePercent() {
+        #expect(DiskSpaceFormat.usedPercent(used: 29, total: 100) == 29)
+        #expect(DiskSpaceFormat.usedPercent(used: 1, total: 3) == 33)
+        #expect(DiskSpaceFormat.usedPercent(used: 2, total: 3) == 66)
+        #expect(DiskSpaceFormat.usedPercent(used: 1, total: 2) == 50)
+    }
+
+    @Test func readsTheDiskItIsGiven() {
+        let disk = DiskStatus(name: "Disk", total: 500_000_000_000, available: 52_800_000_000)
+        #expect(DiskSpaceFormat.usedPercent(disk) == 89)
+        #expect(DiskSpaceFormat.usedPercentText(disk) == "89%")
+        #expect(DiskSpaceFormat.usedPercentText(nil) == "–")
+        #expect(DiskSpaceFormat.usedPercentText(DiskStatus(name: "Disk", total: 0, available: 0)) == "–")
+    }
+}
+
 @Suite("Disk space change detection")
 struct DiskSpaceChangeTests {
     private func disk(_ available: Int64, name: String = "Disk", total: Int64 = 500_000_000_000) -> DiskStatus {

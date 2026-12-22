@@ -43,6 +43,7 @@ struct SmartCareLanding: View {
 }
 
 struct SystemOverviewDashboard: View {
+    @State private var showStatus = false
     @Environment(AppModel.self) private var app
     let model: SmartCareModel
     let flow: ModuleFlow
@@ -50,7 +51,16 @@ struct SystemOverviewDashboard: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.gap) {
-                header
+                HStack {
+                    header
+                    Spacer()
+                    Button { showStatus.toggle() } label: {
+                        Label("System status", systemImage: "gauge.with.dots.needle.50percent")
+                    }
+                    .popover(isPresented: $showStatus) {
+                        overviewStatusStrip.frame(width: 760).padding()
+                    }
+                }
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .top, spacing: Metrics.gap) {
                         brandHero.frame(minWidth: 250, idealWidth: 300, maxWidth: 350)
@@ -66,10 +76,9 @@ struct SystemOverviewDashboard: View {
                         quickActions
                     }
                 }
-                overviewStatusStrip
             }
             .padding(.horizontal, Metrics.page)
-            .padding(.vertical, Metrics.block)
+            .padding(.vertical, Metrics.compact)
             .frame(maxWidth: 1200, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
@@ -79,13 +88,9 @@ struct SystemOverviewDashboard: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Metrics.pair) {
-            (Text("Welcome to ").foregroundColor(Palette.cream) +
-             Text("HouseKeeper").foregroundColor(Palette.freeAction))
+            Text("System Overview")
                 .font(TypeScale.page)
                 .accessibilityAddTraits(.isHeader)
-            Text("Your Mac. Your Space. Your Control.")
-                .font(TypeScale.subtitle)
-                .foregroundStyle(Palette.secondary)
             Text(lastRun)
                 .font(TypeScale.caption)
                 .foregroundStyle(Palette.tertiary)

@@ -1,3 +1,4 @@
+import AppKit
 import HousekeepingCore
 import SwiftUI
 
@@ -8,6 +9,7 @@ struct SpaceScanningView: View {
     @State private var stopping = false
     @Environment(\.reduceMotionEffective) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var opaque
+    @State private var appActive = NSApp.isActive
 
     var body: some View {
         ScrollView {
@@ -48,6 +50,8 @@ struct SpaceScanningView: View {
             .frame(maxWidth: 1040, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in appActive = true }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in appActive = false }
         .confirmationDialog("Stop mapping?", isPresented: $confirmStop) {
             Button("Stop and Show Results") {
                 stopping = true
@@ -79,7 +83,7 @@ struct SpaceScanningView: View {
                 .font(TypeScale.body).foregroundStyle(Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Sampled({ model.itemsVisited }) { found in
-                TimelineView(.periodic(from: .now, by: 0.5)) { context in
+                TimelineView(.animation(minimumInterval: 0.5, paused: !appActive)) { context in
                     let seconds = max(0.1, context.date.timeIntervalSince(model.scanStarted))
                     VStack(alignment: .leading, spacing: 13) {
                         metric("Items inspected", value: found.formatted(), icon: "folder")

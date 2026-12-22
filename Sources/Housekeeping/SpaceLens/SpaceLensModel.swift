@@ -153,6 +153,8 @@ final class SpaceLensModel {
     func startScan() { startScan(target) }
 
     func startScan(_ target: SpaceTarget) {
+        // A superseded scan must stop reading the disk, not just have its result ignored.
+        progress?.cancel()
         let progress = ScanProgress()
         self.progress = progress
         self.target = target

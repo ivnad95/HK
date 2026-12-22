@@ -10,8 +10,12 @@ struct ProSettingsSection: View {
     @State private var proApp: URL?
     @State private var recipient: ProHandoff.Recipient = .none
 
-    private let purchaseURL = ProPurchaseLink.from(infoDictionary: Bundle.main.infoDictionary)
+    private let purchaseURL: URL?
     private let downloadURL = ProDownloadLink.from(infoDictionary: Bundle.main.infoDictionary)
+
+    init() {
+        purchaseURL = ProPurchaseLink.from(infoDictionary: Bundle.main.infoDictionary)
+    }
 
     var body: some View {
         VStack(spacing: Metrics.card) {
@@ -43,24 +47,35 @@ struct ProSettingsSection: View {
                 Text(proApp.map { FileManager.default.displayName(atPath: $0.path) } ?? "Not installed")
                     .font(TypeScale.body).foregroundStyle(Palette.secondary)
             }
+#if !APP_STORE
             SettingsHairline()
             SettingsRow("Compare Free and Pro", detail: purchaseURL == nil
-                        ? "New purchases from this app are not open yet."
+                        ? "New purchases from this app are not set up in this build. Support can still help with an existing licence."
                         : "Check pricing in your browser. After purchase, install Pro using the link in your licence email.") {
-                HStack(spacing: Metrics.compact) {
-                    Button("Compare") { showingComparison = true }
-                        .buttonStyle(SecondaryButtonStyle())
-                        .accessibilityIdentifier("settings.pro.compare")
-                    if let purchaseURL {
-                        Link(destination: purchaseURL) { Label("Get HouseKeeper Pro", systemImage: "arrow.up.forward.app") }
-                            .buttonStyle(PrimaryButtonStyle())
-                            .accessibilityHint("Opens the HouseKeeper website in your browser")
-                            .accessibilityIdentifier("settings.pro.get")
-                    }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Metrics.compact) { purchaseActions }
+                    VStack(alignment: .leading, spacing: Metrics.compact) { purchaseActions }
                 }
+                if purchaseURL == nil { ProUnavailableNote(compact: true) }
             }
+#endif
         }
     }
+
+#if !APP_STORE
+    /// Compare and purchase actions, shared by the horizontal and stacked layouts.
+    @ViewBuilder
+    private var purchaseActions: some View {
+        Button("Compare") { showingComparison = true }
+            .buttonStyle(SecondaryButtonStyle())
+            .accessibilityIdentifier("settings.pro.compare")
+        if let purchaseURL {
+            ProOpenButton(title: "Get HouseKeeper Pro", url: purchaseURL, kind: .tealGlass,
+                          identifier: "settings.pro.get",
+                          hint: "Opens the official HouseKeeper Pro page on housekeeper-mac.pages.dev in your browser")
+        }
+    }
+#endif
 
     private var proAppDetail: String {
         switch recipient {
@@ -134,38 +149,49 @@ struct ProSettingsSection: View {
         }
     }
 
+    /// The verified `#pro-licence` route on the reviewed site, or nil when the build has no valid link.
     private var billingURL: URL? {
-        guard let purchaseURL,
-              var parts = URLComponents(url: purchaseURL, resolvingAgainstBaseURL: false) else { return nil }
-        parts.fragment = "pro-licence"
-        return parts.url
+        ProPurchaseLink.licenceManagementURL(from: purchaseURL)
     }
 
     // MARK: Manage
 
+    private var manageFooter: String {
+#if APP_STORE
+        "Activate, deactivate or review your licence and billing in HouseKeeper Pro."
+#else
+        billingURL == nil
+            ? "Activate or deactivate a Mac in the Pro app. For invoices or billing, use the link in your licence email or contact support."
+            : "Activate or deactivate a Mac in the Pro app. Billing opens on the Pro website in your browser."
+#endif
+    }
+
     private var manageCard: some View {
-        SettingsCard("Manage", footer: "Activate or deactivate a Mac in the Pro app. Stripe handles subscription billing in your browser.") {
+        SettingsCard("Manage", footer: manageFooter) {
+#if !APP_STORE
             if let billingURL {
-                SettingsRow("Manage billing", detail: "Use your licence key on the website to view invoices, update payment details or cancel a subscription.") {
-                    Link(destination: billingURL) { Label("Manage billing", systemImage: "arrow.up.forward.app") }
-                        .buttonStyle(SecondaryButtonStyle())
-                        .accessibilityIdentifier("settings.pro.manageBilling")
+                SettingsRow("Manage billing", detail: "Use your licence key on the Pro website to view invoices, update payment details or cancel a subscription.") {
+                    ProOpenButton(title: "Manage billing", url: billingURL, kind: .secondary,
+                                  identifier: "settings.pro.manageBilling",
+                                  hint: "Opens the licence and billing section on housekeeper-mac.pages.dev in your browser")
                 }
                 SettingsHairline()
             }
-            SettingsRow("Open HouseKeeper Pro", detail: "Activate, deactivate or review your licence and billing in Pro → Settings.") {
-                Button("Open Pro") {
-                    guard recipient == .trusted, let proApp else { return }
-                    NSWorkspace.shared.openApplication(at: proApp, configuration: NSWorkspace.OpenConfiguration())
+#endif
+            if let proApp, recipient == .trusted {
+                SettingsRow("Open HouseKeeper Pro", detail: "Activate, deactivate or review your licence and billing in Pro → Settings.") {
+                    Button("Open Pro") {
+                        NSWorkspace.shared.openApplication(at: proApp, configuration: NSWorkspace.OpenConfiguration())
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .accessibilityIdentifier("settings.pro.open")
                 }
-                .buttonStyle(SecondaryButtonStyle())
-                .disabled(recipient != .trusted)
-                .accessibilityIdentifier("settings.pro.open")
+                SettingsHairline()
             }
-            SettingsHairline()
             SettingsRow("Need help?", detail: "Can't find your key or install Pro? Write to support.") {
                 Link(destination: ProComparisonView.licenceHelp) { Label("Licence support", systemImage: "envelope") }
                     .buttonStyle(SecondaryButtonStyle())
+                    .accessibilityIdentifier("settings.pro.support")
             }
         }
     }

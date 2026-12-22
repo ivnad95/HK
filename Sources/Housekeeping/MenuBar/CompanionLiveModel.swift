@@ -79,7 +79,6 @@ final class CompanionLiveModel {
     @ObservationIgnored private var icons: [Int32: NSImage] = [:]
     @ObservationIgnored private var terminationObserver: NSObjectProtocol?
     private static let log = Logger(subsystem: "app.housekeeping", category: "companion")
-
 #if HOUSEKEEPER_DEV
     init(isDevelopmentRoot: Bool) {
         self.isDevelopmentRoot = isDevelopmentRoot

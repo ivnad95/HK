@@ -91,6 +91,12 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .openCommandPalette)) { _ in
             showCommandPalette = true
         }
+#if !APP_STORE
+        .onReceive(NotificationCenter.default.publisher(for: .openProComparison)) { _ in
+            showProComparison = true
+        }
+        .sheet(isPresented: $showProComparison) { ProComparisonView() }
+#endif
         // Access granted (or taken away): the leftovers offer retries watching the Trash (M22 D17).
         .onChange(of: model.access.status) {
             model.applications?.trashOffer.apply(enabled: model.settings.offerLeftoversOnTrash)
@@ -190,6 +196,9 @@ struct RootView: View {
     @State private var columnHeight: CGFloat = 0
     @State private var cardBlocked: (module: ModuleID, height: CGFloat)?
     @State private var showCommandPalette = false
+#if !APP_STORE
+    @State private var showProComparison = false
+#endif
 
     private var backdropAccent: Color {
         if model.showingHome { return Palette.peach }

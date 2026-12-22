@@ -2,7 +2,7 @@ import AppKit
 import HousekeepingCore
 import SwiftUI
 
-/// The menu-bar window's content with the app's look: the opaque backdrop, dark pin, amber tint and Reduce Motion.
+/// The menu-bar window's content with the app's look: the opaque backdrop, dark pin, accent tint and Reduce Motion.
 /// Hosted by the menu-bar extra (`CompanionMenuContent`) and, for fixture screenshots, by `CompanionStandIn`.
 ///
 /// Legibility doesn't depend on the dark pin any more (M13): the backdrop, cards, buttons and text colours are all
@@ -169,7 +169,7 @@ private struct CompanionHeader: View {
                     CompanionIconButton(symbol: "sparkles", label: "Update v\(update.version) Ready") {
                         companion.openUpdateSheet()
                     }
-                    .foregroundStyle(Palette.amber)
+                    .foregroundStyle(Palette.accentCyan)
                 }
                 CompanionIconButton(symbol: "arrow.clockwise", label: "Refresh") {
                     Motion.perform(reduceMotion, Motion.screen) { turns += 1 }

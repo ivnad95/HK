@@ -156,30 +156,41 @@ private struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack(spacing: Metrics.card) {
-            SettingsCard("General") {
-                SettingsToggle("Reduce motion",
-                               detail: "Reduces interface transitions. Scanning and progress indicators remain animated.",
-                               isOn: Binding(
-                                   get: { model.settings.reduceMotion },
-                                   set: { value in model.updateSettings { $0.reduceMotion = value } }))
-                SettingsHairline()
-                // The Dock switch lives in the Menu tab, next to why it only hides with the menu-bar icon (M22 D18).
-                SettingsToggle("Play sounds", isOn: Binding(
-                    get: { model.settings.playSounds },
-                    set: { value in model.updateSettings { $0.playSounds = value } }))
-                SettingsHairline()
-                LeftoversOfferSetting()
-            }
-            HelperSettingsSection() // M8 helper
-
-            FinderIntegrationSection() // M8 integrations
-
-            SettingsCard("Access") { FullDiskAccessSetting() } // M7 shell
-            SettingsCard("Storage") {
-                SettingsRow("Data folder") {
-                    Text(Format.path(model.roots.appData.path, roots: model.roots))
-                        .font(TypeScale.caption).foregroundStyle(Palette.secondary).textSelection(.enabled)
+#if APP_STORE
+        let sections = ["Preferences", "Finder", "Storage"]
+#else
+        let sections = ["Preferences", "Helper", "Finder", "Access", "Storage"]
+#endif
+        SettingsPages(pages: sections) { page in
+            switch page {
+            case "Preferences":
+                SettingsCard("General") {
+                    SettingsToggle("Reduce motion",
+                                   detail: "Reduces interface transitions. Scanning and progress indicators remain animated.",
+                                   isOn: Binding(
+                                       get: { model.settings.reduceMotion },
+                                       set: { value in model.updateSettings { $0.reduceMotion = value } }))
+                    SettingsHairline()
+                    // The Dock switch lives in the Menu tab, next to why it only hides with the menu-bar icon (M22 D18).
+                    SettingsToggle("Play sounds", isOn: Binding(
+                        get: { model.settings.playSounds },
+                        set: { value in model.updateSettings { $0.playSounds = value } }))
+#if !APP_STORE
+                    SettingsHairline()
+                    LeftoversOfferSetting()
+#endif
+                }
+#if !APP_STORE
+            case "Helper": HelperSettingsSection()
+            case "Access": SettingsCard("Access") { FullDiskAccessSetting() }
+#endif
+            case "Finder": FinderIntegrationSection()
+            default:
+                SettingsCard("Storage") {
+                    SettingsRow("Data folder") {
+                        Text(Format.path(model.roots.appData.path, roots: model.roots))
+                            .font(TypeScale.caption).foregroundStyle(Palette.secondary).textSelection(.enabled)
+                    }
                 }
             }
         }

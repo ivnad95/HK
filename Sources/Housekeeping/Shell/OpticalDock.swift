@@ -40,9 +40,10 @@ struct OpticalDock: View {
     private var isOpaque: Bool { opaque || GlassSupport.forceOpaque }
     private var isHighContrast: Bool { contrast == .increased || GlassSupport.forceHighContrast }
     private static let spacing: CGFloat = 11
-    private static let maxScale: CGFloat = 1.96
-    private static let sigma: CGFloat = 92
-    private static let maxLift: CGFloat = 22
+    // Restrained magnification: a lens that lifts neighbours without covering them or the labels.
+    private static let maxScale: CGFloat = 1.38
+    private static let sigma: CGFloat = 78
+    private static let maxLift: CGFloat = 10
 
     private var shouldRetract: Bool {
         model.sidebarCollapsedByUser || isWorkActive || isSearchOpen
@@ -116,6 +117,8 @@ struct OpticalDock: View {
             }
             .offset(y: isAutoHidden ? 98 : 0)
             .opacity(isAutoHidden ? 0.01 : 1)
+            .allowsHitTesting(!isAutoHidden)
+            .accessibilityHidden(isAutoHidden)
             .animation(reduceMotion ? nil : Motion.spring, value: isAutoHidden)
             .onHover { hoveringReveal = $0 }
         }
@@ -124,7 +127,17 @@ struct OpticalDock: View {
         .focusEffectDisabled(!model.keyboardNavigated)
         .onAppear(perform: watchForKeyboardNavigation)
         .onChange(of: model.keyboardNavigated) { stopWatchingForKeyboardNavigation() }
-        .onDisappear(perform: stopWatchingForKeyboardNavigation)
+        .onDisappear {
+            hoverExitTask?.cancel()
+            hoverExitTask = nil
+            stopWatchingForKeyboardNavigation()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            hoverExitTask?.cancel()
+            pointerX = nil
+            hoveredIndex = nil
+            suppressTooltipDelay = false
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Navigation Dock")
     }
@@ -158,7 +171,7 @@ struct OpticalDock: View {
                         suppressTooltipDelay = true
                     }
                 } else {
-                    withAnimation(.interactiveSpring(response: 0.10, dampingFraction: 0.88)) {
+                    withAnimation(Motion.dockFollow) {
                         pointerX = location.x
                         hoveredIndex = nextHover
                     }
@@ -275,7 +288,8 @@ struct OpticalDock: View {
                     Color.clear.frame(width: 14, height: 3.5)
                 }
             }
-            .frame(width: max(slotWidth, iconSide))
+            // Fixed slot: scaling the icon must not push neighbours or move the pointer target.
+            .frame(width: slotWidth)
             .contentShape(Rectangle())
         }
         .buttonStyle(DockButtonStyle())
@@ -353,6 +367,12 @@ struct OpticalDock: View {
                     Label(item.title, systemImage: item.symbol)
                 }
             }
+#if !APP_STORE
+            Divider()
+            Button("Get Housekeeper Pro…") {
+                NotificationCenter.default.post(name: .openProComparison, object: nil)
+            }
+#endif
         } label: {
             VStack(spacing: 4) {
                 ZStack {
@@ -445,15 +465,10 @@ struct OpticalDock: View {
 
     private func nearestIndex(x: CGFloat, scales: [CGFloat]) -> Int? {
         guard !scales.isEmpty else { return nil }
-        var cursor: CGFloat = 0
-        for (index, scale) in scales.enumerated() {
-            let width = max(slotWidth, baseSize * scale)
-            if x <= cursor + width + Self.spacing * 0.5 {
-                return index
-            }
-            cursor += width + Self.spacing
-        }
-        return scales.count - 1
+        // Slots are fixed, so the hovered item comes from x alone, not from changing icon widths.
+        let step = slotWidth + Self.spacing
+        let index = Int(floor(max(0, x) / step))
+        return min(max(index, 0), scales.count - 1)
     }
 
     private func schedulePointerReset() {

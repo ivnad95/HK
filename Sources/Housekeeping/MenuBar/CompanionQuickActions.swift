@@ -5,7 +5,8 @@ import SwiftUI
 
 /// M17 quick actions in the menu-bar window: Free Up RAM (macOS's own purge), Quit Idle Apps (a polite quit after
 /// review) and Flush DNS. A user-directed scope change: SPEC §5 lists "Free up RAM" as a v1 non-goal, and the copy
-/// says plainly what it does and doesn't do.
+/// says plainly what it does and doesn't do — the purge drops a cache macOS refills on demand, so no result claims
+/// that memory was freed.
 /// Each action runs only from its panel's confirm button. Admin steps go through `PerformanceModel.runQuickTask`
 /// (the helper when it's on, otherwise the password prompt; simulated under a development root). Quitting goes
 /// through `CompanionLiveModel.quit`, which never forces and is refused under a development root.
@@ -210,14 +211,16 @@ final class CompanionQuickActions {
         try? await Task.sleep(for: .seconds(1)) // let the counters settle
         let after = await runBlocking { MemoryFigures.read() }
         guard let before, let after else {
-            return Result(succeeded: true, title: "RAM freed",
+            return Result(succeeded: true, title: "Cache dropped",
                           detail: "macOS dropped its file cache. The memory figures couldn't be read to measure it.")
         }
         let relief = MemoryRelief(before: before, after: after)
         Self.log.notice("free up RAM: cache \(relief.cachedBefore) → \(relief.cachedAfter) bytes")
         let noticeable = relief.cacheDropped >= MemoryRelief.noticeable
-        return Result(succeeded: true, title: noticeable ? "RAM freed" : "Done", detail: relief.summary,
-                      brief: noticeable ? "\(Format.memory(relief.cacheDropped)) of cache freed" : "little cache to drop")
+        // The purge drops the file cache; macOS refills it on demand, so the result says "cache dropped" rather than
+        // claiming that RAM was freed.
+        return Result(succeeded: true, title: noticeable ? "Cache dropped" : "Done", detail: relief.summary,
+                      brief: noticeable ? "\(Format.memory(relief.cacheDropped)) of cache dropped" : "little cache to drop")
     }
 
     private func flushDNS(_ confirmation: UserConfirmation) async -> Result {
@@ -270,7 +273,9 @@ final class CompanionQuickActions {
         }
         freeUpStep = nil
         let done = results.filter(\.succeeded).count
-        let title = done == results.count ? "Freed up" : done == 0 ? "Didn't finish" : "Partly done"
+        // "Done", not "Freed up": the junk part only moves files to the \(TrashWording.name), and the memory part
+        // drops a cache macOS refills on demand. The detail line says what each part did.
+        let title = done == results.count ? "Done" : done == 0 ? "Didn't finish" : "Partly done"
         return Result(succeeded: done == results.count, title: title, detail: results.map(\.short).joined(separator: " · "))
     }
 

@@ -12,7 +12,7 @@ struct UtilitiesView: View {
             content
                 .padding(.horizontal, Metrics.card)
                 .padding(.top, Metrics.compact)
-                .padding(.bottom, 84)
+                .padding(.bottom, Metrics.compact)
                 .frame(maxWidth: 1_180)
                 .frame(maxWidth: .infinity)
         }
@@ -127,15 +127,7 @@ struct UtilitiesView: View {
 
     @ViewBuilder
     private func toolColumns(_ tools: [UtilityTool], count: Int) -> some View {
-        if count == 3, tools.count == 6, tools.first?.destination == .module(.cleanup) {
-            VStack(alignment: .leading, spacing: Metrics.compact) {
-                toolButton(tools[0], featured: true)
-                toolGridRow(Array(tools[1...2]), count: 2)
-                toolGridRow(Array(tools[3...5]), count: 3)
-            }
-        } else {
-            toolGridRow(tools, count: count)
-        }
+        toolGridRow(tools, count: count)
     }
 
     private func toolGridRow(_ tools: [UtilityTool], count: Int) -> some View {

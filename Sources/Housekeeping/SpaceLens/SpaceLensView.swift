@@ -37,12 +37,14 @@ struct SpaceLensView: View {
     }
 }
 
-/// Space Lens colours: folders in cool tones, files in amber, grouped items neutral.
+/// Space Lens colours: folders in cool tones, files in pale ice, grouped items neutral.
 enum LensColors {
-    static let accent = ModuleStyle.of(.spaceLens).accent
+    static let accent = Palette.lagoon
     static let folderHues: [Color] = [Color(hex: 0x5FC3D6), Color(hex: 0x7FD1B9), Color(hex: 0x7AA7E0),
                                       Color(hex: 0x4FB3A6), Color(hex: 0x93B7E6), Color(hex: 0x66CBB0)]
-    static let file = Color(hex: 0xF2A541)
+    /// Files are the pale ice tone: the folders keep the saturated mid-tones, so a file tile still reads as a
+    /// leaf rather than a folder, without the warm gold the identity doesn't use.
+    static let file = Palette.scanHighlight
     static let neutral = Palette.cream
 
     /// Protected tiles keep their colour (a lock badge marks them) so the map stays readable.
