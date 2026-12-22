@@ -12,9 +12,16 @@
 
 <!-- For changes to scanning, file moves, permissions or recovery, describe safeguards and fixture tests. Include failure or cancellation behaviour and Undo where relevant. Write “Not applicable” for unrelated changes. -->
 
-## Interface changes
+## Interface and accessibility
 
-<!-- Include a redacted screenshot or recording for UI changes. Mention keyboard and accessibility checks. Remove this section if it does not apply. -->
+<!-- Remove this section for unrelated changes. Describe the changed interaction in words. Redact any screenshots or recordings. -->
+
+[Accessibility checks](https://github.com/ivnad95/HK/blob/main/ACCESSIBILITY.md#accessibility-checks-for-contributors)
+
+- Keyboard navigation, focus and cancellation:
+- VoiceOver labels, states and warnings:
+- Contrast, reduced motion and legibility:
+- Checks skipped or barriers still present:
 
 ## Contributor checks
 

@@ -172,7 +172,8 @@ This repository contains Housekeeper Free only. **Housekeeper Pro** is an option
 
 ## Support and contribute
 
-- [Report a bug, suggest a feature or flag an accessibility or documentation issue](https://github.com/ivnad95/HK/issues/new/choose).
+- [Accessibility guide and keyboard shortcuts](ACCESSIBILITY.md) · [Report an accessibility issue](https://github.com/ivnad95/HK/issues/new?template=03-accessibility.yml)
+- [Report a bug, suggest a feature or flag a documentation issue](https://github.com/ivnad95/HK/issues/new/choose).
 - Please follow the [code of conduct](CODE_OF_CONDUCT.md) in project discussions.
 - [Star the repository](https://github.com/ivnad95/HK) if Housekeeper helped you.
 - [Support HouseKeeper Free with a one-off contribution](https://buy.stripe.com/9B66oI3SZ2q1bAycOHa7C00). Choose your amount at checkout. This is voluntary, does not renew, and does not include a Pro licence.

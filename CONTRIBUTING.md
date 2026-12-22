@@ -6,7 +6,7 @@ Please read the [code of conduct](CODE_OF_CONDUCT.md). To report a public proble
 
 1. Fork the Free repository and create a branch for one change.
 2. Describe the behaviour you want to improve. For a bug, give the macOS version, whether you use Intel or Apple silicon, and the steps that reproduce it.
-3. For Swift changes, run `swift build` and `swift test --no-parallel` from the repository root. For interface changes, include a screenshot with personal file names and account details removed.
+3. For Swift changes, run `swift build` and `swift test --no-parallel` from the repository root. For interface changes, run the relevant [accessibility checks](ACCESSIBILITY.md#accessibility-checks-for-contributors) and describe the results. Include a redacted screenshot with a text description where useful.
 4. Open a pull request with a summary of the change, the checks you ran and the machines you tested on. Identify any third-party material and its licence. Submit original changes only when you have authority to grant the rights described in the licence, including any necessary employer permission.
 
 For a security issue or accidentally exposed credential, follow the [security policy](SECURITY.md) and contact info@hubseo.dev privately. Never include the credential itself.

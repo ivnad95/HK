@@ -6,6 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
+        If this form is a barrier, email [info@hubseo.dev](mailto:info@hubseo.dev?subject=Housekeeper%20Free%20accessibility) instead.
+        See the [accessibility guide and keyboard shortcuts](https://github.com/ivnad95/HK/blob/main/ACCESSIBILITY.md).
+
         **This report is public.** Remove personal file names, paths, account details and keys.
         For vulnerabilities, exposed credentials or unsafe file access, [report privately](https://github.com/ivnad95/HK/blob/main/SECURITY.md).
         Please follow our [code of conduct](https://github.com/ivnad95/HK/blob/main/CODE_OF_CONDUCT.md).
