@@ -1,25 +1,20 @@
 import HousekeepingCore
 import SwiftUI
 
-/// Maintenance: the heading, then one glass card per task in an adaptive grid (cards on the backdrop, never glass on
-/// glass). Running them is the page's primary action.
 struct MaintenanceSection: View {
     @Bindable var model: PerformanceModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            M5SectionHeading(title: "Maintenance", detail: "\(model.tasks.count) tasks",
-                             note: "Pick tasks to run. Each one shows its exact commands before anything runs.") { EmptyView() }
-                .staggeredAppear(0)
             if let error = model.storeError {
                 Banner(symbol: "exclamationmark.triangle", text: error, tint: Palette.warning)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 10)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 270), spacing: Metrics.gap)], spacing: Metrics.gap) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 2), spacing: 10) {
                 let ordered = model.tasks.filter { $0.unavailable == nil } + model.tasks.filter { $0.unavailable != nil }
-                ForEach(Array(ordered.enumerated()), id: \.element.id) { index, task in
-                    TaskCard(model: model, task: task).staggeredAppear(index)
+                ForEach(ordered, id: \.id) { task in
+                    TaskCard(model: model, task: task)
                 }
             }
         }
@@ -37,9 +32,6 @@ private struct InfoTarget: Identifiable {
     let id: MaintenanceTaskID
 }
 
-/// A task: tile, title (and what it would free), the checkbox; what it does; one chip, then when it last ran (once it
-/// has) and ⓘ.
-/// After a run the outcome takes the chip's place.
 private struct TaskCard: View {
     let model: PerformanceModel
     let task: MaintenanceTaskState
@@ -50,49 +42,37 @@ private struct TaskCard: View {
         let selected = model.selectedTasks.contains(task.id)
         let accent = ModuleStyle.of(.performance).accent
         let enabled = task.unavailable == nil && model.runningTask == nil
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 10) {
-                IconTile(symbol: task.info.symbol, accent: accent, size: 34)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Text(task.info.title)
-                            .font(TypeScale.headline)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if task.info.needsAdmin {
-                            Image(systemName: "person.badge.key")
-                                .font(TypeScale.fine)
-                                .foregroundStyle(Palette.tertiary)
-                                .help("Asks for an administrator password")
-                        }
-                    }
-                    if let estimate = task.estimate {
-                        Label(estimate, systemImage: "gauge.with.dots.needle.50percent")
-                            .font(TypeScale.caption.weight(.medium))
-                            .foregroundStyle(Palette.mint)
-                            .monospacedDigit()
-                            .lineLimit(1)
-                    }
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Image(systemName: task.info.symbol)
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(selected ? Palette.mint : accent)
+                    .frame(width: 24)
+                Text(task.info.title).font(TypeScale.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                if task.info.needsAdmin {
+                    Image(systemName: "person.badge.key")
+                        .font(TypeScale.caption)
+                        .foregroundStyle(Palette.secondary)
+                        .help("Requires administrator approval")
                 }
-                .frame(minHeight: 34)
-                Spacer(minLength: 4)
+                Spacer(minLength: 0)
                 SelectBox(checked: selected, enabled: enabled, label: task.info.title) { model.toggle(task) }
-                    .padding(.top, 2)
             }
-            Text(task.info.whenItHelps)
-                .font(TypeScale.body)
-                .foregroundStyle(Palette.secondary)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            Spacer(minLength: 12)
-            footer
+            footer.padding(.leading, 34)
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .opacity(task.unavailable == nil ? 1 : 0.7)
-        .m5Card(accent: accent, selected: selected)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+            shape.fill(selected ? accent.opacity(0.16) : Palette.backgroundInk.opacity(0.64))
+                .overlay(shape.strokeBorder(selected ? accent : Palette.stroke, lineWidth: selected ? 1.5 : 1))
+        }
+        .contentShape(Rectangle())
+        .animation(reduceMotion ? nil : Motion.snappy, value: selected)
         .onTapGesture { model.toggle(task) }
+        .help(task.info.whenItHelps)
         .contextMenu {
             Button(selected ? "Deselect" : "Select") { model.toggle(task) }.disabled(!enabled)
             Button("About \(task.info.title)…") { model.infoTask = task.id }
@@ -122,23 +102,18 @@ private struct TaskCard: View {
                     StepOutcomeLabel(outcome: outcome)
                         .transition(.scale(scale: 0.85).combined(with: .opacity))
                 } else {
-                    chip
+                    if task.unavailable != nil || task.info.warning != nil {
+                        chip
+                    } else {
+                        Text(task.estimate ?? task.info.whenItHelps)
+                            .font(TypeScale.caption)
+                            .foregroundStyle(Palette.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             .layoutPriority(1)
             Spacer(minLength: 6)
-            if task.lastRun != nil { // "Never run" on every card is noise; it's in the ⓘ sheet and VoiceOver
-                // Whole or not at all: it gives way to the chip on a narrow card.
-                ViewThatFits(in: .horizontal) {
-                    Text(Format.lastRun(task.lastRun))
-                        .font(TypeScale.caption)
-                        .foregroundStyle(Palette.tertiary)
-                        .lineLimit(1)
-                        .fixedSize()
-                    Color.clear.frame(width: 0, height: 0)
-                }
-                .layoutPriority(0.5)
-            }
             Button { model.infoTask = task.id } label: {
                 Image(systemName: "info.circle")
                     .font(TypeScale.subtitle)

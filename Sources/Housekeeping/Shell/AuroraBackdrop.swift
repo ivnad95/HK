@@ -1,11 +1,6 @@
 import SwiftUI
 
-/// The window's light. A deep teal-green base with coral and mint aurora bands washing through it, a soft horizon
-/// glow along the foot, and a vignette that keeps the edges quiet so frosted cards still read as lit objects.
-///
-/// All static: four radial gradients, two drawn ribbons and one vignette, composited once. Nothing animates while
-/// the window is idle (the performance baseline allows no idle timers); the aurora is lit, not moving. The only
-/// motion is the one-shot entrance, and it is skipped entirely under Reduce Motion.
+/// Keep the brightest glow at the window edge so text stays legible across workspaces.
 struct AuroraBackdrop: View {
     /// The current workspace's primary accent and optional secondary atmosphere.
     let accent: Color
@@ -23,19 +18,19 @@ struct AuroraBackdrop: View {
             let radius = max(size.width, size.height)
             ZStack {
                 LinearGradient(stops: [
-                    .init(color: Palette.backgroundTop, location: 0),
-                    .init(color: Palette.backgroundBottom, location: 0.44),
+                    .init(color: Color(hex: 0x101F25), location: 0),
+                    .init(color: Color(hex: 0x0B171E), location: 0.44),
                     .init(color: Palette.backgroundDeep, location: 1),
                 ], startPoint: .topLeading, endPoint: .bottom)
 
                 if !opaque {
-                    glow(primaryGlow, opacity: 0.82, radius: radius * 0.68)
+                    glow(primaryGlow, opacity: 0.23, radius: radius * 0.68)
                         .position(x: size.width * 0.94, y: size.height * 0.46)
-                    glow(secondaryGlow, opacity: 0.86, radius: radius * 0.72)
-                        .position(x: size.width * 0.56, y: size.height * -0.04)
-                    glow(accent, opacity: 0.28, radius: radius * 0.48)
+                    glow(secondaryGlow, opacity: 0.20, radius: radius * 0.72)
+                        .position(x: size.width * 0.78, y: size.height * -0.14)
+                    glow(accent, opacity: 0.12, radius: radius * 0.48)
                         .position(x: size.width * 0.52, y: size.height * 1.02)
-                    glow(edgeGlow, opacity: 0.68, radius: radius * 0.62)
+                    glow(edgeGlow, opacity: 0.18, radius: radius * 0.62)
                         .position(x: size.width * 0.14, y: size.height * 0.96)
 
                     GlassNoise.fill(Rectangle(), opacity: 0.024)

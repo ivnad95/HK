@@ -2,9 +2,6 @@ import Foundation
 import HousekeepingCore
 import SwiftUI
 
-/// HouseKeeper Interactive Mac Command Centre:
-/// sculpted glass command stage with interactive 3D MacBook Pro and live diagnostic HUD on the left,
-/// multi-segment Mac Storage + 2x2 Optical Utility command grid on the right, and a 3-card live telemetry strip.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceTransparency) private var opaque
@@ -18,50 +15,56 @@ struct HomeView: View {
 
     @State private var showActivity = false
 
+    @State private var hoveredModule: ModuleID?
     var body: some View {
         GeometryReader { bounds in
-            let compact = bounds.size.height - bounds.safeAreaInsets.bottom < 710
+            let available = bounds.size.height - bounds.safeAreaInsets.bottom
+            let compact = available < 680
+            let stageHeight = min(340, max(216, available - (compact ? 266 : 444)))
             ScrollView {
-                VStack(alignment: .leading, spacing: compact ? 10 : Metrics.inner) {
-                    HStack {
+                VStack(alignment: .leading, spacing: compact ? 16 : 20) {
+                    HStack(spacing: 12) {
                         header
+                        systemOverviewButton
                         if compact {
                             Button { showActivity.toggle() } label: {
                                 Label("Activity", systemImage: "waveform.path.ecg")
                             }
+                            .buttonStyle(SecondaryButtonStyle())
                             .popover(isPresented: $showActivity) {
                                 telemetryStrip.frame(width: 760).padding()
                             }
                         }
                     }
-                        .staggeredAppear(0)
-
-                    HomeProCard()
-
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: Metrics.inner) {
-                            commandStage(compact: compact)
-                                .frame(minWidth: 320, idealWidth: 368, maxWidth: 420)
-                            VStack(alignment: .leading, spacing: Metrics.compact) {
-                                storagePanel
-                                quickActionsRow(compact: compact)
+                    HStack(spacing: 24) {
+                        commandStage(compact: bounds.size.width < 1100)
+                        storagePanel
+                            .padding(8)
+                            .frame(width: min(436, bounds.size.width * 0.40))
+                            .background {
+                                let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                shape.fill(opaque ? Palette.backgroundDeep : Palette.backgroundInk.opacity(0.58))
+                                    .overlay(shape.strokeBorder(Palette.stroke))
                             }
-                            .frame(minWidth: 440, maxWidth: .infinity)
-                        }
-                        VStack(alignment: .leading, spacing: Metrics.inner) {
-                            commandStage(compact: compact)
-                            storagePanel
-                            quickActionsRow(compact: compact)
+                    }
+                    .frame(minHeight: stageHeight)
+                    .background {
+                        if !opaque {
+                            RadialGradient(colors: [Palette.pool.opacity(0.15), .clear],
+                                           center: UnitPoint(x: 0.12, y: 0.5),
+                                           startRadius: 8, endRadius: 285)
+                                .allowsHitTesting(false)
                         }
                     }
-                    .staggeredAppear(1)
-
-                    if !compact { telemetryStrip.staggeredAppear(2) }
+                    quickActionsRow(compact: compact)
+                    HomeProCard()
+                    if !compact { telemetryStrip }
                 }
                 .padding(.horizontal, Metrics.page)
                 .padding(.top, 6)
                 .padding(.bottom, Metrics.inner)
-                .frame(maxWidth: 1_280)
+                .frame(maxWidth: 1_200)
+                .frame(minHeight: max(0, available), alignment: .center)
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -90,14 +93,13 @@ struct HomeView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: Metrics.inner) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("This Mac")
+                Text("My Mac")
                     .font(TypeScale.page)
                     .foregroundStyle(Palette.cream)
                     .lineLimit(1)
                     .minimumScaleFactor(0.68)
                     .accessibilityAddTraits(.isHeader)
-                Text(lastCleanup.map { "Last cleanup · \(Format.bytes($0.bytes)) to the \(TrashWording.name) on \(Format.date($0.date))." }
-                     ?? "Scan your Mac and review what to keep.")
+                Text([Self.hardwareChip, osVersionLabel].compactMap { $0 }.joined(separator: " · "))
                     .foregroundStyle(Palette.secondary)
                     .font(TypeScale.lead)
                     .fixedSize(horizontal: false, vertical: true)
@@ -109,83 +111,25 @@ struct HomeView: View {
     // MARK: Interactive Mac Command Stage
 
     private func commandStage(compact: Bool) -> some View {
-        VStack(spacing: compact ? 8 : Metrics.inner) {
-            HStack(spacing: Metrics.inset) {
-                Image(systemName: "macbook")
-                    .font(TypeScale.captionStrong)
-                    .foregroundStyle(Palette.pool)
-                    .accessibilityHidden(true)
-                Text([Self.hardwareChip, osVersionLabel].compactMap { $0 }.joined(separator: " · "))
-                    .font(TypeScale.label)
-                    .foregroundStyle(Palette.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer(minLength: 0)
+        HStack(spacing: 14) {
+            Group {
+                if reduceMotion { HomeMacIllustration() } else { HomeMacScene3D() }
             }
-
-            ZStack {
-                if !opaque {
-                    Ellipse()
-                        .fill(
-                            RadialGradient(
-                                colors: [Palette.pool.opacity(0.24), Palette.turquoise.opacity(0.08), .clear],
-                                center: .center,
-                                startRadius: 10,
-                                endRadius: 118
-                            )
-                        )
-                        .frame(width: compact ? 160 : 224, height: compact ? 84 : 132)
-                        .allowsHitTesting(false)
-                }
-                HomeMacScene3D()
-                    .frame(width: compact ? 136 : 196, height: compact ? 84 : 122)
-            }
-            .frame(maxWidth: .infinity)
-
-            VStack(spacing: 3) {
-                Text(scanStartsNewRun ? "Ready to scan" : "System Overview")
-                    .font(TypeScale.headline)
+            .frame(width: compact ? 172 : 244, height: compact ? 122 : 178)
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(scanStartsNewRun ? "Ready to scan" : "Scan in progress")
+                    .font(TypeScale.title)
                     .foregroundStyle(Palette.cream)
-                    .accessibilityAddTraits(.isHeader)
-                Text(scanStartsNewRun
-                     ? "Check storage, memory and privacy."
-                     : "Return to your active System Overview run.")
-                    .font(TypeScale.caption)
+                Text("Find files you can clear. You choose what moves to the \(TrashWording.name).")
+                    .font(TypeScale.body)
                     .foregroundStyle(Palette.secondary)
-                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack(spacing: Metrics.inset) {
-                if let memory {
-                    hudPill(
-                        symbol: "memorychip",
-                        text: "RAM \(memory.usedFraction.formatted(.percent.precision(.fractionLength(0))))",
-                        tint: Palette.turquoise
-                    )
-                }
-                hudPill(
-                    symbol: "checkmark.shield",
-                    text: "Nothing moves without review",
-                    tint: Palette.freeAction
-                )
-            }
-            .frame(maxWidth: .infinity)
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Metrics.compact) {
-                    scanMacButton
-                    systemOverviewButton
-                }
-                VStack(spacing: Metrics.compact) {
-                    scanMacButton
-                    systemOverviewButton
-                }
+                scanMacButton.frame(maxWidth: 186).padding(.top, 6)
             }
         }
-        .padding(compact ? 12 : Metrics.card)
-        .frame(maxWidth: .infinity)
-        .glassSurface(cornerRadius: Metrics.cardRadius, tint: Palette.pool.opacity(0.14), elevation: .raised)
+        .padding(.trailing, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var scanMacButton: some View {
@@ -223,29 +167,6 @@ struct HomeView: View {
         .buttonStyle(SecondaryButtonStyle())
     }
 
-    private func hudPill(symbol: String, text: String, tint: Color) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: symbol)
-                .font(TypeScale.glyph)
-                .foregroundStyle(tint)
-                .accessibilityHidden(true)
-            Text(text)
-                .font(TypeScale.captionStrong)
-                .foregroundStyle(Palette.cream)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.82)
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .frame(minWidth: 0, maxWidth: .infinity)
-        .background(
-            Capsule()
-                .fill(opaque ? Palette.backgroundDeep : Palette.backgroundInk.opacity(0.45))
-        )
-        .overlay(Capsule().strokeBorder(Palette.stroke, lineWidth: 0.75))
-    }
-
     private var scanStartsNewRun: Bool {
         guard let phase = model.flow(.smartCare)?.phase else { return true }
         return phase == .landing || phase == .results
@@ -257,8 +178,8 @@ struct HomeView: View {
         let reveal = reduceMotion ? 1.0 : storageReveal
         return VStack(alignment: .leading, spacing: Metrics.compact) {
             HStack {
-                Label("Mac Storage", systemImage: "square.stack.3d.up.fill")
-                    .font(TypeScale.title)
+                Text("Mac Storage")
+                    .font(TypeScale.headline)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
                 if let disk = model.diskSpace.disk {
@@ -308,8 +229,6 @@ struct HomeView: View {
         }
         .padding(Metrics.inner)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassSurface(cornerRadius: Metrics.cardRadius, tint: Palette.pool.opacity(0.14), elevation: .raised)
-        .cardHover(Palette.pool, cornerRadius: Metrics.cardRadius)
     }
 
     private func storageLegend(_ title: String, value: Int64, color: Color) -> some View {
@@ -317,35 +236,27 @@ struct HomeView: View {
             Circle().fill(color).frame(width: 8, height: 8).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(TypeScale.caption).foregroundStyle(Palette.secondary)
-                Text(DiskSpaceFormat.bytes(value)).font(TypeScale.bodyStrong).foregroundStyle(Palette.cream).monospacedDigit()
+                Text(DiskSpaceFormat.bytes(value))
+                    .font(TypeScale.bodyStrong)
+                    .foregroundStyle(Palette.cream)
+                    .monospacedDigit()
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: value)
             }
         }
     }
 
-    // MARK: 2x2 Optical Utility Command Cards
-
     private func quickActionsRow(compact: Bool) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.compact) {
-            Text("Quick Actions")
-                .font(TypeScale.title)
-                .accessibilityAddTraits(.isHeader)
-            GlassGroup(spacing: Metrics.control) {
-                LazyVGrid(
-                    columns: [
-                        GridItem(.flexible(), spacing: Metrics.control),
-                        GridItem(.flexible(), spacing: Metrics.control)
-                    ],
-                    spacing: Metrics.control
-                ) {
-                    quickTile(compact, .cleanup, title: "Clean up", subtitle: "Remove temporary files and cache",
-                              emblem: .cleanup, tint: Palette.freeAction)
-                    quickTile(compact, .performance, title: "Performance", subtitle: "Run maintenance and check what starts up",
-                              emblem: .performance, tint: Palette.turquoise)
-                    quickTile(compact, .protection, title: "Privacy & access", subtitle: "Review permissions and background items",
-                              emblem: .protection, tint: Palette.vermilion)
-                    quickTile(compact, .applications, title: "Manage apps", subtitle: "Update, uninstall and remove leftovers",
-                              emblem: .applications, tint: Palette.sunset)
-                }
+        GlassGroup(spacing: Metrics.control) {
+            HStack(spacing: Metrics.control) {
+                quickTile(compact, .cleanup, title: "Clean up", subtitle: "Remove temporary files and cache",
+                          emblem: .cleanup, tint: Palette.freeAction)
+                quickTile(compact, .performance, title: "Performance", subtitle: "Run maintenance and check what starts up",
+                          emblem: .performance, tint: Palette.turquoise)
+                quickTile(compact, .protection, title: "Privacy", subtitle: "Review permissions and background items",
+                          emblem: .protection, tint: Palette.vermilion)
+                quickTile(compact, .applications, title: "Manage apps", subtitle: "Update, uninstall and remove leftovers",
+                          emblem: .applications, tint: Palette.sunset)
             }
         }
     }
@@ -361,8 +272,8 @@ struct HomeView: View {
         Button {
             Motion.perform(reduceMotion) { model.showModule(module) }
         } label: {
-            HStack(alignment: .center, spacing: Metrics.inner) {
-                OpticalUtilityEmblem(kind: emblem, accent: tint, size: compact ? 30 : 42)
+            HStack(alignment: .center, spacing: 9) {
+                OpticalUtilityEmblem(kind: emblem, accent: tint, size: compact ? 30 : 34)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                         .font(TypeScale.bodyStrong)
@@ -379,16 +290,22 @@ struct HomeView: View {
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
                     .font(TypeScale.glyph)
-                    .foregroundStyle(Palette.tertiary)
+                    .foregroundStyle(hoveredModule == module ? tint : Palette.secondary)
+                    .offset(x: hoveredModule == module && !reduceMotion ? 3 : 0)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: hoveredModule == module)
                     .accessibilityHidden(true)
             }
             .padding(Metrics.control)
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: compact ? 50 : 74, alignment: .leading)
-            .glassSurface(cornerRadius: 20, tint: tint.opacity(0.24), interactive: true, elevation: .rest)
-            .cardHover(tint, cornerRadius: 20)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: compact ? 68 : 86, alignment: .leading)
+            .glassSurface(cornerRadius: 20, tint: tint.opacity(0.12), interactive: true, elevation: .rest)
             .pressable(in: RoundedRectangle(cornerRadius: 20, style: .continuous), lift: false)
         }
         .buttonStyle(.plain)
+        .onHover { inside in
+            if inside { hoveredModule = module }
+            else if hoveredModule == module { hoveredModule = nil }
+        }
+        .help(subtitle)
         .accessibilityLabel(title)
         .accessibilityHint(subtitle)
     }
