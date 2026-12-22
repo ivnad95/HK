@@ -1,144 +1,201 @@
-# Housekeeper Free
+<p align="center">
+  <img src="docs/screens/housekeeper-logo-transparent.png" width="112" height="112" alt="HouseKeeper logo">
+</p>
 
-**Your Mac. Your Space. Your Control.**
+<h1 align="center">Housekeeper Free</h1>
 
-Housekeeper is a free, native macOS cleaner that puts you in charge of what leaves your Mac. Review storage and cleanup candidates, choose what to reclaim, and send it to the Trash with Undo — no silent deletes, no account, and no subscription required.
+<p align="center">Developer · <a href="https://github.com/ivnad95">@ivnad95</a></p>
 
-[![Download for macOS](https://img.shields.io/badge/Download-macOS-2563eb?logo=apple&logoColor=white)](https://housekeeper-mac.pages.dev/)
-[![Licence: non-commercial source-available](https://img.shields.io/badge/Licence-Non--commercial%20source--available-6b7280)](LICENSE)
-[![Platform: macOS 14+ · Apple silicon · Intel pending](https://img.shields.io/badge/Platform-macOS%2014%2B%20%C2%B7%20Apple%20silicon%20%C2%B7%20Intel%20pending-111827?logo=apple&logoColor=white)](https://housekeeper-mac.pages.dev/)
+<p align="center"><strong>Reclaim space on your Mac. See what changes first.</strong></p>
 
-[**Housekeeper Pro** — check the site for current availability](https://housekeeper-mac.pages.dev/#pro)
+<p align="center">
+  Find large files, duplicates and app leftovers. Review each item before moving it to the Trash.
+</p>
 
-> **Free edition, source-available.** Build it, inspect it, change it and share it for personal, non-commercial use. Housekeeper Pro is an optional, separate proprietary upgrade. [Licence in plain words ↓](#licence-in-plain-words)
+<p align="center">
+  <a href="https://github.com/ivnad95/HK/releases/download/free-0.1.0-build-149/Housekeeper.dmg"><strong>Download Free for Mac</strong></a> ·
+  <a href="https://housekeeper-mac.pages.dev/#pro"><strong>Explore Pro</strong></a> ·
+  <a href="docs/Getting-Started.md">First scan</a> ·
+  <a href="SUPPORT.md">Get help</a> ·
+  <a href="SECURITY.md">Report a security issue</a> ·
+  <a href="https://housekeeper-mac.pages.dev/">Product site</a>
+</p>
 
-## Why Housekeeper
+<p align="center">
+  <a href="#install-housekeeper-free"><img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-142524?logo=apple&amp;logoColor=white"></a>
+  <a href="#install-housekeeper-free"><img alt="Apple silicon and Intel" src="https://img.shields.io/badge/Mac-Apple%20silicon%20%2B%20Intel-245854"></a>
+  <a href="LICENSE"><img alt="Non-commercial source-available licence" src="https://img.shields.io/badge/Licence-Non--commercial-48655D"></a>
+</p>
 
-- **Cleanup starts with a review.** Reclaim lists caches, logs and other candidates before anything goes to the Trash, and leaves iPhone and iPad backups and local AI models for you to review. File Explorer groups duplicates by content, keeping the oldest copy, and leaves look-alike photos for you to choose. Menu-bar Quick Clean is narrower: it offers only preselected safe categories, shows a category summary and total size, and still asks for confirmation.
-- **Trash and Undo, not delete.** Items go to the Trash through one guarded path and are recorded in History, so they can be put back while they are still there.
-- **A scanner that never changes your files.** A scan does not modify the files it inspects; Housekeeper may cache file hashes in its own data folder. Every action is checked against the fixed deny list of system and personal locations in `PathGuard`.
-- **Native SwiftUI.** No Electron, no telemetry, no background uploads; network use is limited to update checks and optional Pro licence checks.
-- **Works offline.** Cleaning, storage and monitoring features do not require an account.
+<p align="center">
+  <img src="docs/screens/macbook/01-home.webp" alt="Home screen shown on a MacBook" width="1000">
+</p>
 
-## What you get for free
+<p align="center"><em>Design preview with sample data. The signed download is build 149. The interface on main includes newer changes.</em></p>
 
-| Module | What it does |
+> **Replacing build 1028?** Discard the ZIP and the copy extracted from it. Download the signed DMG above, quit Housekeeper and replace the app in Applications. Keep Gatekeeper enabled.
+
+<details>
+<summary>Explore the other eight Free screens</summary>
+<br>
+
+<p align="center">
+  <img src="docs/screens/macbook/02-reclaim.webp" alt="Reclaim screen shown on a MacBook" width="420">
+  <img src="docs/screens/macbook/03-storage-atlas.webp" alt="Storage Atlas screen shown on a MacBook" width="420">
+</p>
+
+<p align="center">
+  <img src="docs/screens/macbook/04-file-explorer.webp" alt="File Explorer screen shown on a MacBook" width="420">
+  <img src="docs/screens/macbook/05-app-manager.webp" alt="App Manager screen shown on a MacBook" width="420">
+</p>
+
+<p align="center">
+  <img src="docs/screens/macbook/06-resource-monitor.webp" alt="Resource Monitor screen shown on a MacBook" width="420">
+  <img src="docs/screens/macbook/07-privacy-and-integrity.webp" alt="Privacy & Integrity screen shown on a MacBook" width="420">
+</p>
+
+<p align="center">
+  <img src="docs/screens/macbook/08-recovery-history.webp" alt="Recovery History screen shown on a MacBook" width="420">
+  <img src="docs/screens/macbook/09-menu-bar-settings.webp" alt="Menu Bar Settings screen shown on a MacBook" width="420">
+</p>
+
+</details>
+
+## What you can do
+
+| Feature | What you'll see |
 | --- | --- |
 | **System Overview** | Start with a guided review of clutter and storage. |
-| **Storage Atlas** | Explore how folders and files use disk space. |
-| **File Explorer** | Find duplicates, similar photos, and large or old files. |
+| **Storage Atlas** | Explore where space goes, folder by folder. |
+| **File Explorer** | Find duplicates, look-alike photos, and large or old files. |
 | **Reclaim** | Review caches, logs and other cleanup candidates. |
 | **Resource Monitor** | Run maintenance tasks and review login and background items. |
 | **Privacy & Integrity** | Review privacy traces and permissions. |
-| **App Manager** | Review installed applications and their leftovers. |
-| **Recovery Centre** | Review recorded Trash moves and restore items where possible. |
+| **App Manager** | Inspect installed apps and their leftovers. |
+| **Recovery Centre** | Review moves to the Trash and restore items where possible. |
 
-Housekeeper requires macOS 14 or later. Module names follow the current app; the published source snapshot may use earlier labels.
+Free scans run locally without an account. In the latest source build, choose **Compare plans** on Home to review the differences or **Get HouseKeeper Pro** to open the [official Pro page](https://housekeeper-mac.pages.dev/#pro) for pricing and availability.
 
-## Screenshots
+## Install HouseKeeper Free
 
-The captures below are from a current Free app, taken with Housekeeper's synthetic test fixture; no personal files are shown. Further screenshots will follow the next verified build.
+**Recommended:** [Latest published Free release](https://github.com/ivnad95/HK/releases/latest). Choose `Housekeeper.dmg` from its assets and check the release notes for its build, supported architectures and signing status. HouseKeeper requires macOS 14 or later; the packaged app does not require Xcode.
 
-![File Explorer duplicate review showing matched document copies](docs/screens/free/file-explorer.jpg?v=576cd751)
+**First installation:** Open the disk image, drag Housekeeper to Applications and launch it there. Download installers from the official release assets. When the release includes a SHA-256 checksum, compare it with the output of `shasum -a 256 "$HOME/Downloads/Housekeeper.dmg"` for that exact file and build. If the values differ or macOS warns that the download is damaged, stop and [get help](SUPPORT.md). Leave macOS protections enabled.
 
-*File Explorer: duplicates are matched by content; the oldest copy is kept.*
-
-![Reclaim scan results showing categories and cleanup totals](docs/screens/free/reclaim-results.jpg?v=df7b37b7)
-
-*Reclaim: review the results, then choose what moves to the Trash.*
-
-## Housekeeper Pro
-
-The Free app stays free. Pro adds the long view, for people who want to understand how storage changes over time:
-
-| Pro feature | What it adds |
-| --- | --- |
-| **Storage timeline** | Replays your storage history: what changed between scans and what is growing. |
-| **Watchdog** | Alerts you to new permissions and background items. |
-| **Automation** | Preview-first clean-ups with Undo. |
-| **Space Plan** | Tell it how much space you need back, and it plans the route. |
-| **Storage map** | Shows exactly where the reclaimable bytes live. |
-
-- **Pro is a separate paid app; no free trial is offered.** Activate in the app or from the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro).
-- **Pro subscription.** The current price, included Macs and billing terms are on the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro). Check the site for current availability.
-- **Founder's Edition, if offered.** Its price, seats and included Macs are on the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro). Check the site for current availability.
-
-Pro source code and Pro services are not part of this repository. The [licence](#licence-in-plain-words) covers the Free edition only.
-
-## Support Housekeeper
-
-If Housekeeper Free saved you time, you can support development or send a one-off donation:
-
-[![Sponsor Housekeeper](https://img.shields.io/badge/Sponsor-Housekeeper-c53e86?logo=githubsponsors&logoColor=white)](https://housekeeper-mac.pages.dev/#support-project)
-[![Star the repository](https://img.shields.io/github/stars/ivnad95/HK?label=Star%20the%20repo&color=yellow)](https://github.com/ivnad95/HK)
-[![Report a bug](https://img.shields.io/badge/Report%20a%20bug-GitHub%20issues-2ea44f?logo=github&logoColor=white)](https://github.com/ivnad95/HK/issues/new)
-
-- **Sponsorship** — [enquire about sponsoring Housekeeper](mailto:info@hubseo.dev?subject=Sponsor%20Housekeeper).
-- **One-off donation** — [request donation details](mailto:info@hubseo.dev?subject=One-off%20Housekeeper%20donation), or use the [support section](https://housekeeper-mac.pages.dev/#support-project) on the site.
-
-Every report, fix and star helps.
-
-## Install on macOS
-
-Open **Apple menu → About This Mac** to check whether your Mac uses Apple silicon or an Intel processor.
-
-| Mac | Download availability |
-| --- | --- |
-| Apple silicon (M-series) | Current published disk image; see the [official download page](https://housekeeper-mac.pages.dev/). |
-| Intel | Public installer pending release verification; do not use the Apple silicon image on Intel. |
-
-1. Visit the [official download page](https://housekeeper-mac.pages.dev/) and check the listed compatibility.
-2. Open the DMG, drag Housekeeper into Applications and eject the disk image.
-3. Open Housekeeper from Applications. If macOS shows a security warning, review it in **System Settings → Privacy & Security**. Do not disable Gatekeeper or bypass warnings for untrusted downloads.
-
-On an Apple silicon Mac you can also download and open the disk image from Terminal:
+<details>
+<summary>Download and verify the signed DMG in Terminal · build 149</summary>
 
 ```sh
-dmg="$HOME/Downloads/Housekeeper.dmg"
-curl --fail --location --proto '=https' --proto-redir '=https' \
-  --output "$dmg" https://housekeeper-mac.pages.dev/Housekeeper.dmg &&
-  open "$dmg"
+(
+  set -eu
+  workdir="$(mktemp -d)"
+  cd "$workdir"
+  curl --fail --show-error --location --proto '=https' --proto-redir '=https' \
+    --output Housekeeper.dmg \
+    'https://github.com/ivnad95/HK/releases/download/free-0.1.0-build-149/Housekeeper.dmg'
+  printf '%s  %s\n' '3f151242caf08cb42ed125ff06d4f883c94c9dc30a7e88bdeea412af2beee51d' Housekeeper.dmg | shasum -a 256 -c
+  open Housekeeper.dmg
+)
 ```
+
+Drag **Housekeeper** to **Applications**, then open it from there. The Terminal command does not replace an existing installation. See the [release notes and checksum](https://github.com/ivnad95/HK/releases/tag/free-0.1.0-build-149).
+
+</details>
 
 ## Build from source
 
-Build on a Mac with Xcode 26 and the macOS 26 SDK; the compiled app targets macOS 14 or later.
+Use this separate option only if you want to compile the app yourself. It does not install the notarised release above.
+
+**First-time install on Mac.** You need **Xcode 26 with the macOS 26 SDK** to build. The installed app runs on **macOS 14 or later**. No paid Apple Developer membership is required.
+
+Open **Terminal**, paste this entire block, and press **Return**. The first build can take a few minutes.
 
 ```sh
-swift test
-swift build -c release
+(
+  set -e
+  app="/Applications/Housekeeper.app"
+  if [ -e "$app" ] || [ -L "$app" ]; then
+    printf "HouseKeeper is already in Applications. Nothing was replaced.\n" >&2
+    exit 1
+  fi
+  workdir="$(mktemp -d)"
+  git clone https://github.com/ivnad95/HK.git "$workdir/HK"
+  cd "$workdir/HK"
+  ./scripts/bundle.sh
+  codesign --verify --deep --strict build/Housekeeper.app
+  ditto build/Housekeeper.app "$app"
+  codesign --verify --deep --strict "$app"
+  printf 'Installed at %s\n' "$app"
+)
 ```
 
-Several suites move disposable fixture files through the real Trash, so entries can appear there during a test run. `swift test --skip TrashServiceTests` skips only that dedicated suite; no single skip flag guarantees a run that never touches the Trash. Use a disposable macOS account or a virtual machine when the Trash must stay untouched.
+Once Terminal prints **Installed at /Applications/Housekeeper.app**, open HouseKeeper from Applications. **Installation and first launch are separate checks.** The local build has an ad-hoc signature, not an Apple Developer ID signature or notarisation. Passing `codesign --verify` checks the bundle's signature integrity; it does not mean macOS will allow the app to launch.
 
-The package is a Swift Package, not an Xcode project. `scripts/bundle-dev.sh` produces a development app in `build/dev/`; `scripts/bundle.sh` produces the release app and runs the development-code exclusion checks. The release, signing and notarisation scripts in `scripts/` need an Apple developer identity and notarisation credentials. `swift build` does not run them, and they are not needed to build or use the app.
+If macOS says **“Apple could not verify ‘Housekeeper.app’ is free of malware”**, don’t rerun the installer over the existing copy. Leave macOS protections on. To diagnose the installed copy without changing it, run:
 
-## Safety
+```sh
+app=/Applications/Housekeeper.app
+codesign --verify --deep --strict --verbose=2 "$app"
+spctl --assess --type execute --verbose=4 "$app"
+```
 
-- **Scans never change your files.** A scan does not create, rename, modify or delete anything it inspects. Housekeeper may cache file hashes in its own data folder, never inside the places it scans.
-- **One removal path.** Every item Housekeeper moves goes through `TrashService` → `PathGuard` → the Trash, and is recorded in the undo ledger.
-- **Protected locations stay protected.** System folders, Keychains, Messages, Mail (except Mail Downloads), Photos libraries and Housekeeper's own data are on a fixed deny list.
-- **Emptying the Trash is permanent.** It removes everything in the Trash, including items Housekeeper did not move, and cannot be undone. Keep a backup of anything important.
+Include those results and your macOS version in a bug report. Full Disk Access does not resolve this first-launch warning.
 
-## Contributing
+For setup and troubleshooting, see [Getting started](docs/Getting-Started.md). For running the test suite, see [Contributing](CONTRIBUTING.md).
 
-You can fork Housekeeper Free, make non-commercial improvements and open a pull request. Forks and pull requests must stay non-commercial, and unofficial builds must be marked as unofficial. See [CONTRIBUTING.md](CONTRIBUTING.md) before you start, and read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for bundled components such as Sparkle.
+## Check for Free updates
 
-For a security issue or an accidentally exposed credential, contact info@hubseo.dev privately rather than opening an issue.
+Open **Settings → Updates → Check for Updates**. If there is a newer verified Free preview, choose **View release on GitHub** to review and download it on GitHub. Free does not install a downloaded preview automatically.
+
+Turn on update notifications in Settings if you want HouseKeeper to check periodically while it is running. macOS must also allow notifications for HouseKeeper; a new build is offered once. The app sends no analytics, and there are no email or device subscriptions.
+
+A merge does not count as an update until its Free build passes testing and the universal preview is published. Free does not look for Pro updates.
+
+## How cleanup stays in your hands
+
+- **Review first.** Reclaim lists candidates before anything moves. iPhone and iPad backups, locally downloaded models and look-alike photos are left for you to review. Menu-bar Quick Clean is limited to preselected, safer categories, shows its summary first and still asks for confirmation.
+- **Scanning doesn't change the files it inspects.** Housekeeper may cache file hashes in its own data folder, not in the places it scans.
+- **One guarded path to the Trash.** File moves pass through `TrashService` → `PathGuard` and are recorded for Undo. System folders, Keychains, Messages, Mail (except Mail Downloads), Photos libraries and Housekeeper’s data are protected.
+- **Emptying the Trash is permanent.** It also removes anything placed there outside Housekeeper. Keep a backup of important files.
+
+## Free and Pro are separate
+
+This repository contains Housekeeper Free only. **Housekeeper Pro** is an optional proprietary upgrade that adds Time Lens storage history, Watchdog alerts, preview-first Automation, Space Plan and Waste Map. Pro source code and services are not included. See the [Housekeeper Pro page](https://housekeeper-mac.pages.dev/#pro) for current availability, pricing and billing.
+
+<details>
+<summary>Preview the three Pro screens</summary>
+<br>
+
+<p align="center">
+  <img src="docs/screens/macbook/10-pro-studio.webp" alt="HouseKeeper Studio (Pro) screen shown on a MacBook" width="275">
+  <img src="docs/screens/macbook/11-system-timeline.webp" alt="System Timeline (Pro) screen shown on a MacBook" width="275">
+  <img src="docs/screens/macbook/12-pro-licence-and-trial.webp" alt="Licence & Trial (Pro) screen shown on a MacBook" width="275">
+</p>
+
+</details>
+
+## Support and contribute
+
+- [Accessibility guide and keyboard shortcuts](ACCESSIBILITY.md) · [Report an accessibility issue](https://github.com/ivnad95/HK/issues/new?template=03-accessibility.yml)
+- [Report a bug, suggest a feature or flag a documentation issue](https://github.com/ivnad95/HK/issues/new/choose).
+- Please follow the [code of conduct](CODE_OF_CONDUCT.md) in project discussions.
+- [Star the repository](https://github.com/ivnad95/HK) if Housekeeper helped you.
+- [Support HouseKeeper Free with a one-off contribution](https://buy.stripe.com/9B66oI3SZ2q1bAycOHa7C00). Choose your amount at checkout. This is voluntary, does not renew, and does not include a Pro licence.
+- [Ask about business sponsorship](mailto:info@hubseo.dev?subject=Sponsor%20Housekeeper). Business sponsorship is arranged separately.
+- Before submitting a fix, read [CONTRIBUTING.md](CONTRIBUTING.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Forks and pull requests must stay non-commercial; mark unofficial builds as unofficial.
+- For a vulnerability or exposed credential, follow the [security policy](SECURITY.md) and email [info@hubseo.dev](mailto:info@hubseo.dev) privately.
 
 ## Licence in plain words
 
 - **You can** download, inspect, build, modify and share Housekeeper Free for personal and other non-commercial use, including publishing a fork and submitting fixes.
-- **You cannot** sell it, use it inside a business, or ship it in a paid product or service without written permission. Commercial licensing: [info@hubseo.dev](mailto:info@hubseo.dev?subject=Housekeeper%20commercial%20licence).
-- **Keep the notices.** Attribution and licence notices stay with every copy, changes must be identified, unofficial builds and forks are marked as such, and the Housekeeper and HubSEO names and logos remain their owners' trade marks.
+- **You cannot** sell it, use it inside a business, or ship it in a paid product or service without written permission. For commercial licensing, [contact us](mailto:info@hubseo.dev?subject=Housekeeper%20commercial%20licence).
+- **Keep the notices.** Attribution and licence notices stay with every copy. Identify changes and mark unofficial builds and forks. The Housekeeper and HubSEO names and logos remain their owners’ trade marks.
 - **Pro stays proprietary.** Housekeeper Pro and its services are outside this licence.
 
-That summary is not a substitute for the terms: read the full [Housekeeper Free Non-Commercial Source Licence](LICENSE). Earlier GPL-3.0 grants for previously distributed copies remain valid.
+Read the full [Housekeeper Free Non-Commercial Source Licence](LICENSE). Earlier GPL-3.0 grants for previously distributed copies remain valid.
 
 ## Acknowledgements
 
-Housekeeper Free includes [Sparkle](https://sparkle-project.org/) for updates. Third-party components remain under their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
----
+HouseKeeper Free bundles [Sparkle](https://sparkle-project.org/), but does not use it to install previews automatically. Third-party components remain under their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Housekeeper and HubSEO are trade marks of their respective owners.

@@ -18,7 +18,7 @@ struct CleanupAppLogTests {
         try fx.dir("\(support)/Example/Crashpad/new")
         try fx.file("\(support)/Example/User Data/notes.db", bytes: 50_000)       // the app's own data
         try fx.file("\(support)/Unknown Tool/Logs/a.log", bytes: 5_000)
-        try fx.file("\(support)/DeveloperTool/logs/x.log", bytes: 5_000)
+        try fx.file("\(support)/Claude/logs/x.log", bytes: 5_000)                 // AI Clutter lists this one
         try fx.file("\(support)/Google/Chrome/Crashpad/completed/c.dmp", bytes: 9_000)
     }
 
@@ -38,7 +38,7 @@ struct CleanupAppLogTests {
         #expect(unknown.risk == .review && unknown.title == "Unknown Tool · Logs" && unknown.ownerBundleID == nil)
         let chrome = try #require(logs.items.first { $0.url.path.contains("Chrome") })
         #expect(chrome.ownerBundleID == "com.google.Chrome" && chrome.risk == .safe)
-        #expect(result.allItems.filter { $0.url.path.hasSuffix("DeveloperTool/logs") }.map(\.category) == [CleanupCatalog.aiAppCaches.id])
+        #expect(result.allItems.filter { $0.url.path.hasSuffix("Claude/logs") }.map(\.category) == [CleanupCatalog.aiAppCaches.id])
     }
 
     @Test func appLogsAreHeldBackWhileTheAppRuns() async throws {
