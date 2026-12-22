@@ -1,0 +1,45 @@
+name: Accessibility issue
+description: Tell us what makes a task difficult or impossible in Housekeeper Free.
+title: "[Accessibility] "
+labels: ["accessibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Remove personal file names, paths, account details and keys.
+        For vulnerabilities, exposed credentials or unsafe file access, [report privately](https://github.com/ivnad95/HK/blob/main/SECURITY.md).
+        Please follow our [code of conduct](https://github.com/ivnad95/HK/blob/main/CODE_OF_CONDUCT.md).
+  - type: textarea
+    id: barrier
+    attributes:
+      label: Which task or control was difficult to use?
+      description: Describe the screen and what happened. You do not need to share any medical or personal information.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What would make the task accessible?
+      description: Describe the behaviour you expected, if you know it.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which areas are affected?
+      multiple: true
+      options:
+        - Keyboard navigation or focus
+        - VoiceOver or spoken feedback
+        - Text size, layout or zoom
+        - Colour, contrast or transparency
+        - Motion or animation
+        - Pointer or switch control
+        - Other or unsure
+  - type: input
+    id: versions
+    attributes:
+      label: Housekeeper Free and macOS versions, if known
+  - type: textarea
+    id: setup
+    attributes:
+      label: Relevant settings or steps
+      description: Mention any settings that help reproduce the problem. Screenshots and recordings are optional.

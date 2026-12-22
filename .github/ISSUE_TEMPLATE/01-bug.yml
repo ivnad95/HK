@@ -1,0 +1,73 @@
+name: Bug report
+description: Report unexpected behaviour in Housekeeper Free.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Remove personal file names, paths, account details and keys.
+        For vulnerabilities, exposed credentials or unsafe file access, [report privately](https://github.com/ivnad95/HK/blob/main/SECURITY.md).
+        Please follow our [code of conduct](https://github.com/ivnad95/HK/blob/main/CODE_OF_CONDUCT.md).
+  - type: input
+    id: version
+    attributes:
+      label: Housekeeper Free version and build
+      description: Check About Housekeeper, or give a commit for a source build. Enter unknown if the app will not open.
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Find this under Apple menu → About This Mac.
+    validations:
+      required: true
+  - type: dropdown
+    id: processor
+    attributes:
+      label: Mac processor
+      options:
+        - Apple silicon
+        - Intel
+        - Unsure
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: How did you install Housekeeper?
+      options:
+        - Official website
+        - GitHub release
+        - Built from source
+        - Other or unknown
+  - type: textarea
+    id: steps
+    attributes:
+      label: What led to the problem?
+      description: Describe the screen and actions in order. Use disposable files for testing. Never repeat a potentially harmful action.
+      placeholder: |
+        1. Open …
+        2. Select …
+        3. Observe …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened instead?
+      description: Include a short redacted error message if useful. Avoid full diagnostic logs.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: If relevant, mention whether the issue is intermittent, the disk is external or the app showed a permission warning.

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability privately
+    url: https://github.com/ivnad95/HK/blob/main/SECURITY.md
+    about: Read how to report a security problem or exposed credential in private.
+  - name: Report a conduct concern
+    url: https://github.com/ivnad95/HK/blob/main/CODE_OF_CONDUCT.md#report-a-concern-privately
+    about: Find private contact details and an independent route for reporting abuse on GitHub.

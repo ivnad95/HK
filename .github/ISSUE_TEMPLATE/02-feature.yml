@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest an improvement to Housekeeper Free.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** Remove personal file names, paths, account details and keys.
+        For vulnerabilities, exposed credentials or unsafe file access, [report privately](https://github.com/ivnad95/HK/blob/main/SECURITY.md).
+        Please follow our [code of conduct](https://github.com/ivnad95/HK/blob/main/CODE_OF_CONDUCT.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe a real task and the part that is difficult today.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good result look like?
+      description: Describe what you would expect to see or do in the app.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Current workaround or alternatives
+  - type: textarea
+    id: safeguards
+    attributes:
+      label: Privacy, accessibility or file safety considerations
+      description: If the feature affects files, what should remain untouched or require confirmation?
