@@ -1,11 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Installation, recovery and account help
-    url: https://github.com/ivnad95/HK/blob/main/SUPPORT.md
-    about: Find download guidance, recovery steps and private support for billing.
-  - name: Ask the community
-    url: https://github.com/ivnad95/HK/discussions
-    about: Ask a public question about using Housekeeper Free.
   - name: Report a vulnerability privately
     url: https://github.com/ivnad95/HK/blob/main/SECURITY.md
     about: Read how to report a security problem or exposed credential in private.

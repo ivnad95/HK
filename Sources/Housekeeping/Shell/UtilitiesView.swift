@@ -22,16 +22,10 @@ struct UtilitiesView: View {
 
     @ViewBuilder private var content: some View {
         if query.isEmpty {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: Metrics.gap) {
-                    catalogue(UtilityTool.featured)
-                        .frame(minWidth: 420, maxWidth: .infinity)
-                    devicePanel.frame(width: 224)
-                }
-                VStack(alignment: .leading, spacing: Metrics.gap) {
-                    catalogue(UtilityTool.featured)
-                    devicePanel
-                }
+            HStack(alignment: .top, spacing: Metrics.gap) {
+                catalogue(UtilityTool.featured)
+                    .frame(maxWidth: .infinity)
+                devicePanel.frame(width: 224)
             }
         } else {
             let matches = UtilityTool.all.filter { $0.matches(query) }
@@ -72,7 +66,7 @@ struct UtilitiesView: View {
                 Text(ShellDestination.utilities.title)
                     .font(TypeScale.display)
                     .accessibilityAddTraits(.isHeader)
-                Text("Free tools for storage, privacy and everyday Mac care.")
+                Text("Choose a tool to review your Mac.")
                     .font(TypeScale.body)
                     .foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -118,35 +112,18 @@ struct UtilitiesView: View {
     }
 
     private func toolGrid(_ tools: [UtilityTool]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            toolColumns(tools, count: 3).frame(minWidth: 380)
-            toolColumns(tools, count: 2).frame(minWidth: 260)
-            toolColumns(tools, count: 1)
-        }
-    }
-
-    @ViewBuilder
-    private func toolColumns(_ tools: [UtilityTool], count: Int) -> some View {
-        toolGridRow(tools, count: count)
-    }
-
-    private func toolGridRow(_ tools: [UtilityTool], count: Int) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Metrics.compact), count: count),
-                  spacing: Metrics.compact) {
+        let column = GridItem(.flexible(), spacing: Metrics.compact)
+        return LazyVGrid(columns: [column, column, column], spacing: Metrics.compact) {
             ForEach(tools, id: \.destination) { tool in
-                toolButton(tool, featured: false)
+                Button { model.navigate(to: tool.destination) } label: {
+                    UtilityTile(tool: tool)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tool.title)
+                .accessibilityHint(tool.summary)
+                .help(tool.summary)
             }
         }
-    }
-
-    private func toolButton(_ tool: UtilityTool, featured: Bool) -> some View {
-        Button { model.navigate(to: tool.destination) } label: {
-            UtilityTile(tool: tool, featured: featured)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(tool.destination.title)
-        .accessibilityHint(tool.summary)
-        .help(tool.summary)
     }
 
     private var devicePanel: some View {
@@ -154,18 +131,18 @@ struct UtilitiesView: View {
             VStack(spacing: Metrics.compact) {
                 HomeMacScene3D()
                     .frame(width: 132, height: 76)
-                Text("MacBook Pro")
+                Text("This Mac")
                     .font(TypeScale.title)
                     .accessibilityAddTraits(.isHeader)
             }
             .padding(.vertical, 2)
 
             HStack(spacing: Metrics.compact) {
-                IconTile(symbol: model.settings.lastSmartCare == nil ? "sparkles" : "checkmark",
+                IconTile(symbol: "clock",
                          accent: Palette.mint, size: 32)
                 VStack(alignment: .leading, spacing: Metrics.pair) {
-                    Text("System Healthy").font(TypeScale.bodyStrong)
-                    Text(model.settings.lastSmartCare.map { Format.date($0) } ?? "No scan yet")
+                    Text("System Overview").font(TypeScale.bodyStrong)
+                    Text(model.settings.lastSmartCare.map { Format.date($0) } ?? "Not scanned yet")
                         .font(TypeScale.caption)
                         .foregroundStyle(Palette.secondary)
                 }
@@ -243,105 +220,60 @@ private struct UtilityTool {
     let emblem: OpticalUtilityEmblem.Kind
     let tint: Color
     let summary: String
-    let action: String
 
     func matches(_ query: String) -> Bool {
-        [title, destination.title, summary, action, destination.utilityDescription].contains {
+        [title, destination.title, summary, destination.utilityDescription].contains {
             $0.localizedStandardContains(query)
         }
     }
 
     static let featured: [Self] = [
-        .init(destination: .module(.cleanup), title: "Smart Cleanup", emblem: .cleanup, tint: Palette.freeAction,
-              summary: "Review caches, logs and other rebuildable files.", action: "Run Cleanup"),
-        .init(destination: .module(.myClutter), title: "Large & Old Files", emblem: .clutter, tint: Palette.pool,
-              summary: "Find large, old and duplicate files.", action: "Scan Files"),
-        .init(destination: .module(.performance), title: "Performance Boost", emblem: .performance, tint: Palette.turquoise,
-              summary: "Review startup items and maintenance tools.", action: "Optimise"),
-        .init(destination: .module(.protection), title: "Privacy Clean", emblem: .protection, tint: Palette.mint,
-              summary: "Inspect privacy traces and app permissions.", action: "Clean Now"),
-        .init(destination: .module(.applications), title: "Uninstaller", emblem: .applications, tint: Palette.amber,
-              summary: "Review apps and their support files.", action: "Manage Apps"),
-        .init(destination: .module(.spaceLens), title: "Disk Health", emblem: .atlas, tint: Palette.sunset,
-              summary: "See what takes up space on your disk.", action: "Run Check")
+        .init(destination: .module(.cleanup), title: "Clean up", emblem: .cleanup, tint: Palette.freeAction,
+              summary: "Review caches, logs and other rebuildable files."),
+        .init(destination: .module(.myClutter), title: "Find files", emblem: .clutter, tint: Palette.pool,
+              summary: "Find large, old and duplicate files."),
+        .init(destination: .module(.performance), title: "Performance", emblem: .performance, tint: Palette.turquoise,
+              summary: "Review startup items and maintenance tools."),
+        .init(destination: .module(.protection), title: "Privacy & access", emblem: .protection, tint: Palette.mint,
+              summary: "Inspect privacy traces and app permissions."),
+        .init(destination: .module(.applications), title: "Manage apps", emblem: .applications, tint: Palette.amber,
+              summary: "Update or uninstall apps and review leftovers."),
+        .init(destination: .module(.spaceLens), title: "Storage map", emblem: .atlas, tint: Palette.sunset,
+              summary: "See what takes up space on your disk.")
     ]
     static let additional: [Self] = UtilitiesCatalogue.free
         .filter { destination in !featured.contains { $0.destination == destination } }
         .map { destination in
             Self(destination: destination, title: destination.title, emblem: destination.utilityEmblem,
-                 tint: destination.backdropAccent, summary: destination.utilityDescription, action: "Open")
+                 tint: destination.backdropAccent, summary: destination.utilityDescription)
         }
     static let all = featured + additional
 }
 
 private struct UtilityTile: View {
     let tool: UtilityTool
-    var featured = false
-
-    private let shape = RoundedRectangle(cornerRadius: Metrics.glassRadius, style: .continuous)
 
     var body: some View {
-        Group {
-            if featured {
-                HStack(spacing: Metrics.section) {
-                    OpticalUtilityEmblem(kind: tool.emblem, accent: tool.tint, size: 48)
-                    VStack(alignment: .leading, spacing: Metrics.pair) {
-                        Text(tool.title)
-                            .font(TypeScale.headline)
-                            .foregroundStyle(Palette.cream)
-                            .lineLimit(1)
-                        Text(tool.summary)
-                            .font(TypeScale.label)
-                            .foregroundStyle(Palette.secondary)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: Metrics.compact)
-                    actionPill
-                }
-                .padding(Metrics.control)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                VStack(alignment: .leading, spacing: Metrics.tight) {
-                    OpticalUtilityEmblem(kind: tool.emblem, accent: tool.tint, size: 42)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 1)
-                    Text(tool.title)
-                        .font(TypeScale.columnTitle)
-                        .foregroundStyle(Palette.cream)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.68)
-                    Text(tool.summary)
-                        .font(TypeScale.label)
-                        .foregroundStyle(Palette.secondary)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: Metrics.pair)
-                    actionPill
-                }
-                .padding(Metrics.control)
-                .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+        VStack(alignment: .leading, spacing: Metrics.inset) {
+            HStack {
+                OpticalUtilityEmblem(kind: tool.emblem, accent: tool.tint, size: 36)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(TypeScale.captionStrong)
+                    .foregroundStyle(Palette.secondary)
+                    .accessibilityHidden(true)
             }
+            Text(tool.title).font(TypeScale.bodyStrong).foregroundStyle(Palette.cream)
+            Text(tool.summary)
+                .font(TypeScale.caption)
+                .foregroundStyle(Palette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .glassSurface(cornerRadius: Metrics.glassRadius, tint: tool.tint.opacity(featured ? 0.20 : 0.16),
+        .padding(Metrics.inner)
+        .frame(maxWidth: .infinity, minHeight: 136, alignment: .topLeading)
+        .glassSurface(cornerRadius: Metrics.glassRadius, tint: tool.tint.opacity(0.12),
                       interactive: true, elevation: .rest)
-        .contentShape(shape)
-    }
-
-    private var actionPill: some View {
-        let isPrimary = tool.destination == .module(.cleanup)
-        return HStack(spacing: Metrics.compact) {
-            Text(tool.action).lineLimit(1).minimumScaleFactor(0.75)
-            Image(systemName: "arrow.right").accessibilityHidden(true)
-        }
-        .font(TypeScale.captionStrong)
-        .foregroundStyle(isPrimary ? Palette.onAccent : Palette.cream)
-        .padding(.horizontal, Metrics.inner)
-        .frame(height: 28)
-        .background {
-            Capsule().fill(isPrimary ? Palette.freeAction : Palette.cream.opacity(0.11))
-        }
-        .overlay(Capsule().strokeBorder(.white.opacity(isPrimary ? 0.35 : 0.28), lineWidth: 0.8))
+        .pressable(in: RoundedRectangle(cornerRadius: Metrics.glassRadius), lift: false)
     }
 }
 

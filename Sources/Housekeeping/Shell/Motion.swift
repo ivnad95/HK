@@ -63,14 +63,9 @@ enum Motion {
 }
 
 extension AnyTransition {
-    /// Screen change: GPU-friendly fade, subtle scale, and light blur settling behind glass.
-    /// Only for small conditional content — a full screen under a gaussian blur is the switch's whole cost.
+    /// Phase changes inherit the caller’s timing and keep text sharp throughout.
     static var blurFade: AnyTransition {
-        .asymmetric(
-            insertion: .modifier(active: BlurFadeModifier(progress: 0, scale: 0.985, blur: 1.5),
-                                 identity: BlurFadeModifier(progress: 1, scale: 0.985, blur: 1.5)),
-            removal: .modifier(active: BlurFadeModifier(progress: 0, scale: 1, blur: 1.5),
-                               identity: BlurFadeModifier(progress: 1, scale: 1, blur: 1.5)))
+        .asymmetric(insertion: .opacity.combined(with: .offset(y: 4)), removal: .opacity)
     }
 
     /// Switching between top-level screens: no blur (a full-tree gaussian per frame is what made tab switching
@@ -102,18 +97,6 @@ extension EnvironmentValues {
     /// False for a module tree the user has already seen this session (M26 D7): `staggeredAppear` shows its content
     /// at once instead of replaying the entrance. Read when the view appears, so phase changes inside still animate.
     @Entry var animateEntrance = true
-}
-
-private struct BlurFadeModifier: ViewModifier {
-    let progress: Double
-    let scale: CGFloat
-    var blur: CGFloat = 1.5
-    func body(content: Content) -> some View {
-        content
-            .opacity(progress)
-            .blur(radius: (1 - progress) * blur)
-            .scaleEffect(1 - (1 - progress) * (1 - scale))
-    }
 }
 
 extension View {

@@ -62,7 +62,7 @@ private struct ApplicationsLanding: View {
             AppsHero(symbol: style.symbol, behind: ["trash.square", "arrow.down.app"], title: style.title,
                      claim: style.claim, pills: Self.pills) {
                 ScanButton { model.startScan() }
-                    .padding(.top, Metrics.stateInset)
+                    .padding(.top, Metrics.section)
             }
             Spacer(minLength: 16)
         }

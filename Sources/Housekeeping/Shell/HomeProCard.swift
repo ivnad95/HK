@@ -183,7 +183,7 @@ struct ProTealGlassButtonStyle: ButtonStyle {
             .padding(.horizontal, Metrics.section)
             .frame(minHeight: 38)
             .foregroundStyle(isEnabled ? Palette.onAccent : Palette.cream.opacity(0.4))
-            .glassCapsule(tint: isEnabled ? Palette.turquoise.opacity(0.94) : nil, interactive: isEnabled)
+            .background(isEnabled ? Palette.freeAction : Palette.panelStrong, in: Capsule())
             .overlay {
                 Capsule(style: .continuous)
                     .strokeBorder(

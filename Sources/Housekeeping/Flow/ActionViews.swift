@@ -31,7 +31,8 @@ struct ActingView: View {
                 .padding(.top, Metrics.inner)
             Spacer()
         }
-        .padding(Metrics.stateInset)
+        .padding(.horizontal, Metrics.stateInset)
+        .padding(.vertical, Metrics.inner)
         .frame(maxWidth: .infinity)
     }
 }
@@ -86,7 +87,7 @@ struct SummaryView: View {
                     .disabled(flow.undoing)
             }
         }
-        .padding(.top, Metrics.block)
+        .padding(.top, Metrics.inner)
         .animation(reduceMotion ? nil : Motion.snappy, value: flow.undoing)
         Button { model.openTrash() } label: {
             Label("Open \(TrashWording.name)", systemImage: "arrow.up.forward.app")

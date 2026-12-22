@@ -23,8 +23,7 @@ private struct HistoryScreen: View {
         ZStack {
             if model.isEmpty {
                 ModuleEmptyState(symbol: "clock.arrow.circlepath", tint: Palette.mint, title: "No actions yet", count: "0 actions",
-                                 message: "Everything HouseKeeper moves to the \(TrashWording.name), puts back or runs shows up here, "
-                                     + "with the date, the number of items and their size.",
+                                 message: "Your actions will appear here. You can put files back while they’re still in the \(TrashWording.name).",
                                  surface: .backdrop)
                     .transition(.blurFade)
             } else {

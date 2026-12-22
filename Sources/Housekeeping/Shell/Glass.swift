@@ -82,7 +82,7 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
     func body(content: Content) -> some View {
         let isOpaque = opaque || GlassSupport.forceOpaque
         let isHighContrast = contrast == .increased || GlassSupport.forceHighContrast
-        if isOpaque {
+        if isOpaque || isHighContrast {
             content.background {
                 shape.fill(Palette.backgroundBottom)
                 if let tint { shape.fill(tint) }
@@ -92,8 +92,10 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
         } else if GlassSupport.isLiquid, #available(macOS 26.0, *) {
             // Real Liquid Glass underneath (true refraction on 26); the gloss adds the thickness the material
             // can't show on a dark backdrop, plus the grain that dithers our gradients.
-            content.glassEffect(glass, in: shape)
-                .glassGloss(shape, tint: tint, intensity: 0.96, glow: elevation != nil)
+            content
+                .background(shape.fill(Palette.backgroundInk.opacity(elevation == nil ? 0 : 0.76)))
+                .glassEffect(glass, in: shape)
+                .glassGloss(shape, tint: tint, intensity: 0.55, glow: elevation != nil)
                 .elevated(elevation ?? .rest, visible: elevation != nil)
         } else {
             content
@@ -104,7 +106,7 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
                         if let tint { shape.fill(tint.opacity(0.85)) }
                     }
                 }
-                .glassGloss(shape, tint: tint, intensity: 1.05, glow: elevation != nil)
+                .glassGloss(shape, tint: tint, intensity: 0.55, glow: elevation != nil)
                 .elevated(elevation ?? .rest, visible: elevation != nil)
         }
     }
@@ -216,8 +218,8 @@ struct Pressable<S: Shape>: ViewModifier {
 
     private func scale(hot: Bool) -> CGFloat {
         if reduceMotion { return 1 }
-        if pressed { return 0.97 }
-        return hot && lift ? 1.015 : 1
+        if pressed { return 0.98 }
+        return hot && lift ? 1.008 : 1
     }
 }
 
@@ -286,7 +288,11 @@ struct PrimaryButtonStyle: ButtonStyle {
             .padding(.horizontal, Metrics.header)
             .padding(.vertical, 10)
             .foregroundStyle(isEnabled ? Palette.onAccent : Palette.cream.opacity(0.4))
-            .glassCapsule(tint: isEnabled ? accent.opacity(0.96) : nil, interactive: isEnabled)
+            .background(isEnabled ? accent : Palette.panelStrong, in: Capsule())
+            .overlay {
+                Capsule().strokeBorder(Palette.cream.opacity(hovering && isEnabled ? 0.48 : 0.12), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
             .pressable(pressed: configuration.isPressed, onHover: { hovering = $0 })
     }
 }

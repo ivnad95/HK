@@ -30,7 +30,7 @@ struct PendingTrash: Identifiable {
     var id: Int { items.count }
 }
 
-/// A compact hero: layered icon tiles, the module's name and one-line claim, its features as small pills, Scan.
+/// A compact hero: layered icon tiles, the module's name and one-line claim, a short feature list, Scan.
 struct LandingView: View {
     let module: ModuleID
     let flow: ModuleFlow?
@@ -38,7 +38,7 @@ struct LandingView: View {
     var body: some View {
         let style = flow?.style ?? ModuleStyle.of(module)
         ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.block) {
+            VStack(alignment: .leading, spacing: Metrics.gap) {
                 VStack(alignment: .leading, spacing: Metrics.inset) {
                     Text(style.title).font(TypeScale.page).accessibilityAddTraits(.isHeader)
                     Text(style.claim)
@@ -59,10 +59,11 @@ struct LandingView: View {
                     }
                 }
                 .padding(Metrics.card)
-                .glassSurface(cornerRadius: 32)
+                .glassSurface(cornerRadius: Metrics.cardRadius, tint: style.accent.opacity(0.08))
                 .staggeredAppear(1)
             }
-            .padding(Metrics.page)
+            .padding(.horizontal, Metrics.page)
+            .padding(.vertical, Metrics.inner)
             .frame(maxWidth: 900, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
         }
@@ -102,13 +103,13 @@ struct LandingView: View {
     private func actions(_ style: ModuleStyle) -> some View {
         VStack(alignment: .leading, spacing: Metrics.gap) {
             ForEach(style.features, id: \.text) { feature in
-                Label(feature.text, systemImage: feature.symbol)
+                Label { Text(feature.text) } icon: { Image(systemName: feature.symbol).foregroundStyle(style.accent) }
                     .font(TypeScale.body)
                     .foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let flow, style.isAvailable {
-                Label("Scan first. Review before moving files.", systemImage: "checkmark.shield")
+                Label("Nothing moves until you confirm.", systemImage: "checkmark.shield")
                     .font(TypeScale.caption)
                     .foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -120,41 +121,6 @@ struct LandingView: View {
                 .buttonStyle(PrimaryButtonStyle())
                 .keyboardShortcut(.defaultAction)
                 .accessibilityHint("Scanning only reads. Nothing changes until you confirm.")
-            }
-        }
-    }
-}
-
-/// Features as small quiet pills; two rows when one doesn't fit.
-private struct FeaturePills: View {
-    let pills: [(symbol: String, text: String)]
-    let accent: Color
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            row(pills[...])
-            VStack(spacing: Metrics.compact) {
-                row(pills.prefix((pills.count + 1) / 2))
-                row(pills.suffix(pills.count / 2))
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func row(_ items: ArraySlice<(symbol: String, text: String)>) -> some View {
-        HStack(spacing: Metrics.compact) {
-            ForEach(Array(items), id: \.text) { pill in
-                HStack(spacing: Metrics.inset) {
-                    Image(systemName: pill.symbol).foregroundStyle(accent).accessibilityHidden(true)
-                    Text(pill.text).foregroundStyle(Palette.cream.opacity(0.86))
-                }
-                .font(TypeScale.label)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 11)
-                .padding(.vertical, Metrics.inset)
-                .background(Capsule().fill(Palette.cream.opacity(0.07)))
-                .overlay(Capsule().strokeBorder(Palette.cream.opacity(0.09), lineWidth: 0.75))
             }
         }
     }
@@ -219,7 +185,7 @@ private struct ScanButtonStyle: ButtonStyle {
             .padding(.horizontal, compact ? 25 : 34)
             .frame(height: compact ? 45 : 58)
             .foregroundStyle(Palette.onAccent)
-            .modifier(GlassSurface(shape: shape, tint: accent.opacity(0.96), interactive: false, elevation: nil))
+            .background(accent, in: shape)
             .overlay {
                 if !reduceMotion && !reduceTransparency {
                     GeometryReader { proxy in
@@ -266,7 +232,7 @@ struct ScanningView: View {
             Text("Scanning…")
                 .font(TypeScale.title)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.top, 30) // tuned
+                .padding(.top, Metrics.gap)
             Text("Read-only scan inside \(Format.path(model.roots.home.path, roots: model.roots)). Some folders may need permission; the result will say so if they are skipped.")
                 .font(TypeScale.caption)
                 .foregroundStyle(Palette.secondary)
@@ -304,7 +270,7 @@ struct ScanningView: View {
             .padding(.top, Metrics.inner)
             TimelineView(.periodic(from: startedAt, by: 1)) { context in
                 let elapsed = max(0, Int(context.date.timeIntervalSince(startedAt)))
-                Text("Elapsed \(elapsed) s · progress is indeterminate because the total is unknown")
+                Text("\(elapsed) s elapsed")
                     .font(TypeScale.caption)
                     .foregroundStyle(Palette.secondary)
                     .monospacedDigit()
@@ -320,8 +286,7 @@ struct ScanningView: View {
         }
         .onAppear { startedAt = Date() }
         .padding(.horizontal, Metrics.stateInset)
-        .padding(.top, Metrics.stateInset)
-        .padding(.bottom, 96)
+        .padding(.vertical, Metrics.inner)
         .frame(maxWidth: .infinity)
         .confirmationDialog("Stop scanning?", isPresented: $confirmStop) {
             Button("Stop Scan", role: .destructive) { flow.stopScan() }

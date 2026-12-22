@@ -57,7 +57,7 @@ struct PageHeader<Title: View, Actions: View>: View {
                         .help(subtitle) // the full line when it's cut (M22 TS-3)
                 }
                 if let workingNote {
-                    Text((subtitle == nil ? "" : "· ") + workingNote)
+                    Text(workingNote)
                         .font(TypeScale.body)
                         .foregroundStyle(Palette.secondary)
                         .lineLimit(1)
@@ -80,8 +80,7 @@ struct PageHeader<Title: View, Actions: View>: View {
             .fixedSize()
         }
         .padding(.horizontal, Metrics.page)
-        .padding(.top, Metrics.gap)
-        .padding(.bottom, Metrics.inner)
+        .padding(.vertical, Metrics.compact)
     }
 }
 
@@ -147,12 +146,12 @@ extension View {
 private struct PageHeaderBar<Header: View>: ViewModifier {
     let header: Header
     /// Scroll content starts this far below the header, so the fade never touches it at rest.
-    static var fade: CGFloat { 18 }
+    static var fade: CGFloat { 10 }
 
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
             header
-            softEdge(content).mask {
+            softEdge(content).scrollBounceBehavior(.basedOnSize).mask {
                 VStack(spacing: 0) {
                     LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
                         .frame(height: Self.fade)

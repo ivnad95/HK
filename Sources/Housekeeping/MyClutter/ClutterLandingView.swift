@@ -17,23 +17,7 @@ struct ClutterLandingView: View {
         let style = ModuleStyle.of(.myClutter)
         VStack(spacing: 0) {
             Spacer(minLength: 16)
-            ZStack {
-                ForEach(0..<3) { index in
-                    let offset = CGFloat(index - 1)
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .fill(LinearGradient(colors: [style.accent.opacity(0.13), Palette.cream.opacity(0.035)],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                                .strokeBorder(LinearGradient(colors: [Palette.cream.opacity(0.28), style.accent.opacity(0.07)],
-                                                            startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
-                        }
-                        .frame(width: 116, height: 126)
-                        .rotationEffect(.degrees(Double(index - 1) * 12))
-                        .offset(x: offset * 50, y: abs(offset) * 8)
-                }
-                HeroTileFan(symbol: style.symbol, behind: ["square.on.square", "photo.on.rectangle.angled"], accent: style.accent)
-            }
+            HeroTileFan(symbol: style.symbol, behind: ["square.on.square", "photo.on.rectangle.angled"], accent: style.accent)
             .accessibilityHidden(true)
             .padding(.vertical, Metrics.control)
             .staggeredAppear(0)
@@ -44,21 +28,21 @@ struct ClutterLandingView: View {
                     .foregroundStyle(Palette.secondary)
                     .multilineTextAlignment(.center)
             }
-            .padding(.top, Metrics.stateTop)
+            .padding(.top, Metrics.inner)
             .staggeredAppear(1)
             Pills(pills: Self.pills, accent: style.accent)
                 .padding(.top, Metrics.card)
                 .staggeredAppear(2)
             target(accent: style.accent)
-                .padding(.top, Metrics.block)
+                .padding(.top, Metrics.inner)
                 .staggeredAppear(3)
             ScanButton { flow.startScan() }
-                .padding(.top, 34) // tuned
+                .padding(.top, Metrics.gap)
                 .staggeredAppear(4)
             Spacer(minLength: 16)
         }
         .padding(.horizontal, Metrics.page)
-        .padding(.vertical, Metrics.block)
+        .padding(.vertical, Metrics.compact)
         .frame(maxWidth: .infinity)
     }
 

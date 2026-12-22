@@ -22,18 +22,18 @@ struct M5Landing: View {
                     .foregroundStyle(Palette.secondary)
                     .multilineTextAlignment(.center)
             }
-            .padding(.top, 26)
+            .padding(.top, Metrics.gap)
             .staggeredAppear(1)
             M5FeaturePills(pills: Self.pills(module), accent: style.accent)
-                .padding(.top, 20)
+                .padding(.top, Metrics.inner)
                 .staggeredAppear(2)
             ScanButton(action: onScan)
-                .padding(.top, 40)
+                .padding(.top, Metrics.section)
                 .staggeredAppear(3)
             Spacer(minLength: 16)
         }
         .padding(.horizontal, Metrics.page)
-        .padding(.vertical, 24)
+        .padding(.vertical, Metrics.inner)
         .frame(maxWidth: .infinity)
     }
 

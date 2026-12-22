@@ -13,7 +13,7 @@ struct HomeView: View {
     @State private var memory: MemoryFigures?
     @State private var storageReveal: Double = 0
 
-    private let hardwareChip: String? = HomeHardwareInfo.chipLabel()
+    private static let hardwareChip = HomeHardwareInfo.chipLabel()
     private let osVersionLabel: String = HomeHardwareInfo.osVersionLabel()
 
     @State private var showActivity = false
@@ -90,14 +90,14 @@ struct HomeView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: Metrics.inner) {
             VStack(alignment: .leading, spacing: 4) {
-                (Text("Welcome to ").foregroundStyle(Palette.cream)
-                 + Text("HouseKeeper").foregroundStyle(Palette.peach))
-                    .font(.system(size: 36, weight: .semibold))
+                Text("This Mac")
+                    .font(TypeScale.page)
+                    .foregroundStyle(Palette.cream)
                     .lineLimit(1)
                     .minimumScaleFactor(0.68)
                     .accessibilityAddTraits(.isHeader)
-                Text(lastCleanup.map { "Last cleanup moved \(Format.bytes($0.bytes)) to the \(TrashWording.name) on \(Format.date($0.date)). Review anything before it moves." }
-                     ?? "See what’s taking up space, and review everything before it moves.")
+                Text(lastCleanup.map { "Last cleanup · \(Format.bytes($0.bytes)) to the \(TrashWording.name) on \(Format.date($0.date))." }
+                     ?? "Scan your Mac and review what to keep.")
                     .foregroundStyle(Palette.secondary)
                     .font(TypeScale.lead)
                     .fixedSize(horizontal: false, vertical: true)
@@ -115,7 +115,7 @@ struct HomeView: View {
                     .font(TypeScale.captionStrong)
                     .foregroundStyle(Palette.pool)
                     .accessibilityHidden(true)
-                Text([hardwareChip, osVersionLabel].compactMap { $0 }.joined(separator: " · "))
+                Text([Self.hardwareChip, osVersionLabel].compactMap { $0 }.joined(separator: " · "))
                     .font(TypeScale.label)
                     .foregroundStyle(Palette.secondary)
                     .lineLimit(1)
@@ -143,12 +143,12 @@ struct HomeView: View {
             .frame(maxWidth: .infinity)
 
             VStack(spacing: 3) {
-                Text(scanStartsNewRun ? "Ready to Scan" : "System Overview")
+                Text(scanStartsNewRun ? "Ready to scan" : "System Overview")
                     .font(TypeScale.headline)
                     .foregroundStyle(Palette.cream)
                     .accessibilityAddTraits(.isHeader)
                 Text(scanStartsNewRun
-                     ? "Inspect junk, memory pressure, and privacy safely."
+                     ? "Check storage, memory and privacy."
                      : "Return to your active System Overview run.")
                     .font(TypeScale.caption)
                     .foregroundStyle(Palette.secondary)
@@ -337,13 +337,13 @@ struct HomeView: View {
                     ],
                     spacing: Metrics.control
                 ) {
-                    quickTile(compact, .cleanup, title: "Clean Junk", subtitle: "Remove temporary files and cache",
+                    quickTile(compact, .cleanup, title: "Clean up", subtitle: "Remove temporary files and cache",
                               emblem: .cleanup, tint: Palette.freeAction)
-                    quickTile(compact, .performance, title: "Boost Performance", subtitle: "Run maintenance and check what starts up",
+                    quickTile(compact, .performance, title: "Performance", subtitle: "Run maintenance and check what starts up",
                               emblem: .performance, tint: Palette.turquoise)
                     quickTile(compact, .protection, title: "Privacy & access", subtitle: "Review permissions and background items",
                               emblem: .protection, tint: Palette.vermilion)
-                    quickTile(compact, .applications, title: "Manage Apps", subtitle: "Update, uninstall and remove leftovers",
+                    quickTile(compact, .applications, title: "Manage apps", subtitle: "Update, uninstall and remove leftovers",
                               emblem: .applications, tint: Palette.sunset)
                 }
             }

@@ -8,16 +8,16 @@ import SwiftUI
 /// The module accents below stay inside that band: a warm tan or peach accent read as gold next to the teal, so
 /// each module takes a different cool tone (bright cyan, green-teal, pale ice) instead.
 enum Palette {
-    static let backgroundTop = Color(hex: 0x223A3A)
-    static let backgroundBottom = Color(hex: 0x16292A)
+    static let backgroundTop = Color(hex: 0x112829)
+    static let backgroundBottom = Color(hex: 0x091B1D)
     /// The window gradient's far corner and the menu-bar backdrop's middle.
     static let backgroundDeep = Color(hex: 0x0F1C1E)
     /// The darkest slate-teal: menu-bar backdrop foot and dense ink anchors.
     static let backgroundInk = Color(hex: 0x0A1415)
     /// Landing-page vibrant teal for highlights and companion surfaces.
-    static let pool = Color(hex: 0x2DD4BF)
+    static let pool = Color(hex: 0x53E9D3)
     /// Primary action colour on controls: clean, rich teal.
-    static let freeAction = Color(hex: 0x28B8A8)
+    static let freeAction = Color(hex: 0x48E2CA)
     /// Sea-glass turquoise for contrast accents and App Manager highlights.
     static let vermilion = Color(hex: 0x38C9C0)
     static let scanHighlight = Color(hex: 0xE0FBF8)
@@ -32,7 +32,7 @@ enum Palette {
     static let sunset = Color(hex: 0x4FD1A5)
 
     static let mint = Color(hex: 0x6CC4A1)
-    static let cream = Color(hex: 0xF4EFE6)
+    static let cream = Color.white
 
     // Restrained per-workspace accents. They are edition-safe (no Pro prefix) so Free and Pro
     // share the same visual vocabulary: turquoise/mint for Home and Reclaim, lagoon blue for the
@@ -47,13 +47,13 @@ enum Palette {
     static let auroraCoral = Color(hex: 0x2A7B78)
     static let auroraTeal = Color(hex: 0x206E6C)
     static let auroraWarm = Color(hex: 0x3A8D88)
-    /// High-legibility alpha steps on dark smoked-teal glass (>= 5.5:1 AA).
-    static let secondary = cream.opacity(0.88)
-    static let tertiary = cream.opacity(0.76)
+    /// Opaque text colours keep nested panels from compounding label transparency.
+    static let secondary = Color(hex: 0xE1EFEE)
+    static let tertiary = Color(hex: 0xBCD3D2)
     static let panel = cream.opacity(0.065)
     static let panelStrong = cream.opacity(0.11)
-    static let stroke = cream.opacity(0.14)
-    static let hairline = cream.opacity(0.09)
+    static let stroke = cream.opacity(0.28)
+    static let hairline = cream.opacity(0.17)
     static let hover = cream.opacity(0.08)
     static let hoverStrong = cream.opacity(0.15)
     static var sheet: Color { backgroundBottom.opacity(GlassSupport.isLiquid ? 0.58 : 1) }
@@ -61,9 +61,9 @@ enum Palette {
     static let critical = Color(hex: 0xF06B55)
     /// Live figures: consistent per-metric hues across Home, Resource Monitor, and Menu Bar.
     static let cpu = Color(hex: 0x5FC3D6)
-    static let gpu = Color(hex: 0x2DD4BF)
+    static let gpu = Color(hex: 0x53E9D3)
     static let battery = Color(hex: 0x6CC4A1)
-    static let download = Color(hex: 0x2DD4BF)
+    static let download = Color(hex: 0x53E9D3)
     static let upload = Color(hex: 0x7CE7FF)
     static let trash = Color(hex: 0x6CC4A1)
     /// Dark ink on vibrant teal fills (measured >= 6:1 AA).

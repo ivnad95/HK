@@ -274,18 +274,17 @@ struct OpticalDock: View {
 
                 Text(dockLabel(for: item))
                     .font(.system(size: 10.5, weight: selected || isHovered ? .semibold : .medium))
-                    .foregroundStyle(selected || isHovered ? Palette.cream : Palette.cream.opacity(0.92))
-                    .shadow(color: .black.opacity(0.65), radius: 2, y: 1)
+                    .foregroundStyle(selected || isHovered ? Palette.cream : Palette.secondary)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
 
                 if selected {
                     Capsule()
                         .fill(item.accent)
-                        .frame(width: 14, height: 3.5)
+                        .frame(width: 20, height: 3)
                         .matchedGeometryEffect(id: "dock.activeIndicator", in: activeLens)
                 } else {
-                    Color.clear.frame(width: 14, height: 3.5)
+                    Color.clear.frame(width: 20, height: 3)
                 }
             }
             // Fixed slot: scaling the icon must not push neighbours or move the pointer target.
@@ -300,9 +299,9 @@ struct OpticalDock: View {
             }
             if case .module(let mod) = item {
                 Button("Scan \(item.title)") {
-                    model.showModule(mod)
-                    model.flow(mod)?.startScan()
+                    model.startDockScan(mod)
                 }
+                .disabled(!model.canStartScan(mod))
             }
             Divider()
             Button("Search Workspaces… (⌘K)") {
@@ -345,11 +344,10 @@ struct OpticalDock: View {
 
                 Text("Search")
                     .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(Palette.cream.opacity(0.92))
-                    .shadow(color: .black.opacity(0.65), radius: 2, y: 1)
+                    .foregroundStyle(Palette.secondary)
                     .lineLimit(1)
 
-                Color.clear.frame(width: 14, height: 3.5)
+                Color.clear.frame(width: 20, height: 3)
             }
         }
         .buttonStyle(DockButtonStyle())
@@ -392,11 +390,10 @@ struct OpticalDock: View {
 
                 Text("More")
                     .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(Palette.cream.opacity(0.92))
-                    .shadow(color: .black.opacity(0.65), radius: 2, y: 1)
+                    .foregroundStyle(Palette.secondary)
                     .lineLimit(1)
 
-                Color.clear.frame(width: 14, height: 3.5)
+                Color.clear.frame(width: 20, height: 3)
             }
         }
         .menuStyle(.button)

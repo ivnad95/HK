@@ -392,12 +392,29 @@ final class AppModel {
     var isShowingLandingPage: Bool {
         if showingHome { return true }
         guard !showingUtilities, !showingHistory, !showingSettings else { return false }
-        switch selectedModule {
-        case .cleanup, .myClutter, .smartCare: return flows[selectedModule]?.phase == .landing
+        return canStartScan(selectedModule)
+    }
+
+    func canStartScan(_ module: ModuleID) -> Bool {
+        switch module {
+        case .cleanup, .myClutter, .smartCare: return flows[module]?.phase == .landing
         case .spaceLens: return spaceLens?.phase == .landing
         case .applications: return applications?.phase == .landing
         case .performance: return performance?.phase == .landing
         case .protection: return protection?.phase == .landing
+        }
+    }
+
+    /// Recheck when the menu action fires so an active review cannot be replaced.
+    func startDockScan(_ module: ModuleID) {
+        guard canStartScan(module) else { return }
+        showModule(module)
+        switch module {
+        case .cleanup, .myClutter, .smartCare: flows[module]?.startScan()
+        case .applications: applications?.startScan()
+        case .spaceLens: spaceLens?.startScan()
+        case .performance: performance?.scan()
+        case .protection: protection?.scan()
         }
     }
 

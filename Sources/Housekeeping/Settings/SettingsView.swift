@@ -26,7 +26,7 @@ struct SettingsView: View {
         if embedded {
             // The switcher stays put; only the cards scroll. On appear the window's first responder is cleared:
             // with Full Keyboard Access on, AppKit would focus the first switch and scroll it to the top.
-            VStack(spacing: Metrics.gap) {
+            VStack(spacing: Metrics.compact) {
                 settingsHeader
                     .padding(.horizontal, Metrics.page)
                     .padding(.top, Metrics.gap)
@@ -68,22 +68,17 @@ struct SettingsView: View {
 
     private var settingsHeader: some View {
         HStack(spacing: Metrics.inner) {
-            IconTile(symbol: "gearshape", accent: selectionTint, size: 48, prominent: true)
+            IconTile(symbol: tabs.first { $0.id == tab }?.symbol ?? "arrow.down.circle",
+                     accent: selectionTint, size: 36, prominent: true)
+                .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Metrics.pair) {
-                Text("Settings").font(TypeScale.display).accessibilityAddTraits(.isHeader)
-                Text("Manage your preferences and permissions, and explore HouseKeeper Pro.")
-                    .font(TypeScale.caption).foregroundStyle(Palette.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text("Settings").font(TypeScale.page).accessibilityAddTraits(.isHeader)
             Spacer(minLength: Metrics.control)
         }
         .frame(maxWidth: 760, alignment: .leading)
         .frame(maxWidth: .infinity)
     }
 
-    /// Glass segmented switcher with a highlight that glides between tabs; on macOS 26 the highlight is Liquid
-    /// Glass and morphs from one tab to the next (D6). Pre-26 keeps the glass track and the sliding wash.
     private var switcher: some View {
         GlassGroup {
             HStack(spacing: 4) {
@@ -95,11 +90,10 @@ struct SettingsView: View {
                             .labelStyle(.titleAndIcon)
                             .fixedSize(horizontal: true, vertical: false)
                             .font(tab == item.id ? TypeScale.bodyStrong : TypeScale.body)
-                            .foregroundStyle(tab == item.id ? Palette.cream : Palette.secondary)
+                            .foregroundStyle(tab == item.id ? Palette.onAccent : Palette.secondary)
                             .padding(.horizontal, embedded ? 11 : 9)
                             .padding(.vertical, 7)
-                            .tabGlass(selected: tab == item.id, accent: selectionTint, id: "settings.tab", in: tabHighlight)
-                            .background { if tab == item.id, !GlassSupport.isLiquid { highlight } }
+                            .background { if tab == item.id { highlight } }
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -115,11 +109,8 @@ struct SettingsView: View {
         .padding(.top, 14)
     }
 
-    /// The selected tab's capsule before macOS 26: the tinted wash sliding by matched geometry (on 26 the label
-    /// itself is glass, see `tabGlass`).
     private var highlight: some View {
-        Capsule().fill(selectionTint.opacity(0.22))
-            .overlay(Capsule().strokeBorder(selectionTint.opacity(0.45), lineWidth: 0.75))
+        Capsule().fill(selectionTint)
             .matchedGeometryEffect(id: "settings.tab", in: tabHighlight)
     }
 

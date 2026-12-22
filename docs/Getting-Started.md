@@ -6,7 +6,7 @@ HouseKeeper Free is a native macOS cleaner. It shows what it finds before you ch
 
 ## Get started
 
-**First time installing HouseKeeper?** Start with the [latest published Free release](https://github.com/ivnad95/HK/releases/latest) and follow the [DMG installation instructions](../README.md#install-housekeeper-free). Open the DMG, drag Housekeeper to Applications, then open the installed app. Xcode is not required. Building from source is a separate, optional route and does not launch the app automatically.
+**First time installing HouseKeeper?** Follow the [one-step Terminal install in the README](../README.md#build-from-source). It builds HouseKeeper Free, puts it in **Applications** and opens it. No existing installation is needed.
 
 ## Your first clean
 
@@ -18,9 +18,9 @@ Full Disk Access is optional. Without it, protected locations can be skipped. Em
 
 ## If installation or Full Disk Access is blocked
 
-- **macOS says it could not verify HouseKeeper:** That is a first-launch check, not proof that the download is damaged or that malware was found. Some preview DMGs and local ad-hoc source builds are not notarised; the recommended published installer should be checked against its release notes. Leave macOS protections on and follow the [read-only checks in the README](../README.md#build-from-source) for the installed copy. Full Disk Access does not change this check.
+- **macOS says it could not verify HouseKeeper:** That is a first-launch check, not proof that the download is damaged or that malware was found. Both the preview DMG and a local source build lack Apple notarisation. Leave macOS protections on and follow the [read-only checks in the README](../README.md#build-from-source) for the installed copy. Full Disk Access does not change this check.
 - **The DMG itself won’t open or macOS calls the app damaged:** Note the exact error and whether it occurred opening the DMG or launching the copied app. Compare the downloaded DMG’s SHA-256 with the file on its GitHub release before assuming the download is intact.
-- **HouseKeeper isn't in Applications after running the Terminal block:** The block stops at the first error. Check the first error above the final prompt. For a source build, the app should be at `/Applications/Housekeeper.app` after the build and signature checks succeed. For a DMG, drag the app to Applications manually.
+- **HouseKeeper isn't in Applications after running the Terminal block:** The block stops at the first error. Check the first error above the final prompt. The app should be at `/Applications/Housekeeper.app` only after the build and signature check succeed.
 - **Full Disk Access is on but HouseKeeper still shows it as off:** Quit HouseKeeper with **⌘Q**. In **System Settings → Privacy & Security → Full Disk Access**, make sure the enabled entry is the copy in **Applications**, not a copy in Downloads, a mounted DMG or a development build. Reopen the app from **Applications**, then go to **HouseKeeper → Settings → General → Full Disk Access → Check Again**. If the status still disagrees, expand **What was checked** and note the results. You can keep using Free features that don't require access to protected locations. See [Apple's Full Disk Access guidance](https://support.apple.com/guide/mac-help/mchl211c911f/mac).
 
 ## Report a problem or contribute

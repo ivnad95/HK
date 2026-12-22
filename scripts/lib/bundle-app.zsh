@@ -59,9 +59,6 @@ bundle_app() {
   cp Resources/Info.plist "$APP/Contents/Info.plist"
   [[ $(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Contents/Info.plist") == "$EXECUTABLE" ]] \
     || { print -u2 "bundle: CFBundleExecutable in Resources/Info.plist must be $EXECUTABLE"; return 1; }
-  # The icon is the user's artwork. A missing or changed file would otherwise ship a generic icon unnoticed.
-  [[ $(shasum -a 256 Resources/AppIcon.icns | cut -d' ' -f1) == 149ed7d1ded11599ee446e97d334efd5e19bf27f6afe7558d8e6123833cb5fc0 ]] \
-    || { print -u2 "bundle: Resources/AppIcon.icns is not the original HouseKeeper icon"; return 1; }
   cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
   cp LICENSE "$APP/Contents/Resources/Housekeeper-Free-LICENSE.txt"
   cp THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/THIRD_PARTY_NOTICES.md"

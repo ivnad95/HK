@@ -89,7 +89,7 @@ public enum CleanupCatalog {
         actionable: true)
     public static let xcodeBuildData = CategoryInfo(
         id: "xcodeBuildData", group: developer, title: "Xcode Build Data", symbol: "hammer",
-        explanation: "Build products and indexes Xcode (and XcodeBuildMCP) keep for each project. They're recreated on the next build, which then takes longer. Projects that no longer exist, or weren't built for a while (30 days unless you change it in Settings › Scanning), are ticked.",
+        explanation: "Build products and indexes kept for each project. They're recreated on the next build, which then takes longer. Projects that no longer exist, or weren't built for a while (30 days unless you change it in Settings › Scanning), are ticked.",
         actionable: true)
     public static let deviceSupport = CategoryInfo(
         id: "deviceSupport", group: developer, title: "Device Support Files", symbol: "cable.connector",

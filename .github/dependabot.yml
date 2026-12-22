@@ -1,4 +1,4 @@
-# Sparkle is pinned exactly in Package.swift and updated by hand.
+# Sparkle is pinned exactly in Package.swift and updated by hand after a release check (docs/PRO.md).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -8,3 +8,8 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /landing
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

@@ -13,13 +13,13 @@ struct SpaceLandingView: View {
     @Environment(\.reduceMotionEffective) private var reduceMotion
 
     /// Space under the Scan bar.
-    private static let barBottom = Metrics.section
+    private static let barBottom = Metrics.compact
 
     var body: some View {
         ScrollView {
             content
                 .padding(.horizontal, Metrics.stateInset)
-                .padding(.vertical, Metrics.card)
+                .padding(.vertical, Metrics.inner)
                 .frame(maxWidth: .infinity, minHeight: visibleHeight)
         }
         .scrollIndicators(.automatic)
@@ -92,7 +92,7 @@ struct SpaceLandingView: View {
                 .animation(reduceMotion ? nil : Motion.spring, value: model.targets)
             }
             .frame(maxWidth: 780)
-            .padding(.top, compact ? Metrics.section : 30) // tuned
+            .padding(.top, compact ? Metrics.inner : Metrics.section) // tuned
             if let error = model.targetError {
                 Label {
                     Text(error).foregroundStyle(Palette.cream) // cream passes on the tinted glass (M22 CT-5)
