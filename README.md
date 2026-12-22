@@ -4,6 +4,8 @@
 
 <h1 align="center">Housekeeper Free</h1>
 
+<p align="center">Developer · <a href="https://github.com/ivnad95">@ivnad95</a></p>
+
 <p align="center"><strong>Reclaim space on your Mac. See what changes first.</strong></p>
 
 <p align="center">
@@ -149,7 +151,7 @@ A merge does not count as an update until its Free build passes testing and the 
 
 ## How cleanup stays in your hands
 
-- **Review first.** Reclaim lists candidates before anything moves. iPhone and iPad backups, local AI models and look-alike photos are left for you to review. Menu-bar Quick Clean is limited to preselected, safer categories, shows its summary first and still asks for confirmation.
+- **Review first.** Reclaim lists candidates before anything moves. iPhone and iPad backups, locally downloaded models and look-alike photos are left for you to review. Menu-bar Quick Clean is limited to preselected, safer categories, shows its summary first and still asks for confirmation.
 - **Scanning doesn't change the files it inspects.** Housekeeper may cache file hashes in its own data folder, not in the places it scans.
 - **One guarded path to the Trash.** File moves pass through `TrashService` → `PathGuard` and are recorded for Undo. System folders, Keychains, Messages, Mail (except Mail Downloads), Photos libraries and Housekeeper’s data are protected.
 - **Emptying the Trash is permanent.** It also removes anything placed there outside Housekeeper. Keep a backup of important files.
