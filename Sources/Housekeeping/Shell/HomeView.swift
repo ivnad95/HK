@@ -20,6 +20,11 @@ struct HomeView: View {
         GeometryReader { bounds in
             let available = bounds.size.height - bounds.safeAreaInsets.bottom
             let compact = available < 680
+            let contentWidth = min(1_200, max(0, bounds.size.width - 2 * Metrics.page))
+            let narrow = contentWidth < 850
+            let heroLayout = narrow
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.inner))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: Metrics.gap))
             let stageHeight = min(340, max(216, available - (compact ? 266 : 444)))
             ScrollView {
                 VStack(alignment: .leading, spacing: compact ? 16 : 20) {
@@ -32,22 +37,19 @@ struct HomeView: View {
                             }
                             .buttonStyle(SecondaryButtonStyle())
                             .popover(isPresented: $showActivity) {
-                                telemetryStrip.frame(width: 760).padding()
+                                telemetryStrip.frame(idealWidth: 540, maxWidth: 640).padding()
                             }
                         }
                     }
-                    HStack(spacing: 24) {
-                        commandStage(compact: bounds.size.width < 1100)
+                    heroLayout {
+                        commandStage(compact: contentWidth < 1_040)
                         storagePanel
-                            .padding(8)
-                            .frame(width: min(436, bounds.size.width * 0.40))
-                            .background {
-                                let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                shape.fill(opaque ? Palette.backgroundDeep : Palette.backgroundInk.opacity(0.58))
-                                    .overlay(shape.strokeBorder(Palette.stroke))
-                            }
+                            .padding(Metrics.control)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .frame(width: narrow ? nil : min(436, contentWidth * 0.40))
+                            .glassSurface(cornerRadius: 22, elevation: .rest)
                     }
-                    .frame(minHeight: stageHeight)
+                    .frame(minHeight: narrow ? nil : stageHeight)
                     .background {
                         if !opaque {
                             RadialGradient(colors: [Palette.pool.opacity(0.15), .clear],
@@ -56,15 +58,15 @@ struct HomeView: View {
                                 .allowsHitTesting(false)
                         }
                     }
-                    quickActionsRow(compact: compact)
                     HomeProCard()
+                    quickActionsRow(compact: compact, narrow: narrow)
                     if !compact { telemetryStrip }
                 }
                 .padding(.horizontal, Metrics.page)
                 .padding(.top, 6)
                 .padding(.bottom, Metrics.inner)
                 .frame(maxWidth: 1_200)
-                .frame(minHeight: max(0, available), alignment: .center)
+                .frame(minHeight: max(0, available), alignment: narrow || compact ? .top : .center)
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -246,9 +248,9 @@ struct HomeView: View {
         }
     }
 
-    private func quickActionsRow(compact: Bool) -> some View {
+    private func quickActionsRow(compact: Bool, narrow: Bool) -> some View {
         GlassGroup(spacing: Metrics.control) {
-            HStack(spacing: Metrics.control) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 148), spacing: Metrics.control), count: narrow ? 2 : 4), spacing: Metrics.control) {
                 quickTile(compact, .cleanup, title: "Clean up", subtitle: "Remove temporary files and cache",
                           emblem: .cleanup, tint: Palette.freeAction)
                 quickTile(compact, .performance, title: "Performance", subtitle: "Run maintenance and check what starts up",
@@ -278,14 +280,12 @@ struct HomeView: View {
                     Text(title)
                         .font(TypeScale.bodyStrong)
                         .foregroundStyle(Palette.cream)
-                        .lineLimit(1)
-                    if !compact {
-                        Text(subtitle)
-                            .font(TypeScale.caption)
-                            .foregroundStyle(Palette.secondary)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                        .lineLimit(2)
+                    Text(subtitle)
+                        .font(TypeScale.caption)
+                        .foregroundStyle(Palette.secondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
@@ -296,7 +296,7 @@ struct HomeView: View {
                     .accessibilityHidden(true)
             }
             .padding(Metrics.control)
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: compact ? 68 : 86, alignment: .leading)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: compact ? 78 : 88, alignment: .leading)
             .glassSurface(cornerRadius: 20, tint: tint.opacity(0.12), interactive: true, elevation: .rest)
             .pressable(in: RoundedRectangle(cornerRadius: 20, style: .continuous), lift: false)
         }
@@ -326,7 +326,7 @@ struct HomeView: View {
     @ViewBuilder
     private var telemetryCards: some View {
         telemetryCard("Latest scan", tint: Palette.mint, symbol: "checkmark.circle.fill",
-                      trailing: model.settings.lastSmartCare.map { Format.date($0) },
+                      trailing: nil,
                       wave: false) {
             Text(model.settings.lastSmartCare.map { "Completed \(Format.date($0)) · review findings" } ?? "Not scanned yet · run a read-only scan")
         } action: {
@@ -335,7 +335,7 @@ struct HomeView: View {
 
         telemetryCard("Last Cleanup", tint: Palette.peach, symbol: "paintbrush.pointed.fill",
                       trailing: lastCleanup.map { Format.bytes($0.bytes) },
-                      wave: true) {
+                      wave: false) {
             if let lastCleanup {
                 Text("\(Format.date(lastCleanup.date)) · moved to \(TrashWording.name)")
                     .monospacedDigit()
@@ -348,7 +348,7 @@ struct HomeView: View {
 
         telemetryCard("Memory Usage", tint: Palette.turquoise, symbol: "memorychip.fill",
                       trailing: memory.map { $0.usedFraction.formatted(.percent.precision(.fractionLength(0))) },
-                      wave: true) {
+                      wave: false) {
             if let memory {
                 Text("\(Format.bytes(Int64(clamping: memory.used))) / \(Format.bytes(Int64(clamping: memory.physical)))")
                     .monospacedDigit()
