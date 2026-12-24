@@ -85,7 +85,8 @@ struct ClutterItemColumn: View {
     @ViewBuilder private func facets(_ category: CategoryResult) -> some View {
         switch category.info.group.id {
         case ClutterCatalog.large.id:
-            HStack(spacing: Metrics.compact) {
+            let layout = compact ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.compact)) : AnyLayout(HStackLayout(spacing: Metrics.compact))
+            layout {
                 FacetMenu(name: "Size", symbol: "arrow.up.left.and.arrow.down.right", selection: $model.sizeBand,
                           options: [(SizeBand?.none, "Any size")] + SizeBand.allCases.map { (SizeBand?.some($0), $0.title) })
                 FacetMenu(name: "Last opened", symbol: "clock", selection: $model.accessAge,
