@@ -2,7 +2,7 @@ import HousekeepingCore
 import SwiftUI
 
 /// Landing pages: why Full Disk Access matters, with the deep link and "Check Again".
-/// Kept to two lines of text so every landing page still fits a default-size window.
+/// Keeps the access explanation readable even in compact windows.
 struct OnboardingAccessCard: View {
     @Environment(AppModel.self) private var model
     @Environment(\.reduceMotionEffective) private var reduceMotion
@@ -20,12 +20,12 @@ struct OnboardingAccessCard: View {
                      : "macOS keeps Mail, Safari, the \(TrashWording.name) and some app data private until you allow it. Scans still run, and places they can't read are marked.")
                     .font(TypeScale.body)
                     .foregroundStyle(access.stillOffAfterCheck ? Palette.warning : Palette.secondary)
-                    .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                     .animation(reduceMotion ? nil : Motion.snappy, value: access.stillOffAfterCheck)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(1)
             HStack(spacing: Metrics.compact) {
                 Button("Open System Settings") { model.openFullDiskAccessSettings() }
                     .buttonStyle(SecondaryButtonStyle())

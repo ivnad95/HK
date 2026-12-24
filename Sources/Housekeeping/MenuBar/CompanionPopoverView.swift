@@ -211,12 +211,15 @@ private struct CompanionFooter: View {
             }
             .buttonStyle(CompanionPrimaryButtonStyle())
             .help("Opens HouseKeeper and starts a Smart Care scan. Nothing is removed without your review.")
+            Text(lastRun)
+                .font(TypeScale.caption.weight(.medium))
+                .foregroundStyle(CompanionInk.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Metrics.inset)
             HStack(spacing: Metrics.inset) {
-                Text(lastRun).foregroundStyle(CompanionInk.secondary).lineLimit(1)
-                Spacer(minLength: 6)
                 Button("Open HouseKeeper") { companion.showMainWindow() }
                     .buttonStyle(LinkButtonStyle())
-                Text("·").foregroundStyle(CompanionInk.muted).accessibilityHidden(true)
+                Spacer(minLength: 8)
                 Button("Quit") { NSApp.terminate(nil) }
                     .buttonStyle(LinkButtonStyle())
                     .help("Quit HouseKeeper")
