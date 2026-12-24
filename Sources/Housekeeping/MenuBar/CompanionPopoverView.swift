@@ -65,7 +65,7 @@ struct CompanionPopoverView: View {
                 CompanionHeader(companion: companion)
                 if model.windowWorkActive {
                     Label("HouseKeeper is working", systemImage: "circle.fill")
-                        .font(TypeScale.caption).foregroundStyle(Palette.mint)
+                        .font(TypeScale.captionStrong).foregroundStyle(Palette.mint)
                 }
                 // M20: three tabs instead of one long column. Live: the vitals grid and the selected detail.
                 let drives = rows.showDrives ? (companion.status?.drives.count ?? 0) : 0
@@ -92,7 +92,7 @@ struct CompanionPopoverView: View {
                     .id(tab)
                     .transition(.blurFade)
                 }
-                CompanionFooter(companion: companion).companionEntrance(3)
+                CompanionFooter(companion: companion)
             }
             .padding(Self.gap)
             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { contentHeight = $0 })
@@ -120,7 +120,7 @@ struct CompanionPopoverView: View {
             }
         }
         .animation(reduceMotion ? nil : Motion.spring, value: rows)
-        .animation(reduceMotion ? nil : Motion.spring, value: companion.live.vitals.tab)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: companion.live.vitals.tab)
         .onAppear { companion.openMainWindowAction = openWindow }
     }
 
