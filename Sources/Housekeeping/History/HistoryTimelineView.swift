@@ -73,15 +73,29 @@ struct HistoryTimelineView: View {
     }
 
     private func toolbar(count: Int) -> some View {
-        HStack(spacing: Metrics.control) {
-            Text(title).font(TypeScale.headline).accessibilityAddTraits(.isHeader)
-            Badge(text: count == 1 ? "1 action" : "\(count) actions")
-            Spacer(minLength: 8)
-            HistorySearchField(text: $model.search)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Metrics.control) {
+                toolbarTitle(count: count)
+                Spacer(minLength: 8)
+                HistorySearchField(text: $model.search)
+            }
+            VStack(alignment: .leading, spacing: Metrics.control) {
+                toolbarTitle(count: count)
+                HistorySearchField(text: $model.search)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, Metrics.header)
         .padding(.trailing, Metrics.inner)
         .padding(.vertical, Metrics.control)
+    }
+
+    private func toolbarTitle(count: Int) -> some View {
+        HStack(spacing: Metrics.control) {
+            Text(title).font(TypeScale.headline).accessibilityAddTraits(.isHeader)
+            Badge(text: count == 1 ? "1 action" : "\(count) actions")
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var title: String {

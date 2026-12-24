@@ -169,7 +169,7 @@ private struct VitalTile: View {
                 } else {
                     HStack(spacing: Metrics.compact) {
                         Text(content.detail).font(TypeScale.fine).foregroundStyle(CompanionInk.muted).lineLimit(1)
-                            .minimumScaleFactor(0.8).fixedSize()
+                            .minimumScaleFactor(0.8)
                         if let fraction = content.fraction {
                             Capsule().fill(Palette.cream.opacity(0.09))
                                 .overlay(alignment: .leading) {
@@ -178,6 +178,7 @@ private struct VitalTile: View {
                                             .frame(width: max(4, geometry.size.width * min(max(fraction, 0), 1)))
                                     }
                                 }
+                                .frame(minWidth: 24, maxWidth: 72)
                                 .frame(height: 4)
                                 .accessibilityHidden(true)
                         }

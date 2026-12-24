@@ -64,7 +64,8 @@ struct ClutterItemColumn: View {
                 .foregroundStyle(Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if category.needsPermission != nil || !category.info.actionable || category.note != nil {
-                HStack(spacing: Metrics.inset) {
+                let layout = compact ? AnyLayout(VStackLayout(alignment: .leading, spacing: Metrics.inset)) : AnyLayout(HStackLayout(spacing: Metrics.inset))
+                layout {
                     if let need = category.needsPermission { StatusChip(need: need) }
                     if !category.info.actionable { Chip(text: "List only", symbol: "eye") }
                     if let note = category.note { Chip(text: note, symbol: "info.circle") }
