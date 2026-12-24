@@ -12,7 +12,7 @@ struct BrowserPrivacyCard: View {
         let kinds = Set(browsers.map(\.browser)).count
         M5SectionCard(id: ProtectionModel.Section.privacy.rawValue, title: "Browser Privacy",
                       detail: kinds == 0 ? nil : "\(traces) traces · \(kinds == 1 ? "1 browser" : "\(kinds) browsers")",
-                      note: "History, cookies and other traces, per browser and profile. Undo puts them back.",
+                      note: "History, cookies and other traces, per browser and profile. Review before moving; recovery depends on recorded history.",
                       badge: browsers.contains(where: \.needsFullDiskAccess)
                           ? ("lock.shield", Palette.warning, "needs Full Disk Access") : nil) {
             EmptyView()
@@ -82,7 +82,11 @@ private struct BrowserSection: View {
             ForEach(report.traces) { trace in TraceRow(model: model, trace: trace) }
         }
         .padding(Metrics.inner)
-        .glassSurface(cornerRadius: Metrics.cardRadius, tint: Palette.backgroundInk.opacity(0.42), elevation: .rest)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
+            shape.fill(Palette.panel)
+                .overlay(shape.strokeBorder(Palette.stroke))
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(report.profile.map { "\(report.name), \($0.name)" } ?? report.name)
     }
