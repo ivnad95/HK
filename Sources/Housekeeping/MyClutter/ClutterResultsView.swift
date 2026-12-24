@@ -74,7 +74,7 @@ struct ClutterResultsView: View {
             : "In \(model.targetDisplay) · \(Format.bytes(flow.selectedSize)) selected"
         return PageHeader(subtitle: subtitle, accent: style.accent, eyebrow: (style.symbol, style.title)) {
             if result.allItems.isEmpty {
-                Text("Nothing to look through").font(TypeScale.display)
+                Text("Nothing to review").font(TypeScale.display)
             } else {
                 CountingBytes(bytes: Self.lookThroughTotal(result), suffix: " to look through").font(TypeScale.display)
             }
@@ -82,10 +82,10 @@ struct ClutterResultsView: View {
             // With nothing listed both would be disabled: the empty state below says so instead.
             if !result.allItems.isEmpty {
                 Button("Review All") { flow.review() }
-                    .buttonStyle(SecondaryButtonStyle())
+                    .buttonStyle(PrimaryButtonStyle())
                 Button(flow.readiness.heldCount == 0 ? "Move \(Format.bytes(flow.selectedSize)) to \(TrashWording.name)"
                                                       : "Move Selected to \(TrashWording.name)") { flow.requestTrash(selected) }
-                    .buttonStyle(PrimaryButtonStyle())
+                    .buttonStyle(SecondaryButtonStyle())
                     .disabled(selected.isEmpty)
             }
         }
