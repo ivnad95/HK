@@ -80,8 +80,9 @@ struct SettingsView: View {
     }
 
     private var switcher: some View {
-        GlassGroup {
-            HStack(spacing: 4) {
+        ScrollView(.horizontal, showsIndicators: false) {
+            GlassGroup {
+                HStack(spacing: 4) {
                 ForEach(tabs, id: \.id) { item in
                     Button {
                         Motion.perform(reduceMotion, Motion.snappy) { tab = item.id }
@@ -102,8 +103,11 @@ struct SettingsView: View {
                 }
             }
             .padding(4)
-            .modifier(SwitcherTrack())
+                .modifier(SwitcherTrack())
+            }
+            .padding(.horizontal, Metrics.inner)
         }
+        .scrollBounceBehavior(.basedOnSize)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Settings sections")
         .padding(.top, 14)
