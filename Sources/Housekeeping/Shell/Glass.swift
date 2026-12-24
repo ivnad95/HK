@@ -95,6 +95,13 @@ struct GlassSurface<S: InsettableShape>: ViewModifier {
             content
                 .background(shape.fill(Palette.backgroundInk.opacity(elevation == nil ? 0 : 0.76)))
                 .glassEffect(glass, in: shape)
+                .overlay {
+                    if isHighContrast {
+                        shape.strokeBorder(Palette.cream.opacity(0.72), lineWidth: 1.5)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .glassGloss(shape, tint: tint, intensity: 0.55, glow: elevation != nil)
                 .elevated(elevation ?? .rest, visible: elevation != nil)
         } else {
