@@ -5,20 +5,43 @@ import SwiftUI
 struct ReviewView: View {
     @Bindable var flow: ModuleFlow
     @Environment(\.reduceMotionEffective) private var reduceMotion
+    @State private var showingCompactFilters = false
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            HStack(spacing: Metrics.inner) {
-                GroupColumn(flow: flow).frame(width: 220).reviewPanel()
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel("Groups")
-                CategoryColumn(flow: flow).frame(width: 250).reviewPanel()
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel("Categories")
-                ItemColumn(flow: flow).frame(maxWidth: .infinity).reviewPanel()
-                    .accessibilityElement(children: .contain)
-                    .accessibilityLabel("Items")
+            GeometryReader { geometry in
+                if geometry.size.width < 900 {
+                    VStack(alignment: .leading, spacing: Metrics.compact) {
+                        Button { showingCompactFilters.toggle() } label: {
+                            Label("Groups & categories", systemImage: "line.3.horizontal.decrease.circle")
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .popover(isPresented: $showingCompactFilters) {
+                            HStack(spacing: Metrics.inner) {
+                                GroupColumn(flow: flow).frame(width: 220).reviewPanel()
+                                CategoryColumn(flow: flow).frame(width: 250).reviewPanel()
+                            }
+                            .padding(Metrics.inner)
+                            .frame(height: 400)
+                        }
+                        ItemColumn(flow: flow).frame(maxWidth: .infinity, maxHeight: .infinity).reviewPanel()
+                            .accessibilityElement(children: .contain)
+                            .accessibilityLabel("Items")
+                    }
+                } else {
+                    HStack(spacing: Metrics.inner) {
+                        GroupColumn(flow: flow).frame(width: 220).reviewPanel()
+                            .accessibilityElement(children: .contain)
+                            .accessibilityLabel("Groups")
+                        CategoryColumn(flow: flow).frame(width: 250).reviewPanel()
+                            .accessibilityElement(children: .contain)
+                            .accessibilityLabel("Categories")
+                        ItemColumn(flow: flow).frame(maxWidth: .infinity).reviewPanel()
+                            .accessibilityElement(children: .contain)
+                            .accessibilityLabel("Items")
+                    }
+                }
             }
             .padding(.horizontal, Metrics.inner)
             bottomBar
