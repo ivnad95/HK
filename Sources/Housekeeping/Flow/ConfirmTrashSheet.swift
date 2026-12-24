@@ -37,7 +37,9 @@ struct ConfirmTrashSheet: View {
                 }
             }
             .staggeredAppear(0)
-            CategoryBreakdown(flow: flow, items: folded)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Metrics.header) {
+                    CategoryBreakdown(flow: flow, items: folded)
                 .staggeredAppear(1)
             if let check = flow.pendingCheck {
                 if !check.openApps.isEmpty { OpenAppsNote(flow: flow, apps: check.openApps) }
@@ -83,12 +85,17 @@ struct ConfirmTrashSheet: View {
                     Text("Checking what can move…").font(TypeScale.caption).foregroundStyle(Palette.secondary).workingText()
                 }
             }
-            Label("Nothing is deleted. You can put everything back with Undo until you empty the \(TrashWording.name).",
+            Label("Items move to the \(TrashWording.name). Undo depends on the items, their original locations and recorded history still being available.",
                   systemImage: "arrow.uturn.backward.circle")
                 .font(TypeScale.body)
                 .foregroundStyle(Palette.mint)
                 .fixedSize(horizontal: false, vertical: true)
                 .staggeredAppear(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: 360)
             HStack(spacing: Metrics.control) {
                 if flow.quittingOwners {
                     WorkingSpinner()
