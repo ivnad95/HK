@@ -63,10 +63,9 @@ struct HorizontalOpticalWaveField: View {
             }
 
             // Multi-layered harmonic waves + diagnostic signal bars (zero frames when paused)
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !active)) { context in
+            TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !active)) { context in
                 let phase = active ? context.date.timeIntervalSinceReferenceDate : 0
                 Canvas { graphics, size in
-                    drawSignalBars(in: &graphics, size: size, phase: phase, progress: clampedProgress)
                     drawHarmonicWaves(in: &graphics, size: size, phase: phase, progress: clampedProgress)
                     if let clampedProgress {
                         drawProgressBeam(in: &graphics, size: size, progress: clampedProgress)
