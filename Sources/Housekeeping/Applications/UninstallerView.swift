@@ -5,6 +5,7 @@ import SwiftUI
 struct UninstallerView: View {
     @Bindable var model: UninstallerModel
     @Environment(\.reduceMotionEffective) private var reduceMotion
+    @State private var showingFilters = false
 
     var body: some View {
         ZStack {
@@ -29,13 +30,31 @@ struct UninstallerView: View {
                 if !model.unreadableFolders.isEmpty {
                     PermissionBanner()
                 }
-                HStack(spacing: Metrics.inner) {
-                    FacetColumn(model: model).frame(width: 220).reviewPanel()
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel("Filters")
-                    appColumn.frame(maxWidth: .infinity).reviewPanel()
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel("Apps")
+                GeometryReader { geometry in
+                    if geometry.size.width < 760 {
+                        VStack(alignment: .leading, spacing: Metrics.compact) {
+                            Button { showingFilters.toggle() } label: {
+                                Label("Filters · " + facetTitle, systemImage: "line.3.horizontal.decrease.circle")
+                            }
+                            .buttonStyle(SecondaryButtonStyle())
+                            .popover(isPresented: $showingFilters) {
+                                FacetColumn(model: model).frame(width: 240, height: 360).reviewPanel()
+                                    .padding(Metrics.inner)
+                            }
+                            appColumn.frame(maxWidth: .infinity, maxHeight: .infinity).reviewPanel()
+                                .accessibilityElement(children: .contain)
+                                .accessibilityLabel("Apps")
+                        }
+                    } else {
+                        HStack(spacing: Metrics.inner) {
+                            FacetColumn(model: model).frame(width: 220).reviewPanel()
+                                .accessibilityElement(children: .contain)
+                                .accessibilityLabel("Filters")
+                            appColumn.frame(maxWidth: .infinity).reviewPanel()
+                                .accessibilityElement(children: .contain)
+                                .accessibilityLabel("Apps")
+                        }
+                    }
                 }
             }
             .padding(.horizontal, Metrics.inner)
