@@ -11,7 +11,7 @@ struct MaintenanceSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 10)
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 2), spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 292), spacing: 12)], spacing: 10) {
                 let ordered = model.tasks.filter { $0.unavailable == nil } + model.tasks.filter { $0.unavailable != nil }
                 ForEach(ordered, id: \.id) { task in
                     TaskCard(model: model, task: task)
