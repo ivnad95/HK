@@ -54,8 +54,9 @@ struct LandingView: View {
                             .frame(minWidth: 240, maxWidth: .infinity, alignment: .leading)
                     }
                     VStack(alignment: .leading, spacing: Metrics.gap) {
-                        moduleSculpture(style)
                         actions(style)
+                        IconTile(symbol: style.symbol, accent: style.accent, size: 48, prominent: true)
+                            .accessibilityHidden(true)
                     }
                 }
                 .padding(Metrics.card)
