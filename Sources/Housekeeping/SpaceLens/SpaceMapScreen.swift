@@ -33,7 +33,9 @@ struct SpaceMapScreen: View {
                 }
                 modeBar
                 GeometryReader { geometry in
-                    HStack(spacing: Metrics.inner) {
+                    let narrow = geometry.size.width < 760
+                    let layout = narrow ? AnyLayout(VStackLayout(spacing: Metrics.inner)) : AnyLayout(HStackLayout(spacing: Metrics.inner))
+                    layout {
                         StorageAtlasLandscapeView(model: model, tree: tree, mode: mapMode, candidates: candidates)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                         VStack(spacing: Metrics.tight) {
@@ -42,7 +44,7 @@ struct SpaceMapScreen: View {
                             inspectorActions(tree)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        .frame(width: min(350, geometry.size.width * 0.36), height: geometry.size.height)
+                        .frame(width: narrow ? nil : min(350, geometry.size.width * 0.36), height: narrow ? max(180, geometry.size.height * 0.42) : geometry.size.height)
                         .reviewPanel()
                     }
                 }
@@ -140,7 +142,7 @@ struct SpaceMapScreen: View {
     }
 
     private func inspectorActions(_ tree: SpaceTree) -> some View {
-        let targetID = model.selection.ids.first ?? model.current
+        let targetID = model.selection.ids.count == 1 ? (model.selection.ids.first ?? model.current) : model.current
         let target = tree[targetID]
         return HStack(spacing: Metrics.compact) {
             Button("Review & Clean") {
@@ -149,7 +151,7 @@ struct SpaceMapScreen: View {
             .buttonStyle(PrimaryButtonStyle())
             .disabled(model.selectedNodes.isEmpty)
 
-            Button("Show Contents") {
+            Button(model.selection.ids.count > 1 ? "Show Current Folder" : "Show Contents") {
                 if target.isDirectory && target.id != model.current {
                     model.open(target.id)
                 } else {
