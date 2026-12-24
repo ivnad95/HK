@@ -18,6 +18,7 @@ private struct HistoryScreen: View {
     @Bindable var model: HistoryModel
     @Environment(AppModel.self) private var app
     @Environment(\.reduceMotionEffective) private var reduceMotion
+    @State private var showingFilters = false
 
     var body: some View {
         ZStack {
@@ -46,9 +47,27 @@ private struct HistoryScreen: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: Metrics.gap) {
             HistoryHeader(model: model)
-            HStack(alignment: .top, spacing: Metrics.inner) {
-                HistoryFilterColumn(model: model).frame(width: 260)
-                HistoryTimelineView(model: model)
+            GeometryReader { geometry in
+                if geometry.size.width < 760 {
+                    VStack(alignment: .leading, spacing: Metrics.compact) {
+                        Button { showingFilters.toggle() } label: {
+                            Label("Filters", systemImage: "line.3.horizontal.decrease.circle")
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .popover(isPresented: $showingFilters) {
+                            HistoryFilterColumn(model: model)
+                                .frame(width: 260, height: 320)
+                                .padding(Metrics.inner)
+                        }
+                        HistoryTimelineView(model: model)
+                            .frame(maxHeight: .infinity)
+                    }
+                } else {
+                    HStack(alignment: .top, spacing: Metrics.inner) {
+                        HistoryFilterColumn(model: model).frame(width: 260)
+                        HistoryTimelineView(model: model)
+                    }
+                }
             }
             .padding(.horizontal, Metrics.inner)
             .padding(.bottom, Metrics.inner)
