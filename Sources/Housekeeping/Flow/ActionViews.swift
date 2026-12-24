@@ -13,7 +13,7 @@ struct ActingView: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, Metrics.stateTop)
             GlassProgressBar(fraction: Double(flow.actDone) / Double(max(flow.actTotal, 1)), step: flow.actDone)
-                .frame(width: 360)
+                .frame(maxWidth: 360)
                 .padding(.top, Metrics.header)
                 .accessibilityLabel("Progress")
                 .accessibilityValue("\(flow.actDone) of \(flow.actTotal)")
@@ -78,7 +78,7 @@ struct SummaryView: View {
                     }
                     .buttonStyle(SecondaryButtonStyle())
                     .disabled(flow.undoing)
-                    .accessibilityHint("Puts everything back from the \(TrashWording.name)")
+                    .accessibilityHint("Attempts to restore recorded items still available in the \(TrashWording.name)")
                 }
                 Button("Back to Results") { flow.phase = .results }
                     .buttonStyle(SecondaryButtonStyle())
