@@ -38,6 +38,41 @@ struct TrashCheckTests {
         #expect(TrashBlock.needsAdministrator(helperCanHelp: true).reason.contains("helper"))
     }
 
+    @Test func confirmationPreflightChecksProtectedDescendants() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let large = try fx.file("~/Library/Caches/large/backup.photoslibrary/original.bin", bytes: 19_000)
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let fine = try fx.file("~/Library/Caches/ready.bin", bytes: 1_000)
+
+        // Cheap selection preview avoids an expensive walk; the confirmation must not promise this folder.
+        #expect(service.blocker(for: large, within: caches, module: .cleanup) == nil)
+        guard case .guarded(let reason) = service.blocker(for: large, within: caches, module: .cleanup,
+                                                           checkDescendants: true) else {
+            Issue.record("Confirmation must refuse a folder containing a protected Photos library")
+            return
+        }
+        #expect(reason.contains("Photos library"))
+        #expect(service.blocker(for: fine, within: caches, module: .cleanup, checkDescendants: true) == nil)
+        #expect(FileManager.default.fileExists(atPath: large.path))
+        #expect(FileManager.default.fileExists(atPath: fine.path))
+
+        // The guard must still protect the large folder if the filesystem changes after preflight.
+        let outcome = service.moveToTrash([TrashRequest(url: large, allowedRoot: caches),
+                                           TrashRequest(url: fine, allowedRoot: caches)], module: .cleanup)
+        #expect(outcome.moved.map(\.original) == [fine.path])
+        #expect(outcome.failures.count == 1)
+        let receipt = CleanupReceipt(selected: [.init(path: large.path, bytes: 19_000),
+                                                .init(path: fine.path, bytes: 1_000)], outcome: outcome)
+        #expect(receipt.selectedBytes == 20_000)
+        #expect(receipt.notMovedBytes == 19_000)
+        #expect(receipt.notMovedCount == 1 && receipt.movedCount == 1)
+        #expect(FileManager.default.fileExists(atPath: large.path))
+        let undo = service.undo(batch: outcome.batch)
+        #expect(undo.failures.isEmpty && undo.restored.count == 1)
+    }
+
     @Test func lockedItemStaysAndIsExplained() throws {
         let fx = try Fixture(); defer { fx.remove() }
         let service = makeService(fx)

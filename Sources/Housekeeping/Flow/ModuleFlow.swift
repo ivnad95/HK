@@ -239,7 +239,7 @@ final class ModuleFlow {
     // MARK: Acting
 
     struct PendingCheck {
-        /// Items that won't move, and why (they're still tried, and reported in the summary if they fail).
+        /// Items with a known blocker. They are excluded from the confirmed move and reported in the summary.
         var blocked: [(item: ScanItem, block: TrashBlock)]
         /// Apps that are open now and own some of the items (held back unless they quit first).
         var openApps: [(bundleID: String, name: String)]
@@ -284,9 +284,9 @@ final class ModuleFlow {
             async let work = CleanupScanSetup.workNow(roots: trash.pathGuard.roots)
             async let open = CleanupScanSetup.openFilesNow() // M24b
             let blocked = await runBlocking {
-                actionable.compactMap { item in
+                ScanItemFolding.outermost(actionable).compactMap { item in
                     trash.blocker(for: item.url, within: item.allowedRoot, module: module,
-                                  unlockingLocked: unlockLocked).map { (item: item, block: $0) }
+                                  unlockingLocked: unlockLocked, checkDescendants: true).map { (item: item, block: $0) }
                 }
             }
             let (signals, openFiles) = await (work, open)
@@ -327,6 +327,8 @@ final class ModuleFlow {
     /// straight after `requestTrash`, where a fixture root never matches a real workplace anyway.
     func confirmTrash() {
         guard let confirmed = pendingTrash else { return }
+        let preflightBlocked = pendingCheck?.blocked ?? []
+        let blockedIDs = Set(preflightBlocked.map(\.item.id))
         pendingTrash = nil
         pendingCheck = nil
         let unlockLocked = pendingUnlock
@@ -349,9 +351,14 @@ final class ModuleFlow {
             pendingWork = signals
             pendingOpen = openFiles
             let held = holdBack?(confirmed) ?? []
-            let heldIDs = Set(held.map(\.item.id))
-            let items = confirmed.filter { !heldIDs.contains($0.id) }
-            let heldFailures = held.map { TrashFailure(path: $0.item.url.path, reason: $0.reason) }
+            let heldIDs = Set(held.map(\.item.id)).union(blockedIDs)
+            // Fold before filtering: a child of a selected but blocked parent must not move separately.
+            let items = ScanItemFolding.outermost(confirmed).filter { !heldIDs.contains($0.id) }
+            let heldFailures = preflightBlocked.map {
+                TrashFailure(path: $0.item.url.path, reason: $0.block.reason, block: $0.block)
+            } + held.filter { !blockedIDs.contains($0.item.id) }.map {
+                TrashFailure(path: $0.item.url.path, reason: $0.reason)
+            }
             actTotal = items.count
             actCurrent = ""
             let requests = items.map {

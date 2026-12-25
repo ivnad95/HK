@@ -106,13 +106,13 @@ struct SmartCareResultsView: View {
                         .font(TypeScale.display)
                         .monospacedDigit()
                         .foregroundStyle(.primary)
-                    Text("Can be cleaned")
+                    Text("Estimated movable")
                         .font(TypeScale.caption)
                         .foregroundStyle(Palette.secondary)
                 }
             }
             HStack(spacing: Metrics.gap) {
-                heroStat("Can move now", value: Format.bytes(flow.selectedMovableSize), tint: Palette.freeAction)
+                heroStat("Estimated movable", value: Format.bytes(flow.selectedMovableSize), tint: Palette.freeAction)
                 if flow.readiness.heldSize > 0 {
                     Divider().frame(height: 28)
                     heroStat("Won't move as is", value: Format.bytes(flow.readiness.heldSize), tint: Palette.warning)
@@ -216,7 +216,7 @@ struct SmartCareResultsView: View {
     private func header(_ result: ModuleResult) -> some View {
         let style = ModuleStyle.of(.smartCare)
         let held = flow.readiness.heldCount
-        let subtitle = "\(Format.bytes(flow.selectedMovableSize)) ready to clean"
+        let subtitle = "\(Format.bytes(flow.selectedMovableSize)) estimated movable"
             + (held > 0 ? " · \(Format.items(held)) selected won't move as is" : "")
             + " · only items marked safe are preselected"
         return PageHeader(subtitle: subtitle,
@@ -280,7 +280,7 @@ struct SmartCareResultsView: View {
                 flow.requestTrash(flow.selectedItems)
             } label: {
                 Label(flow.selectedMovableCount > 0
-                      ? "Clean Selected (\(Format.bytes(flow.selectedMovableSize)))"
+                      ? "Review Selected (\(Format.bytes(flow.selectedMovableSize)) est.)"
                       : "Review Selected", systemImage: "trash")
             }
             .buttonStyle(PrimaryButtonStyle())

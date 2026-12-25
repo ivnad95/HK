@@ -146,13 +146,13 @@ struct OpticalResultSummary: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.72)
                         .foregroundStyle(Palette.cream)
-                    Text("Ready to clean now")
+                    Text("Estimated movable")
                         .font(TypeScale.caption)
                         .foregroundStyle(Palette.secondary)
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Ready to clean now")
+            .accessibilityLabel("Estimated movable")
             .accessibilityValue(Format.bytes(selected))
 
             // Horizontal smoked-teal optical proportion meter (replaces circular ring cliché)
@@ -179,7 +179,7 @@ struct OpticalResultSummary: View {
                 HStack(spacing: Metrics.control) {
                     metric("Found", bytes: total, symbol: "internaldrive", tint: Palette.auroraWarm)
                     Divider().frame(height: 30)
-                    metric("Can move", bytes: selected, symbol: "checkmark.circle", tint: accent)
+                    metric("Estimated movable", bytes: selected, symbol: "checkmark.circle", tint: accent)
                     if held > 0 {
                         Divider().frame(height: 30)
                         metric("Won't move as is", bytes: held, symbol: "lock", tint: Palette.warning, width: 104)
@@ -187,7 +187,7 @@ struct OpticalResultSummary: View {
                 }
                 VStack(alignment: .leading, spacing: Metrics.control) {
                     metric("Found", bytes: total, symbol: "internaldrive", tint: Palette.auroraWarm)
-                    metric("Can move", bytes: selected, symbol: "checkmark.circle", tint: accent)
+                    metric("Estimated movable", bytes: selected, symbol: "checkmark.circle", tint: accent)
                     if held > 0 {
                         metric("Won't move as is", bytes: held, symbol: "lock", tint: Palette.warning)
                     }

@@ -95,7 +95,7 @@ struct ReviewView: View {
         } else if movableCount == 0 {
             "\(Format.items(count)) selected · nothing can move as is"
         } else {
-            "\(Format.items(movableCount)) ready · \(Format.bytes(movableBytes))"
+            "\(Format.items(movableCount)) estimated movable · \(Format.bytes(movableBytes))"
                 + (heldCount > 0 ? " · \(Format.items(heldCount)) held" : "")
         }
         return GlassGroup(spacing: Metrics.gap) {
@@ -112,7 +112,7 @@ struct ReviewView: View {
                         .rollingNumber(Double(movableBytes))
                         .accessibilityLabel("Selection")
                         .accessibilityValue(count == 0 ? "Nothing selected"
-                                             : "\(Format.items(count)) selected, \(Format.items(movableCount)) ready to move, \(Format.bytes(movableBytes))")
+                                             : "\(Format.items(count)) selected, \(Format.items(movableCount)) estimated movable, \(Format.bytes(movableBytes))")
                     Spacer(minLength: 8)
                     Label("Goes to the \(TrashWording.name), with Undo", systemImage: "arrow.uturn.backward")
                         .font(TypeScale.caption)

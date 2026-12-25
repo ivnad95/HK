@@ -6,6 +6,7 @@ import SwiftUI
 struct ConfirmTrashSheet: View {
     let flow: ModuleFlow
     let items: [ScanItem]
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -18,7 +19,9 @@ struct ConfirmTrashSheet: View {
         let locked = blocked.filter { $0.block == .locked }
         // Items the pre-check says won't move (blocked, or in a project being worked on) stay out of the headline, so
         // the number promised is the number that can move. They're still listed below with the reason.
-        let wontMove = Set(blocked.map(\.item.id) + working.map(\.item.id))
+        let openIDs = Set((flow.pendingCheck?.openApps ?? []).map(\.bundleID))
+        let openOwners = OpenOwners.heldBack(folded, openApps: openIDs)
+        let wontMove = Set(blocked.map(\.item.id) + working.map(\.item.id) + openOwners.map(\.item.id))
         let movable = folded.filter { !wontMove.contains($0.id) }
         let total = movable.reduce(Int64(0)) { $0 + $1.allocatedSize }
         let heldBytes = folded.reduce(Int64(0)) { $0 + $1.allocatedSize } - total
@@ -26,11 +29,11 @@ struct ConfirmTrashSheet: View {
             HStack(spacing: Metrics.gap) {
                 IconTile(symbol: "trash", accent: Palette.amber, size: 48, prominent: true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(movable.isEmpty ? "Nothing can move as is" : "Move \(Format.items(movable.count)) to the \(TrashWording.name)?")
+                    Text(flow.pendingCheck == nil ? "Checking what can move…" : movable.isEmpty ? "Nothing can move as is" : "Move up to \(Format.items(movable.count)) to the \(TrashWording.name)?")
                         .font(TypeScale.title)
                         .accessibilityAddTraits(.isHeader)
-                    Text(wontMove.isEmpty ? Format.bytes(total)
-                         : "\(Format.bytes(total)) · \(Format.items(wontMove.count)) (\(Format.bytes(heldBytes))) won't move")
+                    Text(flow.pendingCheck == nil ? "Permission and folder checks in progress" : wontMove.isEmpty
+                         ? "\(Format.bytes(total)) estimated movable" : "\(Format.bytes(total)) estimated movable · \(Format.items(wontMove.count)) (\(Format.bytes(heldBytes))) held")
                         .font(TypeScale.body)
                         .foregroundStyle(Palette.secondary)
                         .monospacedDigit()
@@ -71,7 +74,17 @@ struct ConfirmTrashSheet: View {
                     .background(RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous).fill(Palette.warning.opacity(0.1)))
                     .accessibilityElement(children: .contain)
                 }
-                if !blocked.isEmpty { SkippedList(blocked: blocked) }
+                if !blocked.isEmpty {
+                    SkippedList(blocked: blocked)
+                    if blocked.contains(where: { $0.block == .needsFullDiskAccess }) {
+                        Button("Open Full Disk Access Settings") { model.openFullDiskAccessSettings() }
+                            .buttonStyle(SecondaryButtonStyle())
+                    }
+                    Text("After granting access or unlocking files, check the selection again before moving.")
+                        .font(TypeScale.caption).foregroundStyle(Palette.secondary)
+                    Button("Check Access Again") { flow.requestTrash(items, unlockLocked: flow.pendingUnlock) }
+                        .buttonStyle(SecondaryButtonStyle())
+                }
                 if check.sharedBytes > 0 {
                     Label("Up to \(Format.bytes(check.sharedBytes)) is shared with copies elsewhere, so emptying the \(TrashWording.name) frees less.",
                           systemImage: "link")
@@ -237,7 +250,7 @@ private struct OpenAppsNote: View {
     }
 }
 
-/// Items the pre-check expects to stay, grouped by reason. They're still tried; the summary reports the outcome.
+/// Items the pre-check expects to stay, grouped by reason. They are excluded from this move.
 private struct SkippedList: View {
     let blocked: [(item: ScanItem, block: TrashBlock)]
 

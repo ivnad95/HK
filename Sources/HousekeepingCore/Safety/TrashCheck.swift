@@ -28,21 +28,43 @@ public enum TrashBlock: Sendable, Equatable {
 }
 
 extension TrashService {
-    /// Read-only: what would stop this item from moving, or nil if it should move. Cheap (no folder walk), so the
-    /// confirm sheet can run it for every item; `moveToTrash` still checks everything again when it acts.
+    /// Read-only: what would stop this item from moving, or nil if no known blocker was found.
+    /// The selection preview is cheap; the confirmation checks descendants on its worker. The move revalidates again.
     public func blocker(for url: URL, within allowedRoot: URL, module: ModuleID,
-                        unlockingLocked: Bool = false) -> TrashBlock? {
+                        unlockingLocked: Bool = false, checkDescendants: Bool = false) -> TrashBlock? {
         let location: URL
         do { location = try pathGuard.validate(url, within: allowedRoot, checkDescendants: false) } catch {
-            if case .notFound = error { return .gone }
+            if case .notFound = error {
+                // An inaccessible path is not necessarily absent. Offer the established access route only on a permission error.
+                switch PathUtils.lstatError(url.path) {
+                case EPERM: return .needsFullDiskAccess
+                case EACCES: return .needsAdministrator(helperCanHelp: false)
+                default: return .gone
+                }
+            }
             return .guarded(error.description)
         }
         if let block = Self.flagBlock(location.path, unlockingLocked: unlockingLocked) { return block }
+        var disk = statfs()
+        if statfs(location.path, &disk) == 0, disk.f_flags & UInt32(MNT_RDONLY) != 0 {
+            return .failed("The disk is read-only.")
+        }
         let helperMayMove = Self.helperModules.contains(module)
             && HelperAllowList.root(for: allowedRoot.path, roots: pathGuard.roots) != nil
             && HelperAllowList.needsPrivilege(location.path)
+        // The already-authorised helper validates its own allowed roots and descendants when it acts.
         if helperMayMove { return helper.current == nil ? .needsAdministrator(helperCanHelp: true) : nil }
-        return Self.cannotMove(location.path, ignoringUserLocks: unlockingLocked) ? .needsAdministrator(helperCanHelp: false) : nil
+        if Self.cannotMove(location.path, ignoringUserLocks: unlockingLocked) {
+            return .needsAdministrator(helperCanHelp: false)
+        }
+        if checkDescendants {
+            do { _ = try pathGuard.validate(url, within: allowedRoot, checkDescendants: true) }
+            catch {
+                if case .notFound = error { return .gone }
+                return .guarded(error.description)
+            }
+        }
+        return nil
     }
 
     /// Flags that make a move fail: on the item, or on its folder. With `unlockingLocked`, the user-settable lock
@@ -77,8 +99,8 @@ extension TrashService {
             if !Self.modeAllowsWrite(parentInfo) { return true }
             if (info.st_mode & S_IFMT) == S_IFDIR, !Self.modeAllowsWrite(info) { return true }
         } else {
-            if access(parent, W_OK) != 0 { return true }
-            if (info.st_mode & S_IFMT) == S_IFDIR, access(path, W_OK) != 0 { return true }
+            if access(parent, W_OK | X_OK) != 0 { return true }
+            if (info.st_mode & S_IFMT) == S_IFDIR, access(path, W_OK | X_OK) != 0 { return true }
         }
         return parentInfo.st_mode & S_ISVTX != 0 && info.st_uid != getuid() && parentInfo.st_uid != getuid()
     }

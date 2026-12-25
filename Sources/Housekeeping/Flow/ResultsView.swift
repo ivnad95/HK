@@ -113,7 +113,7 @@ struct ResultsView: View {
     private func header(_ result: ModuleResult) -> some View {
         let style = flow.style ?? ModuleStyle.of(flow.module)
         let held = flow.readiness.heldCount
-        let subtitle = "\(Format.bytes(flow.selectedMovableSize)) ready to clean"
+        let subtitle = "\(Format.bytes(flow.selectedMovableSize)) estimated movable"
             + (held > 0 ? " · \(Format.items(held)) selected won't move as is" : "")
             + " · the rest is listed for your review"
         return PageHeader(subtitle: subtitle,
@@ -155,7 +155,7 @@ struct ResultsView: View {
             } label: {
                 // The figure promised is what can move as it is; items the pre-check holds are listed in the sheet.
                 Label(flow.selectedMovableCount > 0
-                      ? "Clean Selected (\(Format.bytes(flow.selectedMovableSize)))"
+                      ? "Review Selected (\(Format.bytes(flow.selectedMovableSize)) est.)"
                       : "Review Selected", systemImage: "trash")
             }
             .buttonStyle(PrimaryButtonStyle())
@@ -229,7 +229,7 @@ private struct GroupCard: View {
                 }
                 Spacer(minLength: 0)
                 if !selected.isEmpty {
-                    Button("Clean \(Format.bytes(selected.reduce(0) { $0 + $1.allocatedSize }))") {
+                    Button("Review \(Format.bytes(selected.reduce(0) { $0 + $1.allocatedSize })) selected") {
                         flow.requestTrash(selected)
                     }
                     .buttonStyle(SecondaryButtonStyle())
