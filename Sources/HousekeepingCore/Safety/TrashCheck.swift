@@ -81,6 +81,8 @@ extension TrashService {
         if Self.cannotMove(location.path, ignoringUserLocks: unlockingLocked || restoringAccess) {
             if Self.ownerCanRestoreAccess(location.path) {
                 if !restoringAccess { return .needsOwnerWrite }
+            } else if Self.ownedButAccessDenied(location.path) {
+                return .failed("This account owns it, but access is still denied. Restoring write permission won't move it.")
             } else {
                 return .needsAdministrator(helperCanHelp: false)
             }
@@ -194,6 +196,22 @@ extension TrashService {
             guard info.st_uid == getuid() else { return false }
         }
         return cannotMove(path, ignoringUserLocks: true)
+    }
+
+    /// True when this account owns the item or its folder, mode bits look writable, but `access` still fails.
+    /// An access-control entry can deny a move that chmod cannot fix.
+    static func ownedButAccessDenied(_ path: String) -> Bool {
+        var info = stat(), parentInfo = stat()
+        let parent = (path as NSString).deletingLastPathComponent
+        guard lstat(path, &info) == 0, stat(parent, &parentInfo) == 0 else { return false }
+        let ownsItem = info.st_uid == getuid()
+        let ownsParent = parentInfo.st_uid == getuid()
+        guard ownsItem || ownsParent else { return false }
+        if access(parent, W_OK | X_OK) != 0, modeAllowsWrite(parentInfo), ownsParent { return true }
+        if (info.st_mode & S_IFMT) == S_IFDIR, access(path, W_OK | X_OK) != 0, modeAllowsWrite(info), ownsItem {
+            return true
+        }
+        return false
     }
 
     /// Whether this account's write permission would pass with the mode bits alone (lock flags ignored).

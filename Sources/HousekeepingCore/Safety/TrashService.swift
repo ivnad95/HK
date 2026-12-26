@@ -128,6 +128,12 @@ public final class TrashService: Sendable {
             throw .fileSystem(problem)
         }
         if let route = privilegedHelper(for: location, allowedRoot: allowedRoot, module: module) {
+            // Helper moves still honour a confirmed unlock or restore, but only after the tree can be checked.
+            // Paths this account does not own are left unchanged.
+            if restoreAccess || unlockLocked {
+                try prepareOwnedAccess(location, allowedRoot: allowedRoot, restoreAccess: restoreAccess,
+                                       unlockLocked: unlockLocked)
+            }
             return try moveWithHelper(route, location: location, allowedRoot: allowedRoot, module: module, batch: batch)
         }
         // A folder this account owns but cannot write can't be walked for Photos libraries either. Report the
@@ -374,6 +380,27 @@ public final class TrashService: Sendable {
             return error.description
         }
         return nil
+    }
+
+    /// Validates descendants, then restores owner access or clears user locks on paths this account owns.
+    private func prepareOwnedAccess(_ location: URL, allowedRoot: URL, restoreAccess: Bool,
+                                    unlockLocked: Bool) throws(TrashError) {
+        var inspectRestore: [(path: String, mode: mode_t)] = []
+        if restoreAccess, !Self.canInspect(location.path) {
+            inspectRestore = Self.restoreOwnerAccess(location.path, includeDescendants: false)
+        }
+        do {
+            _ = try pathGuard.validate(location, within: allowedRoot, checkDescendants: true)
+        } catch {
+            Self.revertModes(inspectRestore)
+            throw .guarded(error)
+        }
+        if restoreAccess {
+            _ = Self.restoreOwnerAccess(location.path, includeDescendants: true)
+        }
+        if unlockLocked {
+            Self.clearUserLocks(location.path)
+        }
     }
 
     /// True when this account can list a folder, so the Photos-library walk can run.

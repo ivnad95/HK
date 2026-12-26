@@ -290,7 +290,10 @@ private struct SkippedList: View {
     var body: some View {
         let byStepAndReason = Dictionary(grouping: blocked, by: { "\($0.block.nextStep)\u{1e}\($0.block.reason)" })
             .map { (key: $0.key, items: $0.value) }
-            .sorted { $0.items.count > $1.items.count }
+            .sorted {
+                if $0.items.count != $1.items.count { return $0.items.count > $1.items.count }
+                return $0.key < $1.key
+            }
         DisclosureGroup {
             VStack(alignment: .leading, spacing: Metrics.compact) {
                 ForEach(byStepAndReason, id: \.key) { group in

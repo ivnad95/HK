@@ -330,4 +330,33 @@ extension TrashCheckTests {
             return
         }
     }
+
+    @Test func ownedItemDeniedByACLIsNotCalledAnotherAccount() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.dir("~/Library/Caches/acl-denied")
+        let item = try fx.file("~/Library/Caches/acl-denied/blob.bin", bytes: 100)
+        let chmod = Process()
+        chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        chmod.arguments = ["+a", "user:\(NSUserName()) deny write,delete,add_file,add_subdirectory,delete_child", folder.path]
+        try chmod.run()
+        chmod.waitUntilExit()
+        guard chmod.terminationStatus == 0 else { return } // ACL tools unavailable: skip rather than fail the suite
+        defer {
+            let clear = Process()
+            clear.executableURL = URL(fileURLWithPath: "/bin/chmod")
+            clear.arguments = ["-N", folder.path]
+            try? clear.run()
+            clear.waitUntilExit()
+        }
+        let block = service.blocker(for: item, within: caches, module: .cleanup)
+        #expect(block != .needsAdministrator(helperCanHelp: false))
+        #expect(block != .needsOwnerWrite)
+        if case .failed(let reason) = block {
+            #expect(reason.contains("owns it"))
+        } else {
+            Issue.record("ACL denial on an owned folder should not be reported as another account's file")
+        }
+    }
 }
