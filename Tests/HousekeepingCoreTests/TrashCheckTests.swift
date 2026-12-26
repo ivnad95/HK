@@ -284,4 +284,37 @@ extension TrashCheckTests {
             return
         }
     }
+
+    @Test func restoreAccessDoesNotChmodInsideAPhotosLibrary() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let folder = try fx.dir("~/Library/Caches/with-photos")
+        let inner = try fx.file("~/Library/Caches/with-photos/Library.photoslibrary/original.bin", bytes: 1_000)
+        fx.lock(inner)
+        var before = stat()
+        #expect(lstat(inner.path, &before) == 0)
+
+        let outcome = service.moveToTrash([TrashRequest(url: folder, allowedRoot: try fx.dir("~/Library/Caches"))],
+                                          module: .cleanup, restoreAccess: true)
+        #expect(outcome.moved.isEmpty)
+        #expect(outcome.failures.count == 1)
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+        var after = stat()
+        #expect(lstat(inner.path, &after) == 0)
+        #expect(after.st_mode & 0o777 == before.st_mode & 0o777)
+
+        fx.lock(folder)
+        var folderBefore = stat()
+        #expect(lstat(folder.path, &folderBefore) == 0)
+        let blocked = service.moveToTrash([TrashRequest(url: folder, allowedRoot: try fx.dir("~/Library/Caches"))],
+                                          module: .cleanup, restoreAccess: true)
+        #expect(blocked.moved.isEmpty)
+        var folderAfter = stat()
+        #expect(lstat(folder.path, &folderAfter) == 0)
+        #expect(folderAfter.st_mode & 0o777 == folderBefore.st_mode & 0o777)
+        chmod(folder.path, 0o755) // the refused inspect restore must not leave the folder open
+        var innerAfter = stat()
+        #expect(lstat(inner.path, &innerAfter) == 0)
+        #expect(innerAfter.st_mode & 0o777 == before.st_mode & 0o777)
+    }
 }

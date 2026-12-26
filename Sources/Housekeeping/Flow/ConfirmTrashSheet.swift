@@ -288,14 +288,14 @@ private struct SkippedList: View {
     let blocked: [(item: ScanItem, block: TrashBlock)]
 
     var body: some View {
-        let byStep = Dictionary(grouping: blocked, by: \.block.nextStep)
-            .map { (step: $0.key, items: $0.value) }
+        let byStepAndReason = Dictionary(grouping: blocked, by: { "\($0.block.nextStep)\u{1e}\($0.block.reason)" })
+            .map { (key: $0.key, items: $0.value) }
             .sorted { $0.items.count > $1.items.count }
         DisclosureGroup {
             VStack(alignment: .leading, spacing: Metrics.compact) {
-                ForEach(byStep, id: \.step) { group in
+                ForEach(byStepAndReason, id: \.key) { group in
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(group.step)
+                        Text(group.items[0].block.nextStep)
                             .font(TypeScale.captionStrong)
                             .foregroundStyle(Palette.warning)
                         Text(group.items.prefix(3).map(\.item.title).joined(separator: ", ")

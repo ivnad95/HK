@@ -127,13 +127,6 @@ public final class TrashService: Sendable {
         if verifyLedger, let problem = ledger.prepareForMove() {
             throw .fileSystem(problem)
         }
-        // Explicit force-move: restore owner write this account may restore, then clear user-settable lock flags.
-        if restoreAccess {
-            Self.restoreOwnerAccess(location.path)
-        }
-        if unlockLocked {
-            Self.clearUserLocks(location.path)
-        }
         if let route = privilegedHelper(for: location, allowedRoot: allowedRoot, module: module) {
             return try moveWithHelper(route, location: location, allowedRoot: allowedRoot, module: module, batch: batch)
         }
@@ -143,8 +136,25 @@ public final class TrashService: Sendable {
            Self.ownerCanRestoreAccess(location.path) {
             throw .blocked(.needsOwnerWrite)
         }
+        // Inspect first. Restore only the selected item and its folder when the tree cannot be walked yet, then
+        // run the descendant guard. Nested permission changes happen only after that check passes.
+        var inspectRestore: [(path: String, mode: mode_t)] = []
+        if restoreAccess, !Self.canInspect(location.path) {
+            inspectRestore = Self.restoreOwnerAccess(location.path, includeDescendants: false)
+        }
         let directLocation: URL
-        do { directLocation = try pathGuard.validate(url, within: allowedRoot, checkDescendants: true) } catch { throw .guarded(error) }
+        do {
+            directLocation = try pathGuard.validate(url, within: allowedRoot, checkDescendants: true)
+        } catch {
+            Self.revertModes(inspectRestore)
+            throw .guarded(error)
+        }
+        if restoreAccess {
+            _ = Self.restoreOwnerAccess(directLocation.path, includeDescendants: true)
+        }
+        if unlockLocked {
+            Self.clearUserLocks(directLocation.path)
+        }
         var original = stat()
         guard lstat(directLocation.path, &original) == 0 else { throw .fileSystem("The item changed; nothing was moved.") }
         let bytes: Int64
@@ -366,42 +376,69 @@ public final class TrashService: Sendable {
         return nil
     }
 
-    /// Restores owner read/write (and execute on folders) on `path`, its folder when this account owns it, and
-    /// every folder/file inside it. Symlinks aren't followed; another account's items are left alone. Never deletes.
-    static func restoreOwnerAccess(_ path: String) {
+    /// True when this account can list a folder, so the Photos-library walk can run.
+    static func canInspect(_ path: String) -> Bool {
+        var info = stat()
+        guard lstat(path, &info) == 0 else { return false }
+        guard info.st_mode & S_IFMT == S_IFDIR else { return true }
+        return access(path, R_OK | X_OK) == 0
+    }
+
+    /// Restores owner read/write (and execute on folders) on `path` and its folder when this account owns them.
+    /// With `includeDescendants`, also walks inside, skipping Photos libraries. Symlinks aren't followed; another
+    /// account's items are left alone. Never deletes. Returns the previous modes so a refused inspect can be undone.
+    @discardableResult
+    static func restoreOwnerAccess(_ path: String, includeDescendants: Bool = true) -> [(path: String, mode: mode_t)] {
+        var changed: [(path: String, mode: mode_t)] = []
         let parent = (path as NSString).deletingLastPathComponent
-        if parent != path { addOwnerAccessIfOwned(parent) }
+        if parent != path, let previous = addOwnerAccessIfOwned(parent) {
+            changed.append((parent, previous))
+        }
         func restoreTree(_ path: String, depth: Int) {
             guard depth < 64 else { return }
             var info = stat()
             guard lstat(path, &info) == 0 else { return }
             let type = info.st_mode & S_IFMT
             if type == S_IFLNK { return }
-            addOwnerAccessIfOwned(path)
-            guard type == S_IFDIR, let dir = opendir(path) else { return }
+            let name = (path as NSString).lastPathComponent
+            if PathGuard.isPhotosLibrary(name) { return }
+            if let previous = addOwnerAccessIfOwned(path) {
+                changed.append((path, previous))
+            }
+            guard includeDescendants, type == S_IFDIR, let dir = opendir(path) else { return }
             defer { closedir(dir) }
             while let entry = readdir(dir) {
-                let name = withUnsafePointer(to: entry.pointee.d_name) { pointer in
+                let child = withUnsafePointer(to: entry.pointee.d_name) { pointer in
                     pointer.withMemoryRebound(to: CChar.self, capacity: Int(NAME_MAX) + 1) { String(cString: $0) }
                 }
-                if name == "." || name == ".." { continue }
-                restoreTree(PathUtils.join(path, name), depth: depth + 1)
+                if child == "." || child == ".." { continue }
+                restoreTree(PathUtils.join(path, child), depth: depth + 1)
             }
         }
         restoreTree(path, depth: 0)
+        return changed
+    }
+
+    static func revertModes(_ changes: [(path: String, mode: mode_t)]) {
+        for change in changes.reversed() {
+            chmod(change.path, change.mode)
+        }
     }
 
     /// Adds `u+rw` (and `u+x` on a folder) when this account owns `path`. Existing bits stay.
-    private static func addOwnerAccessIfOwned(_ path: String) {
+    /// Returns the previous permission bits when a change was made.
+    private static func addOwnerAccessIfOwned(_ path: String) -> mode_t? {
         var info = stat()
-        guard lstat(path, &info) == 0, info.st_uid == getuid() else { return }
+        guard lstat(path, &info) == 0, info.st_uid == getuid() else { return nil }
         let type = info.st_mode & S_IFMT
-        guard type == S_IFDIR || type == S_IFREG else { return }
-        var mode = info.st_mode & 0o7777
+        guard type == S_IFDIR || type == S_IFREG else { return nil }
+        let previous = info.st_mode & 0o7777
+        var mode = previous
         let needed: mode_t = type == S_IFDIR ? (S_IRUSR | S_IWUSR | S_IXUSR) : (S_IRUSR | S_IWUSR)
-        guard mode & needed != needed else { return }
+        guard mode & needed != needed else { return nil }
         mode |= needed
-        chmod(path, mode)
+        guard chmod(path, mode) == 0 else { return nil }
+        return previous
     }
 
     /// Clears the lock flags this account may clear (`UF_IMMUTABLE`, `UF_APPEND`) on `path`, its folder when this
@@ -433,7 +470,7 @@ public final class TrashService: Sendable {
                 let name = withUnsafePointer(to: entry.pointee.d_name) { pointer in
                     pointer.withMemoryRebound(to: CChar.self, capacity: Int(NAME_MAX) + 1) { String(cString: $0) }
                 }
-                if name == "." || name == ".." { continue }
+                if name == "." || name == ".." || PathGuard.isPhotosLibrary(name) { continue }
                 clearTree(PathUtils.join(path, name), depth: depth + 1)
             }
         }

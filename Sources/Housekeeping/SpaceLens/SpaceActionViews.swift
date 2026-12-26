@@ -223,7 +223,7 @@ struct SpaceSummaryView: View {
         failures(outcome.failures.map {
                     FailureLine(path: $0.path, reason: $0.block.map { "\($0.nextStep): \($0.reason)" } ?? $0.reason)
                  }
-                 + result.refused.map { FailureLine(path: model.path(of: $0), reason: "Protected: Protected or no longer there, so it wasn't moved.") },
+                 + result.refused.map { FailureLine(path: model.path(of: $0), reason: "Protected or no longer there, so it wasn't moved.") },
                  verb: "moved")
         if outcome.failures.contains(where: { $0.block == .needsFullDiskAccess }) {
             Button("Open Full Disk Access Settings") { app.openFullDiskAccessSettings() }
