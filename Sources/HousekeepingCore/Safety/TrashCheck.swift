@@ -80,15 +80,21 @@ extension TrashService {
         if helperMayMove { return helper.current == nil ? .needsAdministrator(helperCanHelp: true) : nil }
         if Self.cannotMove(location.path, ignoringUserLocks: unlockingLocked || restoringAccess) {
             if Self.ownerCanRestoreAccess(location.path) {
-                return restoringAccess ? nil : .needsOwnerWrite
+                if !restoringAccess { return .needsOwnerWrite }
+            } else {
+                return .needsAdministrator(helperCanHelp: false)
             }
-            return .needsAdministrator(helperCanHelp: false)
         }
         if checkDescendants {
-            do { _ = try pathGuard.validate(url, within: allowedRoot, checkDescendants: true) }
-            catch {
-                if case .notFound = error { return .gone }
-                return .guarded(error.description)
+            // A restore the user already confirmed is applied at move time, then descendants are checked again.
+            // The read-only pre-check cannot walk a folder that still has no owner read bit.
+            let inspectLater = restoringAccess && !Self.canInspect(location.path) && Self.ownerCanRestoreAccess(location.path)
+            if !inspectLater {
+                do { _ = try pathGuard.validate(url, within: allowedRoot, checkDescendants: true) }
+                catch {
+                    if case .notFound = error { return .gone }
+                    return .guarded(error.description)
+                }
             }
         }
         return nil
@@ -101,7 +107,12 @@ extension TrashService {
         if let block = flagBlockOnItem(path, unlockingLocked: unlockingLocked) { return block }
         var parent = stat()
         if stat((path as NSString).deletingLastPathComponent, &parent) == 0 {
-            if let block = flagBlockOnStat(parent, unlockingLocked: unlockingLocked) { return block }
+            let userLocks = UInt32(UF_IMMUTABLE | UF_APPEND)
+            let systemLocks = UInt32(SF_IMMUTABLE | SF_APPEND)
+            let locks = userLocks | systemLocks
+            if parent.st_flags & locks != 0 {
+                if !(unlockingLocked && parent.st_flags & systemLocks == 0 && parent.st_uid == getuid()) { return .locked }
+            }
         }
         if checkDescendants, let block = nestedLockBlock(path, unlockingLocked: unlockingLocked) { return block }
         return nil

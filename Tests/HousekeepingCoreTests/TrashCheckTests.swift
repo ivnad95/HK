@@ -317,4 +317,17 @@ extension TrashCheckTests {
         #expect(lstat(inner.path, &innerAfter) == 0)
         #expect(innerAfter.st_mode & 0o777 == before.st_mode & 0o777)
     }
+
+    @Test func restoringAccessStillReportsAReadableProtectedDescendant() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.file("~/Library/Caches/readable-photos/Library.photoslibrary/original.bin", bytes: 1_000)
+            .deletingLastPathComponent().deletingLastPathComponent()
+        guard case .guarded = service.blocker(for: folder, within: caches, module: .cleanup,
+                                               restoringAccess: true, checkDescendants: true) else {
+            Issue.record("Restore access must still refuse a folder that contains a Photos library")
+            return
+        }
+    }
 }
