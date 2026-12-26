@@ -353,11 +353,48 @@ extension TrashCheckTests {
         let block = service.blocker(for: item, within: caches, module: .cleanup)
         #expect(block != .needsAdministrator(helperCanHelp: false))
         #expect(block != .needsOwnerWrite)
+        #expect(service.blocker(for: item, within: caches, module: .cleanup, restoringAccess: true) != nil)
         if case .failed(let reason) = block {
             #expect(reason.contains("owns it"))
         } else {
             Issue.record("ACL denial on an owned folder should not be reported as another account's file")
         }
+    }
+
+    @Test func writeDenyingACLIsNotTreatedAsMissingExecute() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.file("~/Library/Caches/acl-no-execute/blob.bin", bytes: 100).deletingLastPathComponent()
+        #expect(chmod(folder.path, 0o644) == 0)
+        try denyWriteACL(on: folder)
+        defer {
+            chmod(folder.path, 0o755)
+            clearACL(on: folder)
+        }
+
+        let block = service.blocker(for: folder, within: caches, module: .cleanup)
+        #expect(block != .needsOwnerWrite)
+        #expect(block != .needsAdministrator(helperCanHelp: false))
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup, restoringAccess: true) != nil)
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup, restoringAccess: true,
+                                checkDescendants: true) != nil)
+        if case .failed(let reason) = block {
+            #expect(reason.contains("owns it"))
+        } else {
+            Issue.record("A write-denying ACL must not be reported as missing execute permission")
+        }
+
+        var before = stat()
+        #expect(lstat(folder.path, &before) == 0)
+        let moved = service.moveToTrash([TrashRequest(url: folder, allowedRoot: caches)], module: .cleanup,
+                                        restoreAccess: true)
+        #expect(moved.moved.isEmpty)
+        #expect(moved.failures.count == 1)
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+        var after = stat()
+        #expect(lstat(folder.path, &after) == 0)
+        #expect(after.st_mode & 0o777 == before.st_mode & 0o777)
     }
 
     @Test func ownedFolderMissingExecuteIsRestorable() throws {
@@ -375,5 +412,22 @@ extension TrashCheckTests {
         #expect(moved.failures.isEmpty && moved.moved.count == 1)
         let undo = service.undo(batch: moved.batch)
         #expect(undo.failures.isEmpty)
+    }
+
+    private func denyWriteACL(on url: URL) throws {
+        let chmod = Process()
+        chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        chmod.arguments = ["+a", "user:\(NSUserName()) deny write,delete,add_file,add_subdirectory,delete_child", url.path]
+        try chmod.run()
+        chmod.waitUntilExit()
+        #expect(chmod.terminationStatus == 0)
+    }
+
+    private func clearACL(on url: URL) {
+        let clear = Process()
+        clear.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        clear.arguments = ["-N", url.path]
+        try? clear.run()
+        clear.waitUntilExit()
     }
 }

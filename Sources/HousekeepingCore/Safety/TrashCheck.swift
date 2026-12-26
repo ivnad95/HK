@@ -1,6 +1,11 @@
 import Darwin
 import Foundation
 
+/// `membership.h` is not part of the Darwin Swift overlay. ACL entries identify users and groups by UUID.
+@_silgen_name("mbr_uuid_to_id")
+private func mbr_uuid_to_id(_ uuid: UnsafeRawPointer, _ uidOrGid: UnsafeMutablePointer<UInt32>,
+                            _ idType: UnsafeMutablePointer<Int32>) -> Int32
+
 /// M18: why an item can't go to the Trash, in plain words with the next step. Found before moving (the confirm
 /// sheet lists them) and again when a move fails, so the summary says what to do rather than a raw error.
 public enum TrashBlock: Sendable, Equatable {
@@ -82,10 +87,14 @@ extension TrashService {
             if Self.ownerCanRestoreAccess(location.path) {
                 if !restoringAccess { return .needsOwnerWrite }
             } else if Self.ownedButAccessDenied(location.path) {
-                return .failed("This account owns it, but access is still denied. Restoring write permission won't move it.")
+                return .failed(Self.ownedAccessDeniedReason)
             } else {
                 return .needsAdministrator(helperCanHelp: false)
             }
+        }
+        // A confirmed restore checks mode bits, not `access`. An access-control denial still blocks the move.
+        if restoringAccess, Self.ownedButAccessDenied(location.path) {
+            return .failed(Self.ownedAccessDeniedReason)
         }
         if checkDescendants {
             // A restore the user already confirmed is applied at move time, then descendants are checked again.
@@ -195,14 +204,17 @@ extension TrashService {
         if (info.st_mode & S_IFMT) == S_IFDIR, !modeAllowsWrite(info) || access(path, W_OK | X_OK) != 0 {
             guard info.st_uid == getuid() else { return false }
         }
+        // chmod can add owner write and execute. It cannot lift an access-control denial.
+        if restoreCannotFixAccess(parent) { return false }
+        if (info.st_mode & S_IFMT) == S_IFDIR, restoreCannotFixAccess(path) { return false }
         // A folder needs owner execute as well as write. Mode 0644 is writable but cannot be entered.
         if parentInfo.st_uid == getuid(), parentInfo.st_mode & S_IXUSR == 0 { return true }
         if (info.st_mode & S_IFMT) == S_IFDIR, info.st_uid == getuid(), info.st_mode & S_IXUSR == 0 { return true }
         return cannotMove(path, ignoringUserLocks: true)
     }
 
-    /// True when this account owns the item or its folder, mode bits look writable, but `access` still fails.
-    /// An access-control entry can deny a move that chmod cannot fix.
+    /// True when this account owns the item or its folder, but the kernel still refuses the move after mode bits
+    /// are taken into account. An access-control entry can deny a move that chmod cannot fix.
     static func ownedButAccessDenied(_ path: String) -> Bool {
         var info = stat(), parentInfo = stat()
         let parent = (path as NSString).deletingLastPathComponent
@@ -210,6 +222,9 @@ extension TrashService {
         let ownsItem = info.st_uid == getuid()
         let ownsParent = parentInfo.st_uid == getuid()
         guard ownsItem || ownsParent else { return false }
+        // Check denials chmod cannot lift before treating a missing execute bit as restorable.
+        if ownsParent, restoreCannotFixAccess(parent) { return true }
+        if ownsItem, (info.st_mode & S_IFMT) == S_IFDIR, restoreCannotFixAccess(path) { return true }
         // Missing owner execute is restored by chmod, so it is not an ACL denial.
         if ownsParent, parentInfo.st_mode & S_IXUSR == 0 { return false }
         if ownsItem, (info.st_mode & S_IFMT) == S_IFDIR, info.st_mode & S_IXUSR == 0 { return false }
@@ -218,6 +233,69 @@ extension TrashService {
             return true
         }
         return false
+    }
+
+    static let ownedAccessDeniedReason =
+        "This account owns it, but access is still denied. Restoring write permission won't move it."
+
+    /// True when restoring owner mode bits would still leave write or search denied.
+    /// A missing execute bit alone is restorable; an access-control denial is not.
+    /// Lock flags also make `access` fail, so this reads the ACL rather than treating every denial as one.
+    static func restoreCannotFixAccess(_ path: String) -> Bool {
+        var info = stat()
+        guard lstat(path, &info) == 0 else { return false }
+        let directory = (info.st_mode & S_IFMT) == S_IFDIR
+        if aclDecides(path, ACL_ADD_FILE) == false { return true }
+        if directory, aclDecides(path, ACL_SEARCH) == false { return true }
+        return false
+    }
+
+    /// First matching allow or deny for this account, or nil when the ACL does not decide the permission.
+    /// `false` means denied. Inherit-only entries are ignored.
+    private static func aclDecides(_ path: String, _ permission: acl_perm_t) -> Bool? {
+        guard let acl = path.withCString({ acl_get_file($0, ACL_TYPE_EXTENDED) }) else { return nil }
+        defer { acl_free(UnsafeMutableRawPointer(acl)) }
+        let groups = currentGroups()
+        var entry: acl_entry_t?
+        var entryID = ACL_FIRST_ENTRY.rawValue
+        while acl_get_entry(acl, entryID, &entry) == 0, let entry {
+            entryID = ACL_NEXT_ENTRY.rawValue
+            var flags: acl_flagset_t?
+            if acl_get_flagset_np(UnsafeMutableRawPointer(entry), &flags) == 0, let flags,
+               acl_get_flag_np(flags, ACL_ENTRY_ONLY_INHERIT) == 1 {
+                continue
+            }
+            guard aclEntryAppliesToThisAccount(entry, groups: groups) else { continue }
+            var permset: acl_permset_t?
+            guard acl_get_permset(entry, &permset) == 0, let permset, acl_get_perm_np(permset, permission) == 1 else {
+                continue
+            }
+            var tag = ACL_UNDEFINED_TAG
+            guard acl_get_tag_type(entry, &tag) == 0 else { continue }
+            if tag == ACL_EXTENDED_DENY { return false }
+            if tag == ACL_EXTENDED_ALLOW { return true }
+        }
+        return nil
+    }
+
+    private static func aclEntryAppliesToThisAccount(_ entry: acl_entry_t, groups: Set<gid_t>) -> Bool {
+        guard let qualifier = acl_get_qualifier(entry) else { return false }
+        defer { acl_free(qualifier) }
+        var identity: UInt32 = 0
+        var idType: Int32 = 0
+        guard mbr_uuid_to_id(UnsafeRawPointer(qualifier), &identity, &idType) == 0 else { return false }
+        if idType == 0 { return identity == getuid() } // ID_TYPE_UID
+        if idType == 1 { return groups.contains(identity) } // ID_TYPE_GID, including everyone
+        return false
+    }
+
+    private static func currentGroups() -> Set<gid_t> {
+        var groups: Set<gid_t> = [getgid(), getegid()]
+        let count = getgroups(0, nil)
+        guard count > 0 else { return groups }
+        var list = [gid_t](repeating: 0, count: Int(count))
+        if getgroups(count, &list) > 0 { groups.formUnion(list) }
+        return groups
     }
 
     /// Whether this account's write permission would pass with the mode bits alone (lock flags ignored).

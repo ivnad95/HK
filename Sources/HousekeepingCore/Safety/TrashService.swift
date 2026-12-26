@@ -136,11 +136,19 @@ public final class TrashService: Sendable {
             }
             return try moveWithHelper(route, location: location, allowedRoot: allowedRoot, module: module, batch: batch)
         }
+        // Locks make `access` fail while the mode bits still look writable. Report the lock before an ACL denial.
+        if let block = Self.flagBlock(location.path, unlockingLocked: unlockLocked) {
+            throw .blocked(block)
+        }
         // A folder this account owns but cannot write can't be walked for Photos libraries either. Report the
         // restorable permission, not a protected-location refusal, unless the user asked to restore access.
-        if !restoreAccess, Self.cannotMove(location.path, ignoringUserLocks: unlockLocked),
-           Self.ownerCanRestoreAccess(location.path) {
-            throw .blocked(.needsOwnerWrite)
+        // An access-control denial stays refused: chmod would change the mode and the move would still fail.
+        if Self.cannotMove(location.path, ignoringUserLocks: unlockLocked) {
+            if Self.ownerCanRestoreAccess(location.path) {
+                if !restoreAccess { throw .blocked(.needsOwnerWrite) }
+            } else if Self.ownedButAccessDenied(location.path) {
+                throw .blocked(.failed(Self.ownedAccessDeniedReason))
+            }
         }
         // Inspect first. Restore only the selected item and its folder when the tree cannot be walked yet, then
         // run the descendant guard. Nested permission changes happen only after that check passes.
@@ -385,6 +393,10 @@ public final class TrashService: Sendable {
     /// Validates descendants, then restores owner access or clears user locks on paths this account owns.
     private func prepareOwnedAccess(_ location: URL, allowedRoot: URL, restoreAccess: Bool,
                                     unlockLocked: Bool) throws(TrashError) {
+        if restoreAccess, Self.cannotMove(location.path), Self.ownedButAccessDenied(location.path),
+           !Self.ownerCanRestoreAccess(location.path) {
+            throw .blocked(.failed(Self.ownedAccessDeniedReason))
+        }
         var inspectRestore: [(path: String, mode: mode_t)] = []
         if restoreAccess, !Self.canInspect(location.path) {
             inspectRestore = Self.restoreOwnerAccess(location.path, includeDescendants: false)
