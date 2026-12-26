@@ -307,6 +307,6 @@ extension View {
     /// A review column: content clipped to a continuous rounded panel of glass.
     func reviewPanel() -> some View {
         clipShape(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
-            .glassSurface(cornerRadius: Metrics.cardRadius)
+            .glassSurface(cornerRadius: Metrics.cardRadius, elevation: .raised)
     }
 }

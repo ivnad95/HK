@@ -348,7 +348,7 @@ private struct CommandPaletteOverlay: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.45)
+            Color.black.opacity(0.52)
                 .ignoresSafeArea()
                 .onTapGesture { isPresented = false }
             VStack(spacing: 0) {
@@ -394,9 +394,8 @@ private struct CommandPaletteOverlay: View {
                 }
                 .frame(maxHeight: 300)
             }
-            .frame(width: 460)
-            .glassSurface(cornerRadius: Metrics.cardRadius)
-            .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
+            .frame(width: 480)
+            .glassSurface(cornerRadius: Metrics.cardRadius, elevation: .floating)
         }
         .onAppear { searchFocused = true }
     }

@@ -22,7 +22,7 @@ struct ClutterLandingView: View {
             .padding(.vertical, Metrics.control)
             .staggeredAppear(0)
             VStack(spacing: Metrics.inset) {
-                Text(style.title).font(TypeScale.page).accessibilityAddTraits(.isHeader)
+                Text(style.title).font(TypeScale.page).tracking(-0.4).accessibilityAddTraits(.isHeader)
                 Text(style.claim)
                     .font(TypeScale.lead)
                     .foregroundStyle(Palette.secondary)

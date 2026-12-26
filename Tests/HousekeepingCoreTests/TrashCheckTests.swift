@@ -28,7 +28,8 @@ struct TrashCheckTests {
         #expect(service.blocker(for: fine, within: caches, module: .cleanup) == nil)
         #expect(service.blocker(for: locked, within: caches, module: .cleanup) == .locked)
         #expect(service.blocker(for: inLockedFolder, within: inLockedFolder.deletingLastPathComponent(), module: .cleanup) == .locked)
-        #expect(service.blocker(for: readOnlyFolder, within: caches, module: .cleanup) == .needsAdministrator(helperCanHelp: false))
+        #expect(service.blocker(for: readOnlyFolder, within: caches, module: .cleanup) == .needsOwnerWrite)
+        #expect(service.blocker(for: readOnlyFolder, within: caches, module: .cleanup, restoringAccess: true) == nil)
         #expect(service.blocker(for: caches.appendingPathComponent("gone"), within: caches, module: .cleanup) == .gone)
         guard case .guarded = service.blocker(for: keychains, within: fx.home, module: .cleanup) else {
             Issue.record("Keychains must be refused by the path guard")
@@ -36,6 +37,8 @@ struct TrashCheckTests {
         }
         #expect(TrashBlock.locked.reason.contains("Get Info"))
         #expect(TrashBlock.needsAdministrator(helperCanHelp: true).reason.contains("helper"))
+        #expect(TrashBlock.needsOwnerWrite.nextStep == "Restore access")
+        #expect(TrashBlock.inUse.nextStep == "In use")
     }
 
     @Test func confirmationPreflightChecksProtectedDescendants() throws {
@@ -102,6 +105,7 @@ struct TrashCheckTests {
         }
         #expect(TrashService.classify(posix(EPERM)) == .needsFullDiskAccess)
         #expect(TrashService.classify(posix(EACCES)) == .needsAdministrator(helperCanHelp: false))
+        #expect(TrashService.classify(posix(EBUSY)) == .inUse)
         #expect(TrashService.classify(posix(ENOENT)) == .gone)
         #expect(TrashService.classify(NSError(domain: NSCocoaErrorDomain, code: NSFileNoSuchFileError)) == .gone)
         #expect(TrashService.classify(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteVolumeReadOnlyError))
@@ -221,5 +225,209 @@ extension TrashCheckTests {
         #expect(request(TrashService.sizeReuseWindow + 1).reusableBytes(now: now) == nil)
         #expect(request(-30).reusableBytes(now: now) == nil) // a clock that moved back: measure
         #expect(request(nil).reusableBytes(now: now) == nil)
+    }
+
+    @Test func ownerWriteCanBeRestoredThenMoved() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.file("~/Library/Caches/readonly/x.bin", bytes: 1_000).deletingLastPathComponent()
+        fx.lock(folder)
+
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup) == .needsOwnerWrite)
+        let plain = service.moveToTrash([TrashRequest(url: folder, allowedRoot: caches)], module: .cleanup)
+        #expect(plain.moved.isEmpty)
+        #expect(plain.failures.first?.block == .needsOwnerWrite)
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+
+        let restored = service.moveToTrash([TrashRequest(url: folder, allowedRoot: caches)], module: .cleanup,
+                                           restoreAccess: true)
+        #expect(restored.failures.isEmpty)
+        #expect(restored.moved.count == 1)
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+        let undo = service.undo(batch: restored.batch)
+        #expect(undo.failures.isEmpty && undo.restored.count == 1)
+    }
+
+    @Test func nestedLockIsFoundWhenDescendantsAreChecked() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.dir("~/Library/Caches/nested")
+        let inner = try fx.file("~/Library/Caches/nested/held.bin", bytes: 1_000)
+        try fx.flag(inner, UF_IMMUTABLE)
+
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup, checkDescendants: true) == .locked)
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup, unlockingLocked: true,
+                                checkDescendants: true) == nil)
+        let moved = service.moveToTrash([TrashRequest(url: folder, allowedRoot: caches)], module: .cleanup,
+                                        unlockLocked: true)
+        #expect(moved.failures.isEmpty && moved.moved.count == 1)
+        let undo = service.undo(batch: moved.batch)
+        #expect(undo.failures.isEmpty)
+    }
+
+    @Test func keychainsAndPhotosStayProtectedAfterRestoreFlags() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let keychains = try fx.file("~/Library/Keychains/login.keychain-db", bytes: 1_000)
+        let photos = try fx.file("~/Pictures/Library.photoslibrary/original.bin", bytes: 1_000)
+            .deletingLastPathComponent()
+        guard case .guarded = service.blocker(for: keychains, within: fx.home, module: .myClutter,
+                                               unlockingLocked: true, restoringAccess: true, checkDescendants: true) else {
+            Issue.record("Keychains must stay refused")
+            return
+        }
+        guard case .guarded = service.blocker(for: photos, within: fx.home, module: .myClutter,
+                                               unlockingLocked: true, restoringAccess: true, checkDescendants: true) else {
+            Issue.record("Photos libraries must stay refused")
+            return
+        }
+    }
+
+    @Test func restoreAccessDoesNotChmodInsideAPhotosLibrary() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let folder = try fx.dir("~/Library/Caches/with-photos")
+        let inner = try fx.file("~/Library/Caches/with-photos/Library.photoslibrary/original.bin", bytes: 1_000)
+        fx.lock(inner)
+        var before = stat()
+        #expect(lstat(inner.path, &before) == 0)
+
+        let outcome = service.moveToTrash([TrashRequest(url: folder, allowedRoot: try fx.dir("~/Library/Caches"))],
+                                          module: .cleanup, restoreAccess: true)
+        #expect(outcome.moved.isEmpty)
+        #expect(outcome.failures.count == 1)
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+        var after = stat()
+        #expect(lstat(inner.path, &after) == 0)
+        #expect(after.st_mode & 0o777 == before.st_mode & 0o777)
+
+        fx.lock(folder)
+        var folderBefore = stat()
+        #expect(lstat(folder.path, &folderBefore) == 0)
+        let blocked = service.moveToTrash([TrashRequest(url: folder, allowedRoot: try fx.dir("~/Library/Caches"))],
+                                          module: .cleanup, restoreAccess: true)
+        #expect(blocked.moved.isEmpty)
+        var folderAfter = stat()
+        #expect(lstat(folder.path, &folderAfter) == 0)
+        #expect(folderAfter.st_mode & 0o777 == folderBefore.st_mode & 0o777)
+        chmod(folder.path, 0o755) // the refused inspect restore must not leave the folder open
+        var innerAfter = stat()
+        #expect(lstat(inner.path, &innerAfter) == 0)
+        #expect(innerAfter.st_mode & 0o777 == before.st_mode & 0o777)
+    }
+
+    @Test func restoringAccessStillReportsAReadableProtectedDescendant() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.file("~/Library/Caches/readable-photos/Library.photoslibrary/original.bin", bytes: 1_000)
+            .deletingLastPathComponent().deletingLastPathComponent()
+        guard case .guarded = service.blocker(for: folder, within: caches, module: .cleanup,
+                                               restoringAccess: true, checkDescendants: true) else {
+            Issue.record("Restore access must still refuse a folder that contains a Photos library")
+            return
+        }
+    }
+
+    @Test func ownedItemDeniedByACLIsNotCalledAnotherAccount() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.dir("~/Library/Caches/acl-denied")
+        let item = try fx.file("~/Library/Caches/acl-denied/blob.bin", bytes: 100)
+        let chmod = Process()
+        chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        chmod.arguments = ["+a", "user:\(NSUserName()) deny write,delete,add_file,add_subdirectory,delete_child", folder.path]
+        try chmod.run()
+        chmod.waitUntilExit()
+        #expect(chmod.terminationStatus == 0)
+        defer {
+            let clear = Process()
+            clear.executableURL = URL(fileURLWithPath: "/bin/chmod")
+            clear.arguments = ["-N", folder.path]
+            try? clear.run()
+            clear.waitUntilExit()
+        }
+        let block = service.blocker(for: item, within: caches, module: .cleanup)
+        #expect(block != .needsAdministrator(helperCanHelp: false))
+        #expect(block != .needsOwnerWrite)
+        #expect(service.blocker(for: item, within: caches, module: .cleanup, restoringAccess: true) != nil)
+        if case .failed(let reason) = block {
+            #expect(reason.contains("owns it"))
+        } else {
+            Issue.record("ACL denial on an owned folder should not be reported as another account's file")
+        }
+    }
+
+    @Test func writeDenyingACLIsNotTreatedAsMissingExecute() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.file("~/Library/Caches/acl-no-execute/blob.bin", bytes: 100).deletingLastPathComponent()
+        #expect(chmod(folder.path, 0o644) == 0)
+        try denyWriteACL(on: folder)
+        defer {
+            chmod(folder.path, 0o755)
+            clearACL(on: folder)
+        }
+
+        let block = service.blocker(for: folder, within: caches, module: .cleanup)
+        #expect(block != .needsOwnerWrite)
+        #expect(block != .needsAdministrator(helperCanHelp: false))
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup, restoringAccess: true) != nil)
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup, restoringAccess: true,
+                                checkDescendants: true) != nil)
+        if case .failed(let reason) = block {
+            #expect(reason.contains("owns it"))
+        } else {
+            Issue.record("A write-denying ACL must not be reported as missing execute permission")
+        }
+
+        var before = stat()
+        #expect(lstat(folder.path, &before) == 0)
+        let moved = service.moveToTrash([TrashRequest(url: folder, allowedRoot: caches)], module: .cleanup,
+                                        restoreAccess: true)
+        #expect(moved.moved.isEmpty)
+        #expect(moved.failures.count == 1)
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+        var after = stat()
+        #expect(lstat(folder.path, &after) == 0)
+        #expect(after.st_mode & 0o777 == before.st_mode & 0o777)
+    }
+
+    @Test func ownedFolderMissingExecuteIsRestorable() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.file("~/Library/Caches/no-execute/blob.bin", bytes: 100).deletingLastPathComponent()
+        #expect(chmod(folder.path, 0o644) == 0)
+        defer { chmod(folder.path, 0o755) }
+
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup) == .needsOwnerWrite)
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup, restoringAccess: true) == nil)
+        let moved = service.moveToTrash([TrashRequest(url: folder, allowedRoot: caches)], module: .cleanup,
+                                        restoreAccess: true)
+        #expect(moved.failures.isEmpty && moved.moved.count == 1)
+        let undo = service.undo(batch: moved.batch)
+        #expect(undo.failures.isEmpty)
+    }
+
+    private func denyWriteACL(on url: URL) throws {
+        let chmod = Process()
+        chmod.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        chmod.arguments = ["+a", "user:\(NSUserName()) deny write,delete,add_file,add_subdirectory,delete_child", url.path]
+        try chmod.run()
+        chmod.waitUntilExit()
+        #expect(chmod.terminationStatus == 0)
+    }
+
+    private func clearACL(on url: URL) {
+        let clear = Process()
+        clear.executableURL = URL(fileURLWithPath: "/bin/chmod")
+        clear.arguments = ["-N", url.path]
+        try? clear.run()
+        clear.waitUntilExit()
     }
 }

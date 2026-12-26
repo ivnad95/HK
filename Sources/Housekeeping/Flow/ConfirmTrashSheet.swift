@@ -17,6 +17,8 @@ struct ConfirmTrashSheet: View {
         let blocked = (flow.pendingCheck?.blocked ?? []).filter { foldedIDs.contains($0.item.id) }
         let working = (flow.pendingCheck?.working ?? []).filter { foldedIDs.contains($0.item.id) }
         let locked = blocked.filter { $0.block == .locked }
+        let restorable = blocked.filter { $0.block == .needsOwnerWrite }
+        let helperNeeded = blocked.contains { $0.block == .needsAdministrator(helperCanHelp: true) }
         // Items the pre-check says won't move (blocked, or in a project being worked on) stay out of the headline, so
         // the number promised is the number that can move. They're still listed below with the reason.
         let openIDs = Set((flow.pendingCheck?.openApps ?? []).map(\.bundleID))
@@ -48,31 +50,28 @@ struct ConfirmTrashSheet: View {
                 if !check.openApps.isEmpty { OpenAppsNote(flow: flow, apps: check.openApps) }
                 if !working.isEmpty { WorkingNote(working: working) }
                 if !locked.isEmpty {
-                    HStack(alignment: .top, spacing: Metrics.inner) {
-                        Image(systemName: "lock.open")
-                            .font(TypeScale.columnTitle.weight(.regular))
-                            .foregroundStyle(Palette.warning)
-                            .frame(width: 22)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: Metrics.pair) {
-                            Text(locked.count == 1 ? "1 item is locked" : "\(locked.count) items are locked")
-                                .font(TypeScale.body.weight(.semibold))
-                            Text("Unlocking clears the lock on \(locked.count == 1 ? "it" : "them") and moves \(locked.count == 1 ? "it" : "them") with everything else.")
-                                .font(TypeScale.caption)
-                                .foregroundStyle(Palette.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 8)
-                        Button(locked.count == 1 ? "Unlock and Move" : "Unlock All and Move") {
-                            Haptic.beat()
-                            flow.requestTrash(items, unlockLocked: true)
-                        }
-                        .buttonStyle(SecondaryButtonStyle())
-                        .accessibilityHint("Clears the lock on \(locked.count == 1 ? "this item" : "these items") and moves \(locked.count == 1 ? "it" : "them") to the \(TrashWording.name)")
+                    recoverNote(symbol: "lock.open",
+                                title: locked.count == 1 ? "1 item is locked" : "\(locked.count) items are locked",
+                                detail: "Unlocking clears the lock on \(locked.count == 1 ? "it" : "them"), including nested locked files, and includes \(locked.count == 1 ? "it" : "them") with everything else.",
+                                action: locked.count == 1 ? "Unlock and Move" : "Unlock All and Move") {
+                        flow.requestTrash(items, unlockLocked: true, restoringAccess: flow.pendingRestoreAccess)
                     }
-                    .padding(Metrics.inner)
-                    .background(RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous).fill(Palette.warning.opacity(0.1)))
-                    .accessibilityElement(children: .contain)
+                }
+                if !restorable.isEmpty {
+                    recoverNote(symbol: "lock.rotation",
+                                title: restorable.count == 1 ? "1 item needs write access restored" : "\(restorable.count) items need write access restored",
+                                detail: "This account owns \(restorable.count == 1 ? "it" : "them"). Restoring access turns write permission back on, then the move can proceed.",
+                                action: restorable.count == 1 ? "Restore access and Move" : "Restore access and Move All") {
+                        flow.requestTrash(items, unlockLocked: flow.pendingUnlock, restoringAccess: true)
+                    }
+                }
+                if helperNeeded {
+                    recoverNote(symbol: "wrench.and.screwdriver",
+                                title: "Some items need HouseKeeper's helper",
+                                detail: "Turn on the helper in Settings to move administrator-owned items that are already on the helper's allow-list.",
+                                action: "Turn on helper") {
+                        model.showSettings("general")
+                    }
                 }
                 if !blocked.isEmpty {
                     SkippedList(blocked: blocked)
@@ -80,10 +79,12 @@ struct ConfirmTrashSheet: View {
                         Button("Open Full Disk Access Settings") { model.openFullDiskAccessSettings() }
                             .buttonStyle(SecondaryButtonStyle())
                     }
-                    Text("After granting access or unlocking files, check the selection again before moving.")
+                    Text("After granting access, unlocking files or restoring write permission, check the selection again before moving.")
                         .font(TypeScale.caption).foregroundStyle(Palette.secondary)
-                    Button("Check Access Again") { flow.requestTrash(items, unlockLocked: flow.pendingUnlock) }
-                        .buttonStyle(SecondaryButtonStyle())
+                    Button("Check Access Again") {
+                        flow.requestTrash(items, unlockLocked: flow.pendingUnlock, restoringAccess: flow.pendingRestoreAccess)
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
                 }
                 if check.sharedBytes > 0 {
                     Label("Up to \(Format.bytes(check.sharedBytes)) is shared with copies elsewhere, so emptying the \(TrashWording.name) frees less.",
@@ -131,6 +132,38 @@ struct ConfirmTrashSheet: View {
         .sheetChrome() // M26 D1
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Confirm Move to \(TrashWording.name)")
+    }
+
+    private func recoverNote(symbol: String, title: String, detail: String, action: String, run: @escaping () -> Void) -> some View {
+        HStack(alignment: .top, spacing: Metrics.inner) {
+            Image(systemName: symbol)
+                .font(TypeScale.columnTitle.weight(.regular))
+                .foregroundStyle(Palette.warning)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Metrics.pair) {
+                Text(title)
+                    .font(TypeScale.body.weight(.semibold))
+                Text(detail)
+                    .font(TypeScale.caption)
+                    .foregroundStyle(Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Button(action) {
+                Haptic.beat()
+                run()
+            }
+            .buttonStyle(SecondaryButtonStyle())
+        }
+        .padding(Metrics.inner)
+        .background(RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous).fill(Palette.warning.opacity(0.12)))
+        .overlay {
+            RoundedRectangle(cornerRadius: Metrics.panelRadius, style: .continuous)
+                .strokeBorder(Palette.warning.opacity(0.22), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -255,17 +288,23 @@ private struct SkippedList: View {
     let blocked: [(item: ScanItem, block: TrashBlock)]
 
     var body: some View {
-        let byReason = Dictionary(grouping: blocked, by: \.block.reason)
-            .map { (reason: $0.key, items: $0.value.map(\.item)) }
-            .sorted { $0.items.count > $1.items.count }
+        let byStepAndReason = Dictionary(grouping: blocked, by: { "\($0.block.nextStep)\u{1e}\($0.block.reason)" })
+            .map { (key: $0.key, items: $0.value) }
+            .sorted {
+                if $0.items.count != $1.items.count { return $0.items.count > $1.items.count }
+                return $0.key < $1.key
+            }
         DisclosureGroup {
             VStack(alignment: .leading, spacing: Metrics.compact) {
-                ForEach(byReason, id: \.reason) { group in
+                ForEach(byStepAndReason, id: \.key) { group in
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(group.items.prefix(3).map(\.title).joined(separator: ", ")
+                        Text(group.items[0].block.nextStep)
+                            .font(TypeScale.captionStrong)
+                            .foregroundStyle(Palette.warning)
+                        Text(group.items.prefix(3).map(\.item.title).joined(separator: ", ")
                              + (group.items.count > 3 ? " and \(group.items.count - 3) more" : ""))
                             .font(TypeScale.caption).lineLimit(1).truncationMode(.middle)
-                        Text(group.reason).font(TypeScale.fine).foregroundStyle(Palette.tertiary)
+                        Text(group.items[0].block.reason).font(TypeScale.fine).foregroundStyle(Palette.tertiary)
                     }
                     .accessibilityElement(children: .combine)
                 }

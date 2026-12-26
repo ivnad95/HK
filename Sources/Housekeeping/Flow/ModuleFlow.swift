@@ -85,6 +85,8 @@ final class ModuleFlow {
     /// True when the user chose "Unlock and move" in the confirm sheet: lock flags this account may clear don't
     /// hold the selected items back.
     private(set) var pendingUnlock = false
+    /// True when the user chose "Restore access and Move": owner write this account may restore doesn't hold items back.
+    private(set) var pendingRestoreAccess = false
     var actDone = 0
     var actTotal = 0
     var actCurrent = ""
@@ -267,11 +269,12 @@ final class ModuleFlow {
         readiness = next
     }
 
-    func requestTrash(_ items: [ScanItem], unlockLocked: Bool = false) {
+    func requestTrash(_ items: [ScanItem], unlockLocked: Bool = false, restoringAccess: Bool = false) {
         let actionable = items.filter(\.canTrash)
         guard !actionable.isEmpty else { return }
         pendingTrash = actionable
         pendingUnlock = unlockLocked
+        pendingRestoreAccess = restoringAccess
         pendingCheck = nil
         pendingWork = WorkSignals()
         pendingOpen = OpenFileSet()
@@ -286,7 +289,8 @@ final class ModuleFlow {
             let blocked = await runBlocking {
                 ScanItemFolding.outermost(actionable).compactMap { item in
                     trash.blocker(for: item.url, within: item.allowedRoot, module: module,
-                                  unlockingLocked: unlockLocked, checkDescendants: true).map { (item: item, block: $0) }
+                                  unlockingLocked: unlockLocked, restoringAccess: restoringAccess,
+                                  checkDescendants: true).map { (item: item, block: $0) }
                 }
             }
             let (signals, openFiles) = await (work, open)
@@ -303,6 +307,7 @@ final class ModuleFlow {
     func cancelTrash() {
         pendingTrash = nil
         pendingUnlock = false
+        pendingRestoreAccess = false
         pendingCheck = nil
         pendingWork = WorkSignals()
         pendingOpen = OpenFileSet()
@@ -310,7 +315,8 @@ final class ModuleFlow {
     }
 
     /// M18 "Quit and Move": asks the open owner apps to quit, waits for them, then moves. Whatever is still open then
-    /// is held back (`holdBack`) and reported.
+    /// is held back (`holdBack`) and reported. After the quit, open files are read again so an item that is no longer
+    /// in use can move on this same confirmation.
     func quitOwnersThenConfirm() {
         guard let apps = pendingCheck?.openApps, !apps.isEmpty else { return confirmTrash() }
         quittingOwners = true
@@ -333,6 +339,8 @@ final class ModuleFlow {
         pendingCheck = nil
         let unlockLocked = pendingUnlock
         pendingUnlock = false
+        let restoreAccess = pendingRestoreAccess
+        pendingRestoreAccess = false
         actDone = 0
         actTotal = confirmed.count
         actCurrent = "Checking what's open…"
@@ -365,7 +373,7 @@ final class ModuleFlow {
                 TrashRequest(url: $0.url, allowedRoot: $0.allowedRoot, knownBytes: $0.allocatedSize, measuredAt: measuredAt)
             }
             let outcome = await Task.detached {
-                trash.moveToTrash(requests, module: module, unlockLocked: unlockLocked) { done, total, current in
+                trash.moveToTrash(requests, module: module, unlockLocked: unlockLocked, restoreAccess: restoreAccess) { done, total, current in
                     Task { @MainActor in
                         self.actDone = done
                         self.actTotal = total

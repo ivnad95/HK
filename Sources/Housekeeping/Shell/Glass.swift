@@ -59,7 +59,16 @@ extension View {
     func sheetChrome(_ width: SheetWidth = .regular) -> some View {
         padding(Metrics.block)
             .frame(width: width.points)
-            .background(Palette.sheet)
+            .background {
+                RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
+                    .fill(Palette.sheet)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: [Palette.cream.opacity(0.28), Palette.pool.opacity(0.10)],
+                                                 startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
             .foregroundStyle(Palette.cream)
     }
 }
@@ -225,8 +234,8 @@ struct Pressable<S: Shape>: ViewModifier {
 
     private func scale(hot: Bool) -> CGFloat {
         if reduceMotion { return 1 }
-        if pressed { return 0.98 }
-        return hot && lift ? 1.008 : 1
+        if pressed { return 0.975 }
+        return hot && lift ? 1.012 : 1
     }
 }
 
@@ -295,11 +304,19 @@ struct PrimaryButtonStyle: ButtonStyle {
             .padding(.horizontal, Metrics.header)
             .padding(.vertical, 10)
             .foregroundStyle(isEnabled ? Palette.onAccent : Palette.cream.opacity(0.4))
-            .background(isEnabled ? accent : Palette.panelStrong, in: Capsule())
+            .background {
+                Capsule().fill(isEnabled
+                               ? LinearGradient(colors: [Palette.pool, accent], startPoint: .top, endPoint: .bottom)
+                               : LinearGradient(colors: [Palette.panelStrong, Palette.panelStrong], startPoint: .top, endPoint: .bottom))
+            }
             .overlay {
-                Capsule().strokeBorder(Palette.cream.opacity(hovering && isEnabled ? 0.48 : 0.12), lineWidth: 1)
+                Capsule().strokeBorder(LinearGradient(colors: [
+                    Palette.cream.opacity(hovering && isEnabled ? 0.72 : 0.28),
+                    Palette.cream.opacity(0.08)
+                ], startPoint: .top, endPoint: .bottom), lineWidth: 1)
                     .allowsHitTesting(false)
             }
+            .elevated(.rest, visible: isEnabled)
             .pressable(pressed: configuration.isPressed, onHover: { hovering = $0 })
     }
 }
@@ -316,6 +333,10 @@ struct SecondaryButtonStyle: ButtonStyle {
             .padding(.vertical, compact ? Metrics.inset : Metrics.compact)
             .foregroundStyle(Palette.cream.opacity(isEnabled ? 1 : 0.4))
             .glassCapsule(interactive: isEnabled)
+            .overlay {
+                Capsule().strokeBorder(Palette.cream.opacity(isEnabled ? 0.16 : 0.06), lineWidth: 0.8)
+                    .allowsHitTesting(false)
+            }
             .pressable(pressed: configuration.isPressed)
     }
 }

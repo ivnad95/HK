@@ -125,7 +125,7 @@ enum Elevation {
 
     /// The specular rim's strength at the top edge.
     var rimOpacity: Double {
-        switch self { case .rest: 0.20; case .raised: 0.28; case .floating: 0.36 }
+        switch self { case .rest: 0.24; case .raised: 0.32; case .floating: 0.40 }
     }
 }
 

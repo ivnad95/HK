@@ -80,7 +80,8 @@ struct PageHeader<Title: View, Actions: View>: View {
             .fixedSize()
         }
         .padding(.horizontal, Metrics.page)
-        .padding(.vertical, Metrics.compact)
+        .padding(.top, Metrics.compact)
+        .padding(.bottom, Metrics.inset)
     }
 }
 
