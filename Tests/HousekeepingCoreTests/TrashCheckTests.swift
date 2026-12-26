@@ -342,7 +342,7 @@ extension TrashCheckTests {
         chmod.arguments = ["+a", "user:\(NSUserName()) deny write,delete,add_file,add_subdirectory,delete_child", folder.path]
         try chmod.run()
         chmod.waitUntilExit()
-        guard chmod.terminationStatus == 0 else { return } // ACL tools unavailable: skip rather than fail the suite
+        #expect(chmod.terminationStatus == 0)
         defer {
             let clear = Process()
             clear.executableURL = URL(fileURLWithPath: "/bin/chmod")
@@ -358,5 +358,22 @@ extension TrashCheckTests {
         } else {
             Issue.record("ACL denial on an owned folder should not be reported as another account's file")
         }
+    }
+
+    @Test func ownedFolderMissingExecuteIsRestorable() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.file("~/Library/Caches/no-execute/blob.bin", bytes: 100).deletingLastPathComponent()
+        #expect(chmod(folder.path, 0o644) == 0)
+        defer { chmod(folder.path, 0o755) }
+
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup) == .needsOwnerWrite)
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup, restoringAccess: true) == nil)
+        let moved = service.moveToTrash([TrashRequest(url: folder, allowedRoot: caches)], module: .cleanup,
+                                        restoreAccess: true)
+        #expect(moved.failures.isEmpty && moved.moved.count == 1)
+        let undo = service.undo(batch: moved.batch)
+        #expect(undo.failures.isEmpty)
     }
 }

@@ -195,6 +195,9 @@ extension TrashService {
         if (info.st_mode & S_IFMT) == S_IFDIR, !modeAllowsWrite(info) || access(path, W_OK | X_OK) != 0 {
             guard info.st_uid == getuid() else { return false }
         }
+        // A folder needs owner execute as well as write. Mode 0644 is writable but cannot be entered.
+        if parentInfo.st_uid == getuid(), parentInfo.st_mode & S_IXUSR == 0 { return true }
+        if (info.st_mode & S_IFMT) == S_IFDIR, info.st_uid == getuid(), info.st_mode & S_IXUSR == 0 { return true }
         return cannotMove(path, ignoringUserLocks: true)
     }
 
@@ -207,6 +210,9 @@ extension TrashService {
         let ownsItem = info.st_uid == getuid()
         let ownsParent = parentInfo.st_uid == getuid()
         guard ownsItem || ownsParent else { return false }
+        // Missing owner execute is restored by chmod, so it is not an ACL denial.
+        if ownsParent, parentInfo.st_mode & S_IXUSR == 0 { return false }
+        if ownsItem, (info.st_mode & S_IFMT) == S_IFDIR, info.st_mode & S_IXUSR == 0 { return false }
         if access(parent, W_OK | X_OK) != 0, modeAllowsWrite(parentInfo), ownsParent { return true }
         if (info.st_mode & S_IFMT) == S_IFDIR, access(path, W_OK | X_OK) != 0, modeAllowsWrite(info), ownsItem {
             return true
