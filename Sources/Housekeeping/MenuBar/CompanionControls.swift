@@ -62,12 +62,12 @@ struct CompanionPrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(CompanionInk.onAccent)
             .frame(maxWidth: .infinity)
             .frame(height: 38)
-            .background(Capsule().fill(freeFill))
+            .background(Capsule().fill(LinearGradient(colors: [Palette.pool, Palette.mint], startPoint: .top, endPoint: .bottom)))
             .overlay {
-                Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0)],
-                                                      startPoint: .top, endPoint: .center), lineWidth: 1)
+                Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.62), .white.opacity(0.08)],
+                                                      startPoint: .top, endPoint: .bottom), lineWidth: 1)
             }
-            .shadow(color: glowTint.opacity(hovering ? 0.45 : 0.28), radius: hovering ? 14 : 10, y: 4)
+            .shadow(color: glowTint.opacity(hovering ? 0.50 : 0.32), radius: hovering ? 16 : 11, y: 5)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.975 : 1)
             .brightness(configuration.isPressed ? -0.05 : (hovering ? 0.03 : 0))
             .animation(reduceMotion ? nil : Motion.snappy, value: configuration.isPressed)

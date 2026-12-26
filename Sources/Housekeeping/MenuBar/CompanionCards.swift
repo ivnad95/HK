@@ -6,7 +6,7 @@ import SwiftUI
 struct CompanionCard<Content: View>: View {
     var spacing: CGFloat = 12
     var padding: CGFloat = 14
-    var cornerRadius: CGFloat = 18
+    var cornerRadius: CGFloat = 20
     /// The hero card's corner glow.
     var glow: Color?
     /// Pro uses system Liquid Glass over the companion's opaque, appearance-safe backdrop.

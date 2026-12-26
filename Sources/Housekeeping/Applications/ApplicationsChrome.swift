@@ -136,7 +136,7 @@ struct AppsHero<Action: View>: View {
             .padding(.vertical, Metrics.control)
             .staggeredAppear(0)
             VStack(spacing: Metrics.inset) {
-                Text(title).font(titleFont).accessibilityAddTraits(.isHeader)
+                Text(title).font(titleFont).tracking(-0.4).accessibilityAddTraits(.isHeader)
                 Text(claim)
                     .font(TypeScale.lead)
                     .foregroundStyle(Palette.secondary)

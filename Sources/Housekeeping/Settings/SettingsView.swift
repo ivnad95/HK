@@ -72,7 +72,12 @@ struct SettingsView: View {
                      accent: selectionTint, size: 36, prominent: true)
                 .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
                 .accessibilityHidden(true)
-            Text("Settings").font(TypeScale.page).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: Metrics.pair) {
+                Text("Settings").font(TypeScale.page).accessibilityAddTraits(.isHeader)
+                Text("Permissions, scanning, the menu bar and updates.")
+                    .font(TypeScale.caption)
+                    .foregroundStyle(Palette.secondary)
+            }
             Spacer(minLength: Metrics.control)
         }
         .frame(maxWidth: 760, alignment: .leading)

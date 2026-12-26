@@ -40,7 +40,7 @@ struct LandingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.gap) {
                 VStack(alignment: .leading, spacing: Metrics.inset) {
-                    Text(style.title).font(TypeScale.page).accessibilityAddTraits(.isHeader)
+                    Text(style.title).font(TypeScale.page).tracking(-0.4).accessibilityAddTraits(.isHeader)
                     Text(style.claim)
                         .font(TypeScale.lead)
                         .foregroundStyle(Palette.secondary)
@@ -186,7 +186,9 @@ private struct ScanButtonStyle: ButtonStyle {
             .padding(.horizontal, compact ? 25 : 34)
             .frame(height: compact ? 45 : 58)
             .foregroundStyle(Palette.onAccent)
-            .background(accent, in: shape)
+            .background {
+                shape.fill(LinearGradient(colors: [Palette.pool, accent], startPoint: .top, endPoint: .bottom))
+            }
             .overlay {
                 if !reduceMotion && !reduceTransparency {
                     GeometryReader { proxy in

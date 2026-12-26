@@ -16,7 +16,7 @@ struct M5Landing: View {
             HeroTileFan(symbol: style.symbol, behind: style.features.map(\.symbol), accent: style.accent)
                 .staggeredAppear(0)
             VStack(spacing: 6) {
-                Text(style.title).font(TypeScale.page).accessibilityAddTraits(.isHeader)
+                Text(style.title).font(TypeScale.page).tracking(-0.4).accessibilityAddTraits(.isHeader)
                 Text(style.claim)
                     .font(TypeScale.lead)
                     .foregroundStyle(Palette.secondary)

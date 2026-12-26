@@ -121,7 +121,7 @@ struct ResultsView: View {
             if result.allItems.isEmpty {
                 Text("Nothing found").font(TypeScale.display)
             } else {
-                Text("Scan Results").font(TypeScale.display)
+                Text("Scan Results").font(TypeScale.display).tracking(-0.5)
             }
         } actions: {
             Button("Review All") { flow.review() }

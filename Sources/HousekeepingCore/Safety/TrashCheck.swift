@@ -6,10 +6,14 @@ import Foundation
 public enum TrashBlock: Sendable, Equatable {
     case gone
     case locked
+    /// This account owns the item or its folder, but the owner write bit is missing. Restoring `u+w` (and
+    /// execute on a folder) lets the move proceed.
+    case needsOwnerWrite
     case protectedByMacOS
     /// This account can't move it. `helperCanHelp`: Housekeeper's helper may move it here once it's on.
     case needsAdministrator(helperCanHelp: Bool)
     case needsFullDiskAccess
+    case inUse
     case guarded(String)
     case failed(String)
 
@@ -17,12 +21,29 @@ public enum TrashBlock: Sendable, Equatable {
         switch self {
         case .gone: "It's no longer there."
         case .locked: "It's locked. Use Unlock and move, or unlock it in Finder's Get Info window, then try again."
+        case .needsOwnerWrite: "This account owns it, but write access is off. Restore access and move, then try again."
         case .protectedByMacOS: "macOS protects it, so it can't be moved."
         case .needsAdministrator(let helperCanHelp):
             helperCanHelp ? "It belongs to the system. Turn on HouseKeeper's helper in Settings to move it."
                           : "It belongs to the system or another account, so this account can't move it."
         case .needsFullDiskAccess: "macOS blocked access. Allow HouseKeeper in Full Disk Access, then try again."
+        case .inUse: "It's in use. Quit the app using it, then try again."
         case .guarded(let message), .failed(let message): message
+        }
+    }
+
+    /// The confirm sheet and summary group leftovers by this next step.
+    public var nextStep: String {
+        switch self {
+        case .locked: "Unlock"
+        case .needsOwnerWrite: "Restore access"
+        case .needsFullDiskAccess: "Full Disk Access"
+        case .needsAdministrator(true): "Helper"
+        case .needsAdministrator(false): "Administrator"
+        case .inUse: "In use"
+        case .protectedByMacOS, .guarded: "Protected"
+        case .gone: "Gone"
+        case .failed: "Couldn't move"
         }
     }
 }
@@ -31,7 +52,8 @@ extension TrashService {
     /// Read-only: what would stop this item from moving, or nil if no known blocker was found.
     /// The selection preview is cheap; the confirmation checks descendants on its worker. The move revalidates again.
     public func blocker(for url: URL, within allowedRoot: URL, module: ModuleID,
-                        unlockingLocked: Bool = false, checkDescendants: Bool = false) -> TrashBlock? {
+                        unlockingLocked: Bool = false, restoringAccess: Bool = false,
+                        checkDescendants: Bool = false) -> TrashBlock? {
         let location: URL
         do { location = try pathGuard.validate(url, within: allowedRoot, checkDescendants: false) } catch {
             if case .notFound = error {
@@ -44,7 +66,9 @@ extension TrashService {
             }
             return .guarded(error.description)
         }
-        if let block = Self.flagBlock(location.path, unlockingLocked: unlockingLocked) { return block }
+        if let block = Self.flagBlock(location.path, unlockingLocked: unlockingLocked, checkDescendants: checkDescendants) {
+            return block
+        }
         var disk = statfs()
         if statfs(location.path, &disk) == 0, disk.f_flags & UInt32(MNT_RDONLY) != 0 {
             return .failed("The disk is read-only.")
@@ -54,7 +78,10 @@ extension TrashService {
             && HelperAllowList.needsPrivilege(location.path)
         // The already-authorised helper validates its own allowed roots and descendants when it acts.
         if helperMayMove { return helper.current == nil ? .needsAdministrator(helperCanHelp: true) : nil }
-        if Self.cannotMove(location.path, ignoringUserLocks: unlockingLocked) {
+        if Self.cannotMove(location.path, ignoringUserLocks: unlockingLocked || restoringAccess) {
+            if Self.ownerCanRestoreAccess(location.path) {
+                return restoringAccess ? nil : .needsOwnerWrite
+            }
             return .needsAdministrator(helperCanHelp: false)
         }
         if checkDescendants {
@@ -69,9 +96,24 @@ extension TrashService {
 
     /// Flags that make a move fail: on the item, or on its folder. With `unlockingLocked`, the user-settable lock
     /// flags are ignored (the move clears them itself first); system-level immutable flags still block.
-    static func flagBlock(_ path: String, unlockingLocked: Bool = false) -> TrashBlock? {
+    /// With `checkDescendants`, a nested user lock inside a folder is reported too.
+    static func flagBlock(_ path: String, unlockingLocked: Bool = false, checkDescendants: Bool = false) -> TrashBlock? {
+        if let block = flagBlockOnItem(path, unlockingLocked: unlockingLocked) { return block }
+        var parent = stat()
+        if stat((path as NSString).deletingLastPathComponent, &parent) == 0 {
+            if let block = flagBlockOnStat(parent, unlockingLocked: unlockingLocked) { return block }
+        }
+        if checkDescendants, let block = nestedLockBlock(path, unlockingLocked: unlockingLocked) { return block }
+        return nil
+    }
+
+    private static func flagBlockOnItem(_ path: String, unlockingLocked: Bool) -> TrashBlock? {
         var info = stat()
         guard lstat(path, &info) == 0 else { return errno == ENOENT ? .gone : nil }
+        return flagBlockOnStat(info, unlockingLocked: unlockingLocked)
+    }
+
+    private static func flagBlockOnStat(_ info: stat, unlockingLocked: Bool) -> TrashBlock? {
         let userLocks = UInt32(UF_IMMUTABLE | UF_APPEND)
         let systemLocks = UInt32(SF_IMMUTABLE | SF_APPEND)
         let locks = userLocks | systemLocks
@@ -80,11 +122,31 @@ extension TrashService {
             // Only locks this account can clear itself are ignored: an item owned by someone else keeps .locked.
             if !(unlockingLocked && info.st_flags & systemLocks == 0 && info.st_uid == getuid()) { return .locked }
         }
-        var parent = stat()
-        if stat((path as NSString).deletingLastPathComponent, &parent) == 0, parent.st_flags & locks != 0 {
-            if !(unlockingLocked && parent.st_flags & systemLocks == 0 && parent.st_uid == getuid()) { return .locked }
-        }
         return nil
+    }
+
+    /// A folder whose own flags are clear can still fail to move when a child is locked.
+    private static func nestedLockBlock(_ path: String, unlockingLocked: Bool) -> TrashBlock? {
+        var info = stat()
+        guard lstat(path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else { return nil }
+        func walk(_ folder: String, depth: Int) -> TrashBlock? {
+            guard depth < 64, let dir = opendir(folder) else { return nil }
+            defer { closedir(dir) }
+            while let entry = readdir(dir) {
+                let name = withUnsafePointer(to: entry.pointee.d_name) { pointer in
+                    pointer.withMemoryRebound(to: CChar.self, capacity: Int(NAME_MAX) + 1) { String(cString: $0) }
+                }
+                if name == "." || name == ".." { continue }
+                let child = PathUtils.join(folder, name)
+                var childInfo = stat()
+                guard lstat(child, &childInfo) == 0 else { continue }
+                if childInfo.st_mode & S_IFMT == S_IFLNK { continue }
+                if let block = flagBlockOnStat(childInfo, unlockingLocked: unlockingLocked) { return block }
+                if childInfo.st_mode & S_IFMT == S_IFDIR, let block = walk(child, depth: depth + 1) { return block }
+            }
+            return nil
+        }
+        return walk(path, depth: 0)
     }
 
     /// Certain failures only: the folder isn't writable; a folder can't be moved without write access to itself (its
@@ -103,6 +165,24 @@ extension TrashService {
             if (info.st_mode & S_IFMT) == S_IFDIR, access(path, W_OK | X_OK) != 0 { return true }
         }
         return parentInfo.st_mode & S_ISVTX != 0 && info.st_uid != getuid() && parentInfo.st_uid != getuid()
+    }
+
+    /// True when this account owns every path whose missing write bit is blocking the move, so restoring owner
+    /// access is enough. Other accounts, sticky folders owned by someone else, and system flags stay blocked.
+    static func ownerCanRestoreAccess(_ path: String) -> Bool {
+        var info = stat(), parentInfo = stat()
+        let parent = (path as NSString).deletingLastPathComponent
+        guard lstat(path, &info) == 0, stat(parent, &parentInfo) == 0 else { return false }
+        if parentInfo.st_mode & S_ISVTX != 0 && info.st_uid != getuid() && parentInfo.st_uid != getuid() {
+            return false
+        }
+        if !modeAllowsWrite(parentInfo) || access(parent, W_OK | X_OK) != 0 {
+            guard parentInfo.st_uid == getuid() else { return false }
+        }
+        if (info.st_mode & S_IFMT) == S_IFDIR, !modeAllowsWrite(info) || access(path, W_OK | X_OK) != 0 {
+            guard info.st_uid == getuid() else { return false }
+        }
+        return cannotMove(path, ignoringUserLocks: true)
     }
 
     /// Whether this account's write permission would pass with the mode bits alone (lock flags ignored).
@@ -130,7 +210,7 @@ extension TrashService {
         case ENOENT: return .gone
         case EPERM: return .needsFullDiskAccess
         case EACCES: return .needsAdministrator(helperCanHelp: false)
-        case EBUSY: return .failed("It's in use. Quit the app using it, then try again.")
+        case EBUSY: return .inUse
         case EROFS: return .failed("The disk is read-only.")
         default: break
         }
@@ -142,5 +222,9 @@ extension TrashService {
             }
         }
         return .failed(ns.localizedDescription)
+    }
+
+    static func isBusy(_ error: any Error) -> Bool {
+        classify(error) == .inUse
     }
 }

@@ -187,7 +187,7 @@ struct OpticalDock: View {
     private var dockGlassPlate: some View {
         let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
         return ZStack {
-            shape.fill(Palette.backgroundInk.opacity(isOpaque ? 0.96 : 0.48))
+            shape.fill(Palette.backgroundInk.opacity(isOpaque ? 0.96 : 0.56))
             if !isOpaque {
                 shape.fill(.ultraThinMaterial).opacity(0.65)
                 shape.fill(LinearGradient(
@@ -207,7 +207,7 @@ struct OpticalDock: View {
             } else {
                 shape.strokeBorder(
                     LinearGradient(
-                        colors: [.white.opacity(0.58), Palette.pool.opacity(0.24), .white.opacity(0.12)],
+                        colors: [.white.opacity(0.68), Palette.pool.opacity(0.30), .white.opacity(0.14)],
                         startPoint: .top,
                         endPoint: .bottom
                     ),

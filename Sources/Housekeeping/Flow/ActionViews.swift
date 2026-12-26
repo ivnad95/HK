@@ -12,6 +12,10 @@ struct ActingView: View {
                 .font(TypeScale.title)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, Metrics.stateTop)
+            Text("Each item is checked again, then moved. Undo stays available afterwards.")
+                .font(TypeScale.caption)
+                .foregroundStyle(Palette.secondary)
+                .padding(.top, Metrics.inset)
             GlassProgressBar(fraction: Double(flow.actDone) / Double(max(flow.actTotal, 1)), step: flow.actDone)
                 .frame(maxWidth: 360)
                 .padding(.top, Metrics.header)
@@ -187,8 +191,15 @@ struct SummaryView: View {
                 .buttonStyle(SecondaryButtonStyle())
                 .padding(.top, Metrics.gap)
         }
+        if failures.contains(where: { $0.block == .needsAdministrator(helperCanHelp: true) }) {
+            Button("Turn on helper") { model.showSettings("general") }
+                .buttonStyle(SecondaryButtonStyle())
+                .padding(.top, Metrics.compact)
+        }
         if !failures.isEmpty {
-            FailureDisclosure(failures: failures.map { FailureLine(path: $0.path, reason: $0.reason) }, verb: verb, roots: model.roots)
+            FailureDisclosure(failures: failures.map {
+                FailureLine(path: $0.path, reason: $0.block.map { "\($0.nextStep): \($0.reason)" } ?? $0.reason)
+            }, verb: verb, roots: model.roots)
                 .frame(width: 340) // the label lines up under the centred buttons (M22 P2-7)
                 .padding(.top, Metrics.gap)
         }

@@ -90,6 +90,7 @@ struct SystemOverviewDashboard: View {
         VStack(alignment: .leading, spacing: Metrics.pair) {
             Text("System Overview")
                 .font(TypeScale.page)
+                .tracking(-0.4)
                 .accessibilityAddTraits(.isHeader)
             Text(lastRun)
                 .font(TypeScale.caption)

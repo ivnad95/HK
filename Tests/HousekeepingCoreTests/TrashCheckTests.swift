@@ -28,7 +28,8 @@ struct TrashCheckTests {
         #expect(service.blocker(for: fine, within: caches, module: .cleanup) == nil)
         #expect(service.blocker(for: locked, within: caches, module: .cleanup) == .locked)
         #expect(service.blocker(for: inLockedFolder, within: inLockedFolder.deletingLastPathComponent(), module: .cleanup) == .locked)
-        #expect(service.blocker(for: readOnlyFolder, within: caches, module: .cleanup) == .needsAdministrator(helperCanHelp: false))
+        #expect(service.blocker(for: readOnlyFolder, within: caches, module: .cleanup) == .needsOwnerWrite)
+        #expect(service.blocker(for: readOnlyFolder, within: caches, module: .cleanup, restoringAccess: true) == nil)
         #expect(service.blocker(for: caches.appendingPathComponent("gone"), within: caches, module: .cleanup) == .gone)
         guard case .guarded = service.blocker(for: keychains, within: fx.home, module: .cleanup) else {
             Issue.record("Keychains must be refused by the path guard")
@@ -36,6 +37,8 @@ struct TrashCheckTests {
         }
         #expect(TrashBlock.locked.reason.contains("Get Info"))
         #expect(TrashBlock.needsAdministrator(helperCanHelp: true).reason.contains("helper"))
+        #expect(TrashBlock.needsOwnerWrite.nextStep == "Restore access")
+        #expect(TrashBlock.inUse.nextStep == "In use")
     }
 
     @Test func confirmationPreflightChecksProtectedDescendants() throws {
@@ -102,6 +105,7 @@ struct TrashCheckTests {
         }
         #expect(TrashService.classify(posix(EPERM)) == .needsFullDiskAccess)
         #expect(TrashService.classify(posix(EACCES)) == .needsAdministrator(helperCanHelp: false))
+        #expect(TrashService.classify(posix(EBUSY)) == .inUse)
         #expect(TrashService.classify(posix(ENOENT)) == .gone)
         #expect(TrashService.classify(NSError(domain: NSCocoaErrorDomain, code: NSFileNoSuchFileError)) == .gone)
         #expect(TrashService.classify(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteVolumeReadOnlyError))
@@ -221,5 +225,63 @@ extension TrashCheckTests {
         #expect(request(TrashService.sizeReuseWindow + 1).reusableBytes(now: now) == nil)
         #expect(request(-30).reusableBytes(now: now) == nil) // a clock that moved back: measure
         #expect(request(nil).reusableBytes(now: now) == nil)
+    }
+
+    @Test func ownerWriteCanBeRestoredThenMoved() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.file("~/Library/Caches/readonly/x.bin", bytes: 1_000).deletingLastPathComponent()
+        fx.lock(folder)
+
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup) == .needsOwnerWrite)
+        let plain = service.moveToTrash([TrashRequest(url: folder, allowedRoot: caches)], module: .cleanup)
+        #expect(plain.moved.isEmpty)
+        #expect(plain.failures.first?.block == .needsOwnerWrite)
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+
+        let restored = service.moveToTrash([TrashRequest(url: folder, allowedRoot: caches)], module: .cleanup,
+                                           restoreAccess: true)
+        #expect(restored.failures.isEmpty)
+        #expect(restored.moved.count == 1)
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+        let undo = service.undo(batch: restored.batch)
+        #expect(undo.failures.isEmpty && undo.restored.count == 1)
+    }
+
+    @Test func nestedLockIsFoundWhenDescendantsAreChecked() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let caches = try fx.dir("~/Library/Caches")
+        let folder = try fx.dir("~/Library/Caches/nested")
+        let inner = try fx.file("~/Library/Caches/nested/held.bin", bytes: 1_000)
+        try fx.flag(inner, UF_IMMUTABLE)
+
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup, checkDescendants: true) == .locked)
+        #expect(service.blocker(for: folder, within: caches, module: .cleanup, unlockingLocked: true,
+                                checkDescendants: true) == nil)
+        let moved = service.moveToTrash([TrashRequest(url: folder, allowedRoot: caches)], module: .cleanup,
+                                        unlockLocked: true)
+        #expect(moved.failures.isEmpty && moved.moved.count == 1)
+        let undo = service.undo(batch: moved.batch)
+        #expect(undo.failures.isEmpty)
+    }
+
+    @Test func keychainsAndPhotosStayProtectedAfterRestoreFlags() throws {
+        let fx = try Fixture(); defer { fx.remove() }
+        let service = makeService(fx)
+        let keychains = try fx.file("~/Library/Keychains/login.keychain-db", bytes: 1_000)
+        let photos = try fx.file("~/Pictures/Library.photoslibrary/original.bin", bytes: 1_000)
+            .deletingLastPathComponent()
+        guard case .guarded = service.blocker(for: keychains, within: fx.home, module: .myClutter,
+                                               unlockingLocked: true, restoringAccess: true, checkDescendants: true) else {
+            Issue.record("Keychains must stay refused")
+            return
+        }
+        guard case .guarded = service.blocker(for: photos, within: fx.home, module: .myClutter,
+                                               unlockingLocked: true, restoringAccess: true, checkDescendants: true) else {
+            Issue.record("Photos libraries must stay refused")
+            return
+        }
     }
 }

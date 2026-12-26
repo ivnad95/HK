@@ -57,7 +57,7 @@ struct SpaceLandingView: View {
                         size: compact ? 60 : 84)
                 .staggeredAppear(0)
             VStack(spacing: Metrics.inset) {
-                Text(style.title).font(compact ? TypeScale.title : TypeScale.page).accessibilityAddTraits(.isHeader)
+                Text(style.title).font(compact ? TypeScale.title : TypeScale.page).tracking(-0.4).accessibilityAddTraits(.isHeader)
                 Text(style.claim)
                     .font(compact ? TypeScale.body : TypeScale.lead)
                     .foregroundStyle(Palette.secondary)

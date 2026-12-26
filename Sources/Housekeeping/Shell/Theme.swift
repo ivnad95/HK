@@ -50,12 +50,12 @@ enum Palette {
     /// Opaque text colours keep nested panels from compounding label transparency.
     static let secondary = Color(hex: 0xE1EFEE)
     static let tertiary = Color(hex: 0xBCD3D2)
-    static let panel = cream.opacity(0.065)
-    static let panelStrong = cream.opacity(0.11)
-    static let stroke = cream.opacity(0.28)
-    static let hairline = cream.opacity(0.17)
-    static let hover = cream.opacity(0.08)
-    static let hoverStrong = cream.opacity(0.15)
+    static let panel = cream.opacity(0.078)
+    static let panelStrong = cream.opacity(0.13)
+    static let stroke = cream.opacity(0.32)
+    static let hairline = cream.opacity(0.20)
+    static let hover = cream.opacity(0.10)
+    static let hoverStrong = cream.opacity(0.18)
     static var sheet: Color { backgroundBottom.opacity(GlassSupport.isLiquid ? 0.58 : 1) }
     static let warning = Color(hex: 0xF5B55D)
     static let critical = Color(hex: 0xF06B55)

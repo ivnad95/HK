@@ -97,6 +97,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("My Mac")
                     .font(TypeScale.page)
+                    .tracking(-0.4)
                     .foregroundStyle(Palette.cream)
                     .lineLimit(1)
                     .minimumScaleFactor(0.68)
@@ -150,7 +151,8 @@ struct HomeView: View {
                     Capsule()
                         .fill(LinearGradient(colors: [Palette.pool, Palette.freeAction], startPoint: .top, endPoint: .bottom))
                 )
-                .overlay(Capsule().strokeBorder(.white.opacity(0.42), lineWidth: 0.9))
+                .overlay(Capsule().strokeBorder(.white.opacity(0.52), lineWidth: 1))
+                .elevated(.rest, visible: true)
         }
         .buttonStyle(.plain)
         .pressable(in: Capsule())

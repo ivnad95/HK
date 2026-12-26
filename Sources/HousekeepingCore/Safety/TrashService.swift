@@ -119,7 +119,7 @@ public final class TrashService: Sendable {
     }
 
     private func moveOneToTrash(_ url: URL, within allowedRoot: URL, module: ModuleID, batch: UUID,
-                                knownBytes: Int64? = nil, unlockLocked: Bool = false,
+                                knownBytes: Int64? = nil, unlockLocked: Bool = false, restoreAccess: Bool = false,
                                 verifyLedger: Bool) throws(TrashError) -> (entry: LedgerEntry, warning: String?) {
         // Skip descendant walk before helper routing so a root-only subfolder in an allow-listed root doesn't block the helper.
         let location: URL
@@ -127,12 +127,21 @@ public final class TrashService: Sendable {
         if verifyLedger, let problem = ledger.prepareForMove() {
             throw .fileSystem(problem)
         }
-        // Explicit force-move: clear the user-settable lock flags this account may clear, then move as usual.
+        // Explicit force-move: restore owner write this account may restore, then clear user-settable lock flags.
+        if restoreAccess {
+            Self.restoreOwnerAccess(location.path)
+        }
         if unlockLocked {
             Self.clearUserLocks(location.path)
         }
         if let route = privilegedHelper(for: location, allowedRoot: allowedRoot, module: module) {
             return try moveWithHelper(route, location: location, allowedRoot: allowedRoot, module: module, batch: batch)
+        }
+        // A folder this account owns but cannot write can't be walked for Photos libraries either. Report the
+        // restorable permission, not a protected-location refusal, unless the user asked to restore access.
+        if !restoreAccess, Self.cannotMove(location.path, ignoringUserLocks: unlockLocked),
+           Self.ownerCanRestoreAccess(location.path) {
+            throw .blocked(.needsOwnerWrite)
         }
         let directLocation: URL
         do { directLocation = try pathGuard.validate(url, within: allowedRoot, checkDescendants: true) } catch { throw .guarded(error) }
@@ -159,10 +168,25 @@ public final class TrashService: Sendable {
         do {
             try FileManager.default.trashItem(at: target, resultingItemURL: &resulting)
         } catch {
-            // M18: say why in plain words: the pre-check's reason if it has one, else the error's kind.
-            let block = blocker(for: target, within: allowedRoot, module: module, unlockingLocked: unlockLocked) ?? Self.classify(error)
-            coreLog.error("trash failed: \(target.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
-            throw .blocked(block)
+            // A file that was busy can move once the holder lets go. Retry once, then explain.
+            if Self.isBusy(error) {
+                Thread.sleep(forTimeInterval: 0.2)
+                resulting = nil
+                do {
+                    try FileManager.default.trashItem(at: target, resultingItemURL: &resulting)
+                } catch {
+                    let block = blocker(for: target, within: allowedRoot, module: module,
+                                        unlockingLocked: unlockLocked, restoringAccess: restoreAccess) ?? Self.classify(error)
+                    coreLog.error("trash failed: \(target.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                    throw .blocked(block)
+                }
+            } else {
+                // M18: say why in plain words: the pre-check's reason if it has one, else the error's kind.
+                let block = blocker(for: target, within: allowedRoot, module: module,
+                                    unlockingLocked: unlockLocked, restoringAccess: restoreAccess) ?? Self.classify(error)
+                coreLog.error("trash failed: \(target.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                throw .blocked(block)
+            }
         }
         guard let trashed = resulting as URL? else {
             throw .fileSystem("Moved to the \(TrashWording.name), but macOS didn't report where; it can't be undone from HouseKeeper.")
@@ -183,8 +207,10 @@ public final class TrashService: Sendable {
     /// Moves a batch. Items nested inside another requested item are folded into it.
     /// With `unlockLocked` (the confirm sheet's "Unlock and move"), user-settable lock flags on the item, its folder
     /// and anything inside it are cleared first; system-level flags and other accounts' items still don't move.
+    /// With `restoreAccess` (the confirm sheet's "Restore access and Move"), owner write is restored on paths this
+    /// account owns, then the move proceeds. Other accounts' files stay untouched.
     public func moveToTrash(_ requests: [TrashRequest], module: ModuleID,
-                            batch: UUID = UUID(), unlockLocked: Bool = false,
+                            batch: UUID = UUID(), unlockLocked: Bool = false, restoreAccess: Bool = false,
                             progress: (@Sendable (_ done: Int, _ total: Int, _ current: String) -> Void)? = nil,
                             shouldStop: (@Sendable () -> Bool)? = nil) -> TrashOutcome {
         let unique = Self.removingNested(requests)
@@ -209,7 +235,7 @@ public final class TrashService: Sendable {
             do {
                 let result = try moveOneToTrash(request.url, within: request.allowedRoot, module: module, batch: batch,
                                                 knownBytes: request.reusableBytes(), unlockLocked: unlockLocked,
-                                                verifyLedger: false)
+                                                restoreAccess: restoreAccess, verifyLedger: false)
                 moved.append(result.entry)
                 warning = Self.combineWarnings(warning, result.warning)
             } catch {
@@ -338,6 +364,44 @@ public final class TrashService: Sendable {
             return error.description
         }
         return nil
+    }
+
+    /// Restores owner read/write (and execute on folders) on `path`, its folder when this account owns it, and
+    /// every folder/file inside it. Symlinks aren't followed; another account's items are left alone. Never deletes.
+    static func restoreOwnerAccess(_ path: String) {
+        let parent = (path as NSString).deletingLastPathComponent
+        if parent != path { addOwnerAccessIfOwned(parent) }
+        func restoreTree(_ path: String, depth: Int) {
+            guard depth < 64 else { return }
+            var info = stat()
+            guard lstat(path, &info) == 0 else { return }
+            let type = info.st_mode & S_IFMT
+            if type == S_IFLNK { return }
+            addOwnerAccessIfOwned(path)
+            guard type == S_IFDIR, let dir = opendir(path) else { return }
+            defer { closedir(dir) }
+            while let entry = readdir(dir) {
+                let name = withUnsafePointer(to: entry.pointee.d_name) { pointer in
+                    pointer.withMemoryRebound(to: CChar.self, capacity: Int(NAME_MAX) + 1) { String(cString: $0) }
+                }
+                if name == "." || name == ".." { continue }
+                restoreTree(PathUtils.join(path, name), depth: depth + 1)
+            }
+        }
+        restoreTree(path, depth: 0)
+    }
+
+    /// Adds `u+rw` (and `u+x` on a folder) when this account owns `path`. Existing bits stay.
+    private static func addOwnerAccessIfOwned(_ path: String) {
+        var info = stat()
+        guard lstat(path, &info) == 0, info.st_uid == getuid() else { return }
+        let type = info.st_mode & S_IFMT
+        guard type == S_IFDIR || type == S_IFREG else { return }
+        var mode = info.st_mode & 0o7777
+        let needed: mode_t = type == S_IFDIR ? (S_IRUSR | S_IWUSR | S_IXUSR) : (S_IRUSR | S_IWUSR)
+        guard mode & needed != needed else { return }
+        mode |= needed
+        chmod(path, mode)
     }
 
     /// Clears the lock flags this account may clear (`UF_IMMUTABLE`, `UF_APPEND`) on `path`, its folder when this

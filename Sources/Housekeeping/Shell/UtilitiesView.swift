@@ -66,7 +66,7 @@ struct UtilitiesView: View {
                 Text(ShellDestination.utilities.title)
                     .font(TypeScale.display)
                     .accessibilityAddTraits(.isHeader)
-                Text("Choose a tool to review your Mac.")
+                Text("Choose a tool to review your Mac. Nothing moves until you confirm.")
                     .font(TypeScale.body)
                     .foregroundStyle(Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
